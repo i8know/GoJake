@@ -1,0 +1,23 @@
+# Product Requirements Document (PRD)
+Desain Aplikasi Mobile Gojek Clone (Release 2.1–2.2)
+
+Fitur Utama:
+1. GoSafe SOS & Live Guardian Tracking (FR-13)
+2. GoBareng — Smart Ride-Sharing / Carpool Searah (FR-14)
+3. GoCommute — Langganan Komuter & Multi-Stop Terjadwal (FR-15)
+4. GoGreen Eco-Route & Carbon Tracker (FR-16)
+5. Mode Sinyal Lemah & Offline Fallback Booking (FR-17)
+
+Screen Inventory (SCR-01 to SCR-12):
+- SCR-01: Beranda (Home Hub)
+- SCR-02: Pemesanan & Pilih Layanan (GoCar vs GoBareng, EV Filter, Multi-stop)
+- SCR-03: Perjalanan Aktif + Tombol GoSafe SOS
+- SCR-04: Modal Peringatan Deviasi Rute & Aktivasi SOS
+- SCR-05: Tampilan Live Guardian (Kontak Darurat)
+- SCR-06: Konfirmasi & Pencocokan GoBareng (Carpool)
+- SCR-07: Pelacakan Rute Multi-Penumpang GoBareng
+- SCR-08: Dasbor Langganan GoCommute
+- SCR-09: Pengaturan Rute Multi-Stop & Driver Favorit
+- SCR-10: Ringkasan Perjalanan & GoGreen Carbon Tracker
+- SCR-11: Dasbor GoGreen & Tukar Eco-Points
+- SCR-12: Mode Sinyal Lemah & Offline SMS Fallback

@@ -1,0 +1,97 @@
+openapi: 3.1.0
+info:
+  title: Gojek Clone Release 2.1-2.2 Technical API
+  version: 2.2.0
+  description: >
+    Kontrak REST API resmi untuk 5 fitur Release 2.1-2.2:
+    FR-13 GoSafe SOS & Live Guardian, FR-14 GoBareng Carpool,
+    FR-15 GoCommute Subscription & Multi-Stop, FR-16 GoGreen Carbon Tracker,
+    dan FR-17 Mode Sinyal Lemah & Offline SMS Fallback.
+servers:
+  - url: http://localhost:3000
+    description: Local Next.js Full-Stack Runtime (supports both /v2/* and /api/v2/*)
+paths:
+  /v2/orders/offline-sync:
+    post:
+      summary: Sinkronisasi pesanan offline (< 50 KB) dengan deduplikasi Idempotency-Key & SMS fallback
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            maxLength: 64
+      responses:
+        '202':
+          description: Pesanan baru diterima dan diantrekan (atau dialihkan ke SMS fallback)
+        '200':
+          description: Pesanan duplikat terdeteksi via idempotency_token (anti-duplikasi)
+        '413':
+          description: Payload melebihi batas Mode Ringan 50 KB
+  /v2/carpool/match:
+    post:
+      summary: Pencocokan koridor rute searah GoBareng (2-3 penumpang, diskon 30-40%, detour <= 10 mnt)
+      responses:
+        '200':
+          description: Koridor cocok atau rekomendasi pindah ke GoCar reguler
+  /v2/commute/subscriptions:
+    get:
+      summary: Ambil daftar langganan komuter aktif beserta 1-3 titik singgah
+      responses:
+        '200':
+          description: Daftar langganan komuter
+    post:
+      summary: Buat paket langganan GoCommute baru dengan kunci tarif anti-surge & 1-3 titik singgah
+      responses:
+        '201':
+          description: Langganan berhasil dibuat
+  /v2/commute/subscriptions/{subId}:
+    patch:
+      summary: Ubah status (PAUSED/ACTIVE), preferensi driver favorit, atau konfigurasi multi-stop
+      parameters:
+        - name: subId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Langganan berhasil diperbarui
+  /v2/safety/alerts/sos:
+    post:
+      summary: Picu GoSafe SOS 1-ketuk atau anomali GPS (>1 km / berhenti >5 mnt), SLA < 3 detik
+      responses:
+        '201':
+          description: Alert SOS tercatat, hash audio AES-256 tersimpan, tiket Satgas & tautan Guardian aktif
+  /v2/safety/guardian/{shareToken}:
+    get:
+      summary: Endpoint publik Live Guardian berbatas waktu sesi perjalanan
+      parameters:
+        - name: shareToken
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Data telemetri langsung kendaraan, status rute, dan status Satgas
+  /v2/eco/wallet:
+    get:
+      summary: Ambil saldo Eco-Points, total CO2 terhemat, tren mingguan, dan riwayat perjalanan hijau
+      responses:
+        '200':
+          description: Data EcoPointWallet
+  /v2/eco/wallet/redeem:
+    post:
+      summary: Penukaran Eco-Points atomik menggunakan optimistic locking & Idempotency-Key
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Voucher/donasi berhasil ditukarkan
+        '409':
+          description: Konflik optimistic lock atau saldo tidak cukup

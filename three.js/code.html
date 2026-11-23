@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+    }
+  </style>
+</head>
+<body>
+<!-- STITCH_THREEJS_START:ANIMATION_29 class="fixed inset-0 w-full h-full bg-transparent" -->
+<div class="fixed inset-0 w-full h-full bg-transparent" style="display:block;">
+<script src="https://ajax.googleapis.com/ajax/libs/threejs/r125/three.min.js"></script>
+<div id="threejs-container-ANIMATION_29" style="width:100%;height:100%"></div>
+<script>
+(function() {
+  const container = document.getElementById('threejs-container-ANIMATION_29');
+  const devicePixelRatio = window.devicePixelRatio || 1;
+  # Boilerplate Next.js (App Router) — SCR-01: Beranda (Home Hub)
+## Gojek Clone Release 2.1–2.2 | Arsitektur Next.js 14/15 (App Router, TypeScript & Tailwind CSS)
+
+Boilerplate ini menyajikan implementasi **SCR-01: Beranda (Home Hub)** yang mencakup integrasi saldo GoPay & Eco-Points GoGreen, banner pemantauan status GoSafe AES-256, switcher Mode Lite (<50KB), 8 grid layanan super-app, shortcut rute komuter cepat, promo banner GoGreen Net Zero, serta navigasi bawah persistent.
+
+---
+
+### 1. Struktur Folder Rekomendasi
+```text
+my-gojek-app/
+├── app/
+│   ├── layout.tsx             # Root layout dengan Font Plus Jakarta Sans & Metadata
+│   ├── page.tsx               # Entry point redirect atau halaman beranda (SCR-01)
+│   └── globals.css            # Import Tailwind CSS utilities & custom animation
+├── components/
+│   ├── BottomNavbar.tsx       # Persistent Bottom Navigation Bar 4-Tab
+│   ├── GoPayWalletCard.tsx    # Widget Saldo GoPay & Eco-Points Level 3
+│   ├── GoSafeStatusBanner.tsx # Banner status enkripsi audio & rute deviasi
+│   ├── OfflineLiteBanner.tsx  # Banner deteksi sinyal & shortcut Mode Lite
+│   ├── ServiceGrid.tsx        # Grid 8 Layanan Super-App dengan badge diskon & anti-surge
+│   └── CommuteQuickCard.tsx   # Card rute komuter tersimpan & estimasi harga
+└── tailwind.config.ts         # Konfigurasi token warna Nusantara Urban Mobility
+```
+
+---
+
+### 2. Kode Halaman Utama: `app/page.tsx` (atau `app/(home)/page.tsx`)
+
+```tsx
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+
+export default function HomePage() {
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState<'home' | 'commute' | 'green' | 'profile'>('home');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // Handler navigasi bottom tabs
+  const handleTabChange = (tab: 'home' | 'commute' | 'green' | 'profile') => {
+    setActiveTab(tab);
+    if (tab === 'commute') router.push('/commute'); // SCR-08
+    if (tab === 'green') router.push('/gogreen');   // SCR-11
+    if (tab === 'profile') router.push('/profile');
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex justify-center selection:bg-emerald-500 selection:text-white">
+      {/* Mobile Viewport Container (Maks. 390px / Standar Layar Ponsel) */}
+      <main className="w-full max-w-[390px] min-h-screen bg-[#F9F9FF] shadow-2xl relative flex flex-col pb-24 overflow-x-hidden font-sans">
+        
+        {/* ========================================================
+            1. TOP APP BAR (HEADER)
+           ======================================================== */}
+        <header className="sticky top-0 z-30 bg-[#F9F9FF]/90 backdrop-blur-md px-4 pt-3 pb-2.5 border-b border-zinc-100 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            {/* Logo Mark Gojek Clone */}
+            <div className="w-8 h-8 rounded-full bg-[#00AA13] flex items-center justify-center shadow-sm">
+              <div className="w-3.5 h-3.5 rounded-full bg-white flex items-center justify-center">
+                <div className="w-1.5 h-1.5 rounded-full bg-[#00AA13]" />
+              </div>
+            </div>
+            <div>
+              <span className="text-base font-extrabold text-zinc-900 tracking-tight">Gojek</span>
+              <span className="text-[10px] ml-1.5 font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-emerald-100 text-[#00AA13]">
+                R2.1
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {/* Offline / Connectivity Indicator */}
+            <button
+              onClick={() => router.push('/offline-mode')}
+              title="Cek Status Jaringan"
+              className="p-1.5 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-600 transition-colors"
+            >
+              <svg className="w-5 h-5 text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
+              </svg>
+            </button>
+
+            {/* Profile Avatar User: Siska Safitri */}
+            <div className="relative">
+              <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-400 p-[1.5px] cursor-pointer">
+                <div className="w-full h-full rounded-full bg-zinc-800 flex items-center justify-center text-white text-xs font-bold">
+                  SS
+                </div>
+              </div>
+              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-[#00AA13] rounded-full border-2 border-white" />
+            </div>
+          </div>
+        </header>
+
+        {/* ========================================================
+            2. SEARCH & DESTINATION SHORTCUTS
+           ======================================================== */}
+        <section className="px-4 pt-3 pb-2">
+          <div className="relative flex items-center">
+            <div className="absolute left-3.5 text-zinc-400 pointer-events-none">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Mau ke mana hari ini, Siska?"
+              className="w-full bg-white border border-zinc-200/80 rounded-2xl py-3 pl-11 pr-12 text-xs font-semibold text-zinc-800 placeholder-zinc-400 shadow-sm focus:outline-none focus:border-[#00AA13] focus:ring-2 focus:ring-emerald-500/20 transition-all"
+            />
+            <button
+              onClick={() => router.push('/booking')}
+              className="absolute right-2 w-8 h-8 rounded-xl bg-[#00AA13] hover:bg-emerald-700 active:scale-95 text-white flex items-center justify-center shadow transition-transform"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+              </svg>
+            </button>
+          </div>
+
+          {/* Quick Destination Pills */}
+          <div className="flex items-center gap-2 mt-2.5 overflow-x-auto no-scrollbar py-0.5">
+            <button
+              onClick={() => router.push('/booking?dest=scbd')}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-zinc-200 rounded-full text-[11px] font-semibold text-zinc-700 hover:border-emerald-400 active:scale-95 shadow-2xs whitespace-nowrap transition-all"
+            >
+              <span className="text-zinc-400">💼</span> Kantor (SCBD)
+            </button>
+            <button
+              onClick={() => router.push('/booking?dest=home')}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-zinc-200 rounded-full text-[11px] font-semibold text-zinc-700 hover:border-emerald-400 active:scale-95 shadow-2xs whitespace-nowrap transition-all"
+            >
+              <span className="text-zinc-400">🏠</span> Rumah
+            </button>
+            <button
+              onClick={() => router.push('/booking?dest=mrt')}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-zinc-200 rounded-full text-[11px] font-semibold text-zinc-700 hover:border-emerald-400 active:scale-95 shadow-2xs whitespace-nowrap transition-all"
+            >
+              <span className="text-zinc-400">🚇</span> MRT Fatmawati
+            </button>
+          </div>
+        </section>
+
+        {/* ========================================================
+            3. GOPAY WALLET & GOGREEN CARBON POINTS WIDGET
+           ======================================================== */}
+        <section className="px-4 py-2">
+          <div className="bg-white rounded-2xl p-4 shadow-sm border border-zinc-100 flex flex-col gap-3.5">
+            {/* Upper Row: Balance & Eco Points */}
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-sky-600">
+                  <span className="w-2 h-2 rounded-full bg-sky-500" />
+                  GOPAY
+                </div>
+                <div className="text-lg font-black text-zinc-900 tracking-tight mt-0.5">
+                  Rp 184.500
+                </div>
+                <div className="text-[10px] text-emerald-600 font-bold flex items-center gap-1">
+                  <span>↗</span> Hemat Rp 42rb mgg ini
+                </div>
+              </div>
+
+              {/* Eco Points Level Badge */}
+              <Link href="/gogreen" className="bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl p-2 text-right transition-colors block">
+                <div className="flex items-center justify-end gap-1 text-[11px] font-extrabold text-[#00A88F]">
+                  <svg className="w-3.5 h-3.5 text-[#00A88F]" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M12.395 2.553a1 1 0 00-1.45-.385c-.345.23-.614.558-.822.88-.316.492-.53 1.054-.67 1.636-.285 1.185-.353 2.525-.353 4.01 0 .285.023.57.067.85-1.543.167-2.91.802-3.87 1.83C4.24 12.54 3.75 14.1 3.75 16a1 1 0 001 1h10.5a1 1 0 001-1c0-1.9-.49-3.46-1.547-4.63-.96-1.028-2.327-1.663-3.87-1.83.044-.28.067-.565.067-.85 0-1.485-.068-2.825-.353-4.01-.14-.582-.354-1.144-.67-1.636a4.29 4.29 0 00-.822-.88z" clipRule="evenodd" />
+                  </svg>
+                  1.450 Poin
+                  <span className="bg-[#00AA13] text-white text-[9px] px-1.5 py-0.2 rounded-full font-bold ml-1">
+                    Lvl 3
+                  </span>
+                </div>
+                <div className="text-[10px] text-zinc-500 font-semibold mt-0.5">
+                  Tingkat: <strong className="text-zinc-800">Pejuang Hijau</strong>
+                </div>
+              </Link>
+            </div>
+
+            {/* Wallet Action Buttons */}
+            <div className="grid grid-cols-4 gap-2 pt-2 border-t border-zinc-100">
+              <button className="flex flex-col items-center gap-1 p-1.5 rounded-xl hover:bg-zinc-50 active:scale-95 transition-all">
+                <div className="w-9 h-9 rounded-full bg-sky-50 text-sky-600 flex items-center justify-center font-bold text-base">
+                  +
+                </div>
+                <span className="text-[11px] font-bold text-zinc-700">Top Up</span>
+              </button>
+              <button className="flex flex-col items-center gap-1 p-1.5 rounded-xl hover:bg-zinc-50 active:scale-95 transition-all">
+                <div className="w-9 h-9 rounded-full bg-emerald-50 text-[#00AA13] flex items-center justify-center font-bold text-xs">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                  </svg>
+                </div>
+                <span className="text-[11px] font-bold text-zinc-700">Bayar</span>
+              </button>
+              <button className="flex flex-col items-center gap-1 p-1.5 rounded-xl hover:bg-zinc-50 active:scale-95 transition-all">
+                <div className="w-9 h-9 rounded-full bg-teal-50 text-[#00A88F] flex items-center justify-center font-bold text-xs">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+                  </svg>
+                </div>
+                <span className="text-[11px] font-bold text-zinc-700">Riwayat</span>
+              </button>
+              <button className="flex flex-col items-center gap-1 p-1.5 rounded-xl hover:bg-zinc-50 active:scale-95 transition-all">
+                <div className="w-9 h-9 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center font-bold text-xs">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
+                  </svg>
+                </div>
+                <span className="text-[11px] font-bold text-zinc-700">Klaim</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* ========================================================
+            4. GOSAFE ACTIVE STATUS & LITE MODE BANNER
+           ======================================================== */}
+        <section className="px-4 py-1.5 space-y-2">
+          {/* GoSafe Safety Banner (FR-13) */}
+          <Link
+            href="/gosafe-live"
+            className="w-full bg-emerald-50/70 hover:bg-emerald-100/80 border border-emerald-200/90 rounded-2xl p-3 flex items-center justify-between transition-colors shadow-2xs group"
+          >
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-full bg-[#00AA13] text-white flex items-center justify-center font-black">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                </svg>
+              </div>
+              <div className="text-left">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-black text-zinc-900">GoSafe Aktif</span>
+                  <span className="text-[9px] font-extrabold px-1.5 py-0.2 bg-emerald-200 text-emerald-900 rounded font-mono">
+                    AES-256
+                  </span>
+                </div>
+                <p className="text-[10px] text-zinc-500 font-medium">
+                  Enkripsi perjalanan audio & deteksi deviasi aktif
+                </p>
+              </div>
+            </div>
+            <span className="w-6 h-6 rounded-full bg-white flex items-center justify-center text-zinc-400 group-hover:text-emerald-700 transition-colors">
+              ›
+            </span>
+          </Link>
+
+          {/* Mode Sinyal Lemah / Lite Fallback (FR-17) */}
+          <div className="w-full bg-teal-50/60 border border-teal-200/80 rounded-2xl p-3 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-full bg-teal-100 text-teal-700 flex items-center justify-center font-bold">
+                <span className="relative flex h-2.5 w-2.5">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-teal-600"></span>
+                </span>
+              </div>
+              <div className="text-left">
+                <div className="text-xs font-bold text-zinc-800">Sinyal Lemah di Sekitar?</div>
+                <div className="text-[10px] text-zinc-500">Buka QR tiket & navigasi ultra-ringan</div>
+              </div>
+            </div>
+            <Link
+              href="/offline-mode"
+              className="bg-teal-700 hover:bg-teal-800 active:scale-95 text-white font-extrabold text-[10px] px-3 py-1.5 rounded-full transition-transform"
+            >
+              Mode Lite &lt;50KB
+            </Link>
+          </div>
+        </section>
+
+        {/* ========================================================
+            5. GRID LAYANAN SUPER-APP (8 SERVICES)
+           ======================================================== */}
+        <section className="px-4 py-3">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-sm font-extrabold text-zinc-900 tracking-tight">
+              Layanan Super-App
+            </h2>
+            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+              Rilis 2.1–2.2
+            </span>
+          </div>
+
+          <div className="grid grid-cols-4 gap-y-4 gap-x-2">
+            {/* 1. GoRide */}
+            <Link href="/booking?service=goride" className="flex flex-col items-center gap-1.5 group">
+              <div className="w-13 h-13 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-2xl group-hover:scale-105 active:scale-95 transition-transform shadow-2xs">
+                🛵
+              </div>
+              <span className="text-[11px] font-bold text-zinc-800">GoRide</span>
+            </Link>
+
+            {/* 2. GoCar */}
+            <Link href="/booking?service=gocar" className="flex flex-col items-center gap-1.5 group">
+              <div className="w-13 h-13 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-2xl group-hover:scale-105 active:scale-95 transition-transform shadow-2xs">
+                🚗
+              </div>
+              <span className="text-[11px] font-bold text-zinc-800">GoCar</span>
+            </Link>
+
+            {/* 3. GoBareng (FR-14 - Carpool) */}
+            <Link href="/gobareng" className="flex flex-col items-center gap-1.5 relative group">
+              <span className="absolute -top-1.5 bg-[#EE2737] text-white text-[9px] font-black px-1.5 py-0.2 rounded-full uppercase tracking-tighter shadow-xs z-10">
+                Hemat 40%
+              </span>
+              <div className="w-13 h-13 rounded-2xl bg-teal-50 border border-teal-200 flex items-center justify-center text-2xl group-hover:scale-105 active:scale-95 transition-transform shadow-2xs">
+                👥
+              </div>
+              <span className="text-[11px] font-extrabold text-zinc-800">GoBareng</span>
+            </Link>
+
+            {/* 4. GoCommute (FR-15 - Langganan) */}
+            <Link href="/commute" className="flex flex-col items-center gap-1.5 relative group">
+              <span className="absolute -top-1.5 bg-[#00AA13] text-white text-[9px] font-black px-1.5 py-0.2 rounded-full uppercase tracking-tighter shadow-xs z-10">
+                Anti-Surge
+              </span>
+              <div className="w-13 h-13 rounded-2xl bg-sky-50 border border-sky-200 flex items-center justify-center text-2xl group-hover:scale-105 active:scale-95 transition-transform shadow-2xs">
+                🎫
+              </div>
+              <span className="text-[11px] font-extrabold text-zinc-800">GoCommute</span>
+            </Link>
+
+            {/* 5. GoFood */}
+            <button className="flex flex-col items-center gap-1.5 group">
+              <div className="w-13 h-13 rounded-2xl bg-red-50 border border-red-100 flex items-center justify-center text-2xl group-hover:scale-105 active:scale-95 transition-transform shadow-2xs">
+                🍴
+              </div>
+              <span className="text-[11px] font-bold text-zinc-800">GoFood</span>
+            </button>
+
+            {/* 6. GoSend */}
+            <button className="flex flex-col items-center gap-1.5 group">
+              <div className="w-13 h-13 rounded-2xl bg-amber-50 border border-amber-100 flex items-center justify-center text-2xl group-hover:scale-105 active:scale-95 transition-transform shadow-2xs">
+                📦
+              </div>
+              <span className="text-[11px] font-bold text-zinc-800">GoSend</span>
+            </button>
+
+            {/* 7. GoGreen (FR-16 - Eco Tracker) */}
+            <Link href="/gogreen" className="flex flex-col items-center gap-1.5 relative group">
+              <span className="absolute top-1 right-2 w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <div className="w-13 h-13 rounded-2xl bg-emerald-100/70 border border-emerald-300 flex items-center justify-center text-2xl group-hover:scale-105 active:scale-95 transition-transform shadow-2xs">
+                🌱
+              </div>
+              <span className="text-[11px] font-extrabold text-emerald-800">GoGreen</span>
+            </Link>
+
+            {/* 8. Lainnya */}
+            <button className="flex flex-col items-center gap-1.5 group">
+              <div className="w-13 h-13 rounded-2xl bg-zinc-100 border border-zinc-200 flex items-center justify-center text-xl text-zinc-500 group-hover:scale-105 active:scale-95 transition-transform">
+                •••
+              </div>
+              <span className="text-[11px] font-bold text-zinc-700">Lainnya</span>
+            </button>
+          </div>
+        </section>
+
+        {/* ========================================================
+            6. RUTE KOMUTER CEPAT (SMART COMMUTE PREDICTIONS)
+           ======================================================== */}
+        <section className="px-4 py-2 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-sm font-extrabold text-zinc-900 tracking-tight">
+                Rute Komuter Cepat
+              </h2>
+              <p className="text-[10px] text-zinc-500">Prediksi cerdas waktu keberangkatan Anda</p>
+            </div>
+            <Link href="/commute" className="text-xs font-bold text-[#00AA13] hover:underline">
+              Atur Jadwal
+            </Link>
+          </div>
+
+          {/* Card Rute 1: SCBD Tower 2 (GoBareng) */}
+          <Link
+            href="/gobareng"
+            className="bg-white rounded-2xl p-3.5 border border-zinc-100 shadow-sm flex items-center justify-between hover:border-emerald-300 transition-colors block"
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center mt-0.5 font-bold">
+                🏢
+              </div>
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-zinc-900">Kantor – SCBD Tower 2</span>
+                  <span className="text-[9px] font-extrabold px-1.5 py-0.2 bg-teal-100 text-teal-800 rounded">
+                    GoBareng
+                  </span>
+                </div>
+                <div className="text-[11px] text-zinc-500 mt-0.5">
+                  ⏱ 18 mnt &nbsp;•&nbsp; <strong className="text-zinc-800 font-bold">Rp 24.000</strong> <span className="line-through text-zinc-400 text-[10px]">Rp 40.000</span>
+                </div>
+              </div>
+            </div>
+            <div className="w-8 h-8 rounded-full bg-[#00AA13] text-white flex items-center justify-center shadow-xs">
+              ➜
+            </div>
+          </Link>
+
+          {/* Card Rute 2: Stasiun MRT Fatmawati (EV Netral) */}
+          <Link
+            href="/booking?service=ev"
+            className="bg-white rounded-2xl p-3.5 border border-zinc-100 shadow-sm flex items-center justify-between hover:border-emerald-300 transition-colors block"
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 text-[#00AA13] flex items-center justify-center mt-0.5 font-bold">
+                ⚡️
+              </div>
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-zinc-900">Stasiun MRT Fatmawati</span>
+                  <span className="text-[9px] font-extrabold px-1.5 py-0.2 bg-emerald-100 text-emerald-800 rounded">
+                    EV Netral
+                  </span>
+                </div>
+                <div className="text-[11px] text-zinc-500 mt-0.5">
+                  ⏱ 9 mnt &nbsp;•&nbsp; <strong className="text-zinc-800 font-bold">Rp 11.000</strong> &nbsp;•&nbsp; <span className="text-emerald-600 font-bold">+15 pts</span>
+                </div>
+              </div>
+            </div>
+            <div className="w-8 h-8 rounded-full bg-[#00AA13] text-white flex items-center justify-center shadow-xs">
+              ➜
+            </div>
+          </Link>
+        </section>
+
+        {/* ========================================================
+            7. PROMO HERO BANNER GOGREEN EMPOWER
+           ======================================================== */}
+        <section className="px-4 py-3">
+          <div className="bg-gradient-to-r from-zinc-900 via-zinc-800 to-emerald-950 text-white rounded-3xl p-5 shadow-lg relative overflow-hidden">
+            <div className="relative z-10 max-w-[210px]">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[9px] font-extrabold uppercase tracking-wider mb-2 border border-emerald-500/30">
+                ⚡ GOJEK R2.1 EMPOWER
+              </span>
+              <h3 className="text-base font-black leading-snug">
+                Perjalanan Cerdas, Nol Emisi
+              </h3>
+              <p className="text-[11px] text-zinc-300 mt-1 mb-3">
+                Kumpulkan Eco-Points harian & tukarkan dengan voucher kopi keliling.
+              </p>
+              <Link
+                href="/gogreen"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-zinc-900 hover:bg-zinc-100 active:scale-95 text-xs font-extrabold transition-all"
+              >
+                Lihat Progres Saya <span>➜</span>
+              </Link>
+            </div>
+            
+            {/* Background Graphic Accents */}
+            <div className="absolute -right-8 -bottom-8 w-36 h-36 rounded-full bg-emerald-500/10 pointer-events-none" />
+            <div className="absolute right-3 bottom-3 text-5xl opacity-40 select-none">
+              🌿
+            </div>
+          </div>
+        </section>
+
+        {/* ========================================================
+            8. PERSISTENT BOTTOM NAVIGATION BAR
+           ======================================================== */}
+        <nav className="fixed bottom-0 inset-x-0 max-w-[390px] mx-auto bg-white/95 backdrop-blur-md border-t border-zinc-200/70 flex items-center justify-around py-2.5 px-2 z-40 shadow-lg">
+          {/* Tab 1: Beranda */}
+          <button
+            onClick={() => handleTabChange('home')}
+            className={`flex flex-col items-center gap-1 active:scale-95 transition-all ${
+              activeTab === 'home' ? 'text-[#00AA13] font-extrabold' : 'text-zinc-400 hover:text-zinc-600'
+            }`}
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+            </svg>
+            <span className="text-[10px]">Beranda</span>
+          </button>
+
+          {/* Tab 2: GoCommute */}
+          <button
+            onClick={() => handleTabChange('commute')}
+            className={`relative flex flex-col items-center gap-1 active:scale-95 transition-all ${
+              activeTab === 'commute' ? 'text-[#00AA13] font-extrabold' : 'text-zinc-400 hover:text-zinc-600'
+            }`}
+          >
+            <span className="absolute -top-1.5 -right-3 bg-amber-500 text-white text-[8px] font-black px-1 py-0.2 rounded-full uppercase">
+              Rilis 2.2
+            </span>
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <span className="text-[10px]">GoCommute</span>
+          </button>
+
+          {/* Tab 3: GoGreen */}
+          <button
+            onClick={() => handleTabChange('green')}
+            className={`flex flex-col items-center gap-1 active:scale-95 transition-all ${
+              activeTab === 'green' ? 'text-[#00AA13] font-extrabold' : 'text-zinc-400 hover:text-zinc-600'
+            }`}
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+            </svg>
+            <span className="text-[10px]">GoGreen</span>
+          </button>
+
+          {/* Tab 4: Profil */}
+          <button
+            onClick={() => handleTabChange('profile')}
+            className={`flex flex-col items-center gap-1 active:scale-95 transition-all ${
+              activeTab === 'profile' ? 'text-[#00AA13] font-extrabold' : 'text-zinc-400 hover:text-zinc-600'
+            }`}
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+            <span className="text-[10px]">Profil</span>
+          </button>
+        </nav>
+
+      </main>
+    </div>
+  );
+}
+```
+
+---
+
+### 3. Konfigurasi Root Layout: `app/layout.tsx`
+
+```tsx
+import type { Metadata } from 'next';
+import { Plus_Jakarta_Sans } from 'next/font/google';
+import './globals.css';
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-plus-jakarta',
+});
+
+export const metadata: Metadata = {
+  title: 'Gojek Clone — Super-App Mobility',
+  description: 'Aplikasi Gojek Clone R2.1–2.2: GoSafe SOS, GoBareng Carpool, GoCommute & GoGreen',
+};
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="id" className={plusJakartaSans.variable}>
+      <body className="font-sans antialiased bg-slate-100 text-zinc-900">
+        {children}
+      </body>
+    </html>
+  );
+}
+```
+
+---
+
+### 4. Konfigurasi Tailwind CSS: `tailwind.config.ts`
+
+```typescript
+import type { Config } from 'tailwindcss';
+
+const config: Config = {
+  content: [
+    './pages/**/*.{js,ts,jsx,tsx,mdx}',
+    './components/**/*.{js,ts,jsx,tsx,mdx}',
+    './app/**/*.{js,ts,jsx,tsx,mdx}',
+  ],
+  theme: {
+    extend: {
+      colors: {
+        gojek: {
+          green: '#00AA13',
+          'green-hover': '#008810',
+          'green-light': '#E8F8EE',
+          red: '#EE2737',
+          'red-light': '#FEF2F2',
+          teal: '#00A88F',
+          'teal-light': '#E8F8F5',
+          amber: '#F59E0B',
+          'amber-light': '#FFFBEB',
+          dark: '#1C1C1E',
+          surface: '#F9F9FF',
+        },
+      },
+      fontFamily: {
+        sans: ['var(--font-plus-jakarta)', 'sans-serif'],
+      },
+      borderRadius: {
+        '2xl': '16px',
+        '3xl': '24px',
+      },
+      boxShadow: {
+        '2xs': '0 1px 2px 0 rgba(0, 0, 0, 0.04)',
+      },
+    },
+  },
+  plugins: [],
+};
+
+export default config;
+```
+
+---
+
+### 5. Fitur & Keunggulan Boilerplate Ini
+1. **Next.js App Router Native**: Menggunakan `'use client'` directive secara tepat untuk interaktivitas tombol navigasi dan routing dinamis (`useRouter`).
+2. **Penyelarasan Desain 1:1**: Menyajikan identitas visual persis dengan `SCR-01` di Canvas (status AES-256, GoPay hemat mingguan, Eco-Points Lvl 3, badge diskon 40% GoBareng & Anti-Surge GoCommute).
+3. **Ergonomi Ponsel Standar (390px Max Width)**: Berada di dalam kontainer terpusat `max-w-[390px]` yang nyaman dilihat di desktop maupun ponsel nyata.
+4. **Clean Code & Beban Ringan**: Menggunakan SVG vector murni tanpa dependensi library ikon eksternal yang berat.
+
+})();
+</script>
+</div>
+<!-- STITCH_THREEJS_END:ANIMATION_29 -->
+</body>
+</html>

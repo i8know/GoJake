@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+
+<html lang="id"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100%;margin:0;padding:0;}body{overscroll-behavior:none;font-family:'Inter',sans-serif;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "secondary-fixed-dim": "#59dbc0", "surface": "#f9f9ff", "inverse-on-surface": "#edf0ff", "surface-variant": "#dce2f7", "on-primary": "#ffffff", "primary-fixed-dim": "#56e24b", "primary-container": "#00aa13", "surface-container-high": "#e1e8fd", "tertiary": "#006780", "tertiary-fixed": "#b8eaff", "on-background": "#141b2b", "primary-fixed": "#76ff66", "outline-variant": "#bccbb4", "surface-tint": "#006e08", "primary": "#006e08", "inverse-surface": "#293040", "on-surface": "#141b2b", "inverse-primary": "#56e24b", "on-secondary": "#ffffff", "error": "#ba1a1a", "on-error-container": "#93000a", "outline": "#6d7b67", "on-secondary-fixed-variant": "#005144", "surface-container-highest": "#dce2f7", "secondary-fixed": "#79f8dc", "on-secondary-container": "#00705e", "surface-bright": "#f9f9ff", "on-primary-container": "#003402", "secondary": "#006b5a", "on-error": "#ffffff", "secondary-container": "#76f5d9", "on-tertiary-fixed-variant": "#004d61", "surface-dim": "#d3daef", "on-surface-variant": "#3e4a39", "tertiary-container": "#399dbd", "on-tertiary-container": "#002f3d", "on-secondary-fixed": "#00201a", "tertiary-fixed-dim": "#76d2f4", "background": "#f9f9ff", "on-tertiary": "#ffffff", "surface-container": "#e9edff", "surface-container-low": "#f1f3ff", "on-primary-fixed": "#002201", "error-container": "#ffdad6", "surface-container-lowest": "#ffffff", "on-primary-fixed-variant": "#005304", "on-tertiary-fixed": "#001f28" }, borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, spacing: { "margin": "1rem", "space-lg": "1.5rem", "space-md": "1rem", "space-sm": "0.5rem", "space-xs": "0.25rem", "gutter": "1rem", "space-xl": "2rem" }, fontFamily: { "subheading": ["Plus Jakarta Sans"], "body-lg": ["Inter"], "headline-md": ["Plus Jakarta Sans"], "caption-xs": ["Inter"], "headline-lg": ["Plus Jakarta Sans"], "headline-sm": ["Plus Jakarta Sans"], "caption": ["Plus Jakarta Sans"], "label-md": ["Plus Jakarta Sans"], "body-sm": ["Inter"], "body-md": ["Inter"] }, fontSize: { "subheading": ["16px", { lineHeight: "22px", fontWeight: "600" }], "body-lg": ["16px", { lineHeight: "24px", fontWeight: "400" }], "headline-md": ["20px", { lineHeight: "28px", fontWeight: "700" }], "caption-xs": ["11px", { lineHeight: "14px", fontWeight: "500" }], "headline-lg": ["24px", { lineHeight: "32px", fontWeight: "700" }], "headline-sm": ["18px", { lineHeight: "24px", fontWeight: "600" }], "caption": ["12px", { lineHeight: "16px", fontWeight: "500" }], "label-md": ["14px", { lineHeight: "20px", fontWeight: "600" }], "body-sm": ["13px", { lineHeight: "18px", fontWeight: "400" }], "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }] } } } };</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface text-on-surface antialiased flex flex-col min-h-screen"><header class="fixed top-0 inset-x-0 z-50 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] pt-safe"><div class="h-16 px-margin flex items-center justify-between"><div class="flex items-center gap-space-sm"><img alt="Gojek Clone Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrC8GAFiZ-Mn3gKuhwd3x9Pz3ga5iOYlc8jcJsAQ3rgEZvPN2psDsTw8GmRW4jAa9qiImV45Wy837kOUn1thMhi-BhxcsFJgWBm3G9mzxykWI7ix41qohG8FD0eF6tWYzW8bHhoMnUMCyrRbmWtlR6WtX4AKdWWFNTS08_ZyB0cWtvQLztjeTF20VKLsv1Y66f0aEV6jFKeFN0oATXLa-UidSpBqixJY9HxqPhWLAedx"/><span class="font-headline-sm text-headline-sm text-on-surface tracking-tight font-bold">Beranda</span></div><div class="flex items-center gap-space-sm"><a aria-label="Mode Sinyal Lemah" class="w-11 h-11 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container transition-colors" data-path="mode-sinyal-lemah" href="#"><span class="material-symbols-outlined text-[22px]">wifi_off</span></a><img alt="Profile" class="w-8 h-8 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDpVLquhmwLW9ai1npjXCKJpO07dBgNvQ7rRZ04ED15AyZ1ko4G__cGquZ_x5vAKsvWwUYp69qJTM6cazBq5yt-2dUhReuUqw81Gy4pDQGZvxkGAs0i7_k4dD-zvRISxTYplnzN4NEFsvkvmbroyJlM6tcCU304C2xlwYnMTMyKyvcT2WbM30frDRTnGWSCqoCpCQ287w1Brev4MtFj_1Qz_KP6jwfs-FNL4PUeedM"/></div></div></header><main class="flex-1 flex flex-col relative w-full pt-16 pb-24 bg-surface"><div class="flex flex-col w-full pb-8 space-y-space-md">
+<!-- Search & Quick Destination Hub -->
+<section class="px-margin pt-space-xs">
+<div class="bg-surface-container-lowest p-space-sm rounded-xl shadow-md space-y-space-sm">
+<div class="flex items-center gap-space-sm bg-surface-container-low px-space-md py-space-sm rounded-full">
+<span class="material-symbols-outlined text-primary text-[22px]">search</span>
+<input class="w-full bg-transparent font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none" placeholder="Mau ke mana hari ini, Siska?" type="text"/>
+<button class="w-7 h-7 rounded-full bg-primary-container text-on-primary flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</div>
+<!-- Quick Favorites Chips -->
+<div class="flex items-center gap-space-xs overflow-x-auto no-scrollbar pt-0.5">
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container text-on-surface font-caption text-caption flex-shrink-0 active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[16px] text-tertiary" style="font-variation-settings: 'FILL' 1;">work</span>
+<span>Kantor (SCBD)</span>
+</button>
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container text-on-surface font-caption text-caption flex-shrink-0 active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[16px] text-primary" style="font-variation-settings: 'FILL' 1;">home</span>
+<span>Rumah</span>
+</button>
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container text-on-surface font-caption text-caption flex-shrink-0 active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[16px] text-secondary">train</span>
+<span>MRT Fatmawati</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Dual Balance Pod: GoPay & Eco-Points -->
+<section class="px-margin">
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm space-y-space-md">
+<!-- Balances Row -->
+<div class="grid grid-cols-2 gap-space-md">
+<!-- GoPay -->
+<div class="flex flex-col space-y-1">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-tertiary text-[18px]" style="font-variation-settings: 'FILL' 1;">account_balance_wallet</span>
+<span class="font-caption text-caption text-on-surface-variant font-bold tracking-wide uppercase">GoPay</span>
+</div>
+<p class="font-headline-sm text-headline-sm text-on-surface font-bold">Rp 184.500</p>
+<p class="font-caption-xs text-caption-xs text-primary font-medium flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">trending_up</span> Hemat Rp 42rb mgg ini
+          </p>
+</div>
+<!-- Eco-Points -->
+<div class="flex flex-col space-y-1 bg-surface-container-low p-space-sm rounded-lg">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-primary text-[18px]" style="font-variation-settings: 'FILL' 1;">eco</span>
+<span class="font-caption text-caption text-primary font-bold">1.450 Poin</span>
+</div>
+<span class="font-caption-xs text-caption-xs bg-primary-fixed text-on-primary-fixed px-1.5 py-0.5 rounded-full font-bold">Level 3</span>
+</div>
+<p class="font-caption-xs text-caption-xs text-on-surface-variant">Tingkat: <span class="text-primary font-bold">Pejuang Hijau</span></p>
+<div class="w-full bg-surface-container h-1.5 rounded-full overflow-hidden mt-1">
+<div class="bg-primary h-full rounded-full" style="width: 72%;"></div>
+</div>
+</div>
+</div>
+<!-- Quick Action Buttons -->
+<div class="grid grid-cols-4 gap-space-xs pt-space-xs">
+<button class="flex flex-col items-center justify-center p-2 rounded-lg bg-surface-container-low active:bg-surface-container hover:bg-surface-container transition-colors group">
+<div class="w-9 h-9 rounded-full bg-tertiary-fixed flex items-center justify-center text-on-tertiary-fixed mb-1 group-active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[20px]">add</span>
+</div>
+<span class="font-caption text-caption text-on-surface font-medium">Top Up</span>
+</button>
+<button class="flex flex-col items-center justify-center p-2 rounded-lg bg-surface-container-low active:bg-surface-container hover:bg-surface-container transition-colors group">
+<div class="w-9 h-9 rounded-full bg-primary-container text-on-primary flex items-center justify-center mb-1 group-active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[20px]">qr_code_scanner</span>
+</div>
+<span class="font-caption text-caption text-on-surface font-medium">Bayar</span>
+</button>
+<button class="flex flex-col items-center justify-center p-2 rounded-lg bg-surface-container-low active:bg-surface-container hover:bg-surface-container transition-colors group">
+<div class="w-9 h-9 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center mb-1 group-active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[20px]">receipt_long</span>
+</div>
+<span class="font-caption text-caption text-on-surface font-medium">Riwayat</span>
+</button>
+<button class="flex flex-col items-center justify-center p-2 rounded-lg bg-surface-container-low active:bg-surface-container hover:bg-surface-container transition-colors group">
+<div class="w-9 h-9 rounded-full bg-surface-container-high text-tertiary flex items-center justify-center mb-1 group-active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[20px]">redeem</span>
+</div>
+<span class="font-caption text-caption text-on-surface font-medium">Klaim</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Release 2.1 Feature Showcase Highlights -->
+<section class="px-margin space-y-space-sm">
+<!-- GoSafe Protection Sentinel Card -->
+<div class="relative overflow-hidden bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex items-center justify-between">
+<div class="flex items-center gap-space-sm pr-2">
+<div class="relative flex-shrink-0">
+<div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">shield</span>
+</div>
+<span class="absolute top-0 right-0 w-3 h-3 bg-primary-container rounded-full animate-ping"></span>
+<span class="absolute top-0 right-0 w-3 h-3 bg-primary-container rounded-full"></span>
+</div>
+<div class="space-y-0.5">
+<div class="flex items-center gap-1.5">
+<h4 class="font-label-md text-label-md text-on-surface">GoSafe Aktif</h4>
+<span class="bg-primary-fixed text-on-primary-fixed font-caption-xs text-caption-xs px-1.5 py-0.2 rounded font-bold uppercase tracking-wider">AES-256</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-1">Enkripsi perjalanan audio &amp; deteksi deviasi aktif</p>
+</div>
+</div>
+<a class="flex-shrink-0 text-primary hover:text-on-primary-container p-1 rounded-full bg-surface-container-low" data-path="profil-dan-keamanan" href="#">
+<span class="material-symbols-outlined text-[20px]">chevron_right</span>
+</a>
+</div>
+<!-- Low Signal Mode Advisory Pill Card -->
+<div class="bg-surface-container-low p-space-md rounded-xl flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-9 h-9 rounded-full bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed flex-shrink-0">
+<span class="material-symbols-outlined text-[20px]">signal_cellular_alt_1_bar</span>
+</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface">Sinyal Lemah di Sekitar?</p>
+<p class="font-caption text-caption text-on-surface-variant">Buka QR tiket &amp; navigasi ultra ringan</p>
+</div>
+</div>
+<a class="bg-secondary text-on-secondary px-3 py-1.5 rounded-full font-label-md text-caption whitespace-nowrap active:scale-95 transition-transform flex-shrink-0 shadow-sm" data-path="mode-sinyal-lemah" href="#">
+        Mode Lite &lt;50KB
+      </a>
+</div>
+</section>
+<!-- Service Grid 4x2 -->
+<section class="px-margin">
+<div class="flex items-center justify-between mb-space-sm">
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">Layanan Super-App</h3>
+<span class="font-caption text-caption text-on-surface-variant">Rilis 2.1</span>
+</div>
+<div class="grid grid-cols-4 gap-y-space-md gap-x-space-sm bg-surface-container-lowest p-space-md rounded-xl shadow-sm">
+<!-- GoRide -->
+<a class="flex flex-col items-center text-center group" href="#">
+<div class="w-14 h-14 rounded-2xl bg-surface-container-low flex items-center justify-center group-active:scale-90 transition-transform">
+<span class="material-symbols-outlined text-primary text-[30px]" style="font-variation-settings: 'FILL' 1;">two_wheeler</span>
+</div>
+<span class="font-caption text-caption text-on-surface font-semibold mt-1.5">GoRide</span>
+</a>
+<!-- GoCar -->
+<a class="flex flex-col items-center text-center group" href="#">
+<div class="w-14 h-14 rounded-2xl bg-surface-container-low flex items-center justify-center group-active:scale-90 transition-transform">
+<span class="material-symbols-outlined text-primary text-[30px]" style="font-variation-settings: 'FILL' 1;">directions_car</span>
+</div>
+<span class="font-caption text-caption text-on-surface font-semibold mt-1.5">GoCar</span>
+</a>
+<!-- GoBareng (Carpool) - NEW -->
+<a class="flex flex-col items-center text-center relative group" href="#">
+<span class="absolute -top-2 bg-error text-on-error font-caption-xs text-caption-xs font-bold px-1.5 py-0.2 rounded-full shadow-sm z-10 scale-90 whitespace-nowrap">
+          Hemat 40%
+        </span>
+<div class="w-14 h-14 rounded-2xl bg-secondary-fixed flex items-center justify-center group-active:scale-90 transition-transform text-secondary">
+<span class="material-symbols-outlined text-[30px]" style="font-variation-settings: 'FILL' 1;">group</span>
+</div>
+<span class="font-caption text-caption text-on-surface font-semibold mt-1.5">GoBareng</span>
+</a>
+<!-- GoCommute - NEW -->
+<a class="flex flex-col items-center text-center relative group" data-path="gocommute" href="#">
+<span class="absolute -top-2 bg-primary-container text-on-primary font-caption-xs text-caption-xs font-bold px-1.5 py-0.2 rounded-full shadow-sm z-10 scale-90 whitespace-nowrap">
+          Anti-Surge
+        </span>
+<div class="w-14 h-14 rounded-2xl bg-tertiary-fixed flex items-center justify-center group-active:scale-90 transition-transform text-tertiary">
+<span class="material-symbols-outlined text-[30px]" style="font-variation-settings: 'FILL' 1;">commute</span>
+</div>
+<span class="font-caption text-caption text-on-surface font-semibold mt-1.5">GoCommute</span>
+</a>
+<!-- GoFood -->
+<a class="flex flex-col items-center text-center group" href="#">
+<div class="w-14 h-14 rounded-2xl bg-surface-container-low flex items-center justify-center group-active:scale-90 transition-transform">
+<span class="material-symbols-outlined text-error text-[30px]" style="font-variation-settings: 'FILL' 1;">restaurant</span>
+</div>
+<span class="font-caption text-caption text-on-surface font-semibold mt-1.5">GoFood</span>
+</a>
+<!-- GoSend -->
+<a class="flex flex-col items-center text-center group" href="#">
+<div class="w-14 h-14 rounded-2xl bg-surface-container-low flex items-center justify-center group-active:scale-90 transition-transform">
+<span class="material-symbols-outlined text-tertiary text-[30px]" style="font-variation-settings: 'FILL' 1;">package_2</span>
+</div>
+<span class="font-caption text-caption text-on-surface font-semibold mt-1.5">GoSend</span>
+</a>
+<!-- GoGreen -->
+<a class="flex flex-col items-center text-center relative group" data-path="gogreen" href="#">
+<span class="absolute -top-1 right-2 w-2 h-2 bg-primary rounded-full"></span>
+<div class="w-14 h-14 rounded-2xl bg-primary-fixed flex items-center justify-center group-active:scale-90 transition-transform text-primary">
+<span class="material-symbols-outlined text-[30px]" style="font-variation-settings: 'FILL' 1;">nest_eco_leaf</span>
+</div>
+<span class="font-caption text-caption text-on-surface font-semibold mt-1.5">GoGreen</span>
+</a>
+<!-- Lainnya -->
+<a class="flex flex-col items-center text-center group" href="#">
+<div class="w-14 h-14 rounded-2xl bg-surface-container flex items-center justify-center group-active:scale-90 transition-transform">
+<span class="material-symbols-outlined text-outline text-[30px]">apps</span>
+</div>
+<span class="font-caption text-caption text-on-surface font-semibold mt-1.5">Lainnya</span>
+</a>
+</div>
+</section>
+<!-- Commute Shortcuts (Smarter & Predictable Travel) -->
+<section class="px-margin space-y-space-sm">
+<div class="flex items-center justify-between">
+<div class="space-y-0.5">
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">Rute Komuter Cepat</h3>
+<p class="font-caption text-caption text-on-surface-variant">Prediksi cerdas waktu keberangkatan Anda</p>
+</div>
+<button class="font-label-md text-label-md text-primary font-semibold">Atur Jadwal</button>
+</div>
+<div class="space-y-space-sm">
+<!-- Shortcut 1: SCBD Work -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex items-center justify-between">
+<div class="flex items-start gap-space-sm">
+<div class="w-10 h-10 rounded-xl bg-tertiary-fixed flex items-center justify-center text-tertiary flex-shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[22px]">corporate_fare</span>
+</div>
+<div>
+<div class="flex items-center gap-1.5">
+<h4 class="font-subheading text-subheading text-on-surface">Kantor - SCBD Tower 2</h4>
+<span class="bg-secondary-fixed text-on-secondary-fixed font-caption-xs text-caption-xs px-1.5 py-0.2 rounded-full font-bold">GoBareng</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-2 mt-0.5">
+<span class="flex items-center gap-0.5 text-primary font-medium">
+<span class="material-symbols-outlined text-[14px]">timer</span> 18 mnt
+              </span>
+<span>•</span>
+<span class="text-on-surface font-bold">Rp 24.000</span>
+<span class="line-through text-outline font-caption-xs text-caption-xs">Rp 40.000</span>
+</p>
+</div>
+</div>
+<button aria-label="Pesan GoBareng ke Kantor" class="w-10 h-10 rounded-full bg-primary-container text-on-primary flex items-center justify-center flex-shrink-0 shadow-sm active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[20px]">hail</span>
+</button>
+</div>
+<!-- Shortcut 2: MRT Fatmawati Transit -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex items-center justify-between">
+<div class="flex items-start gap-space-sm">
+<div class="w-10 h-10 rounded-xl bg-secondary-container flex items-center justify-center text-on-secondary-container flex-shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[22px]">electric_scooter</span>
+</div>
+<div>
+<div class="flex items-center gap-1.5">
+<h4 class="font-subheading text-subheading text-on-surface">Stasiun MRT Fatmawati</h4>
+<span class="bg-primary-fixed text-on-primary-fixed font-caption-xs text-caption-xs px-1.5 py-0.2 rounded-full font-bold">EV Netral</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-2 mt-0.5">
+<span class="flex items-center gap-0.5 text-primary font-medium">
+<span class="material-symbols-outlined text-[14px]">timer</span> 9 mnt
+              </span>
+<span>•</span>
+<span class="text-on-surface font-bold">Rp 11.000</span>
+<span class="text-primary font-caption-xs text-caption-xs flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[12px]">eco</span> +15 pts
+              </span>
+</p>
+</div>
+</div>
+<button aria-label="Pesan GoRide ke Stasiun" class="w-10 h-10 rounded-full bg-primary-container text-on-primary flex items-center justify-center flex-shrink-0 shadow-sm active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[20px]">two_wheeler</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Visual Delight Prompt Carousel Banner -->
+<section class="px-margin">
+<div class="relative overflow-hidden rounded-xl bg-inverse-surface text-inverse-on-surface p-space-md shadow-md">
+<div class="relative z-10 space-y-space-xs max-w-[70%]">
+<span class="inline-flex items-center gap-1 font-caption-xs text-caption-xs bg-primary text-on-primary px-2 py-0.5 rounded-full font-bold">
+<span class="material-symbols-outlined text-[12px]">electric_bolt</span> GOJEK R2.1 EMPOWER
+        </span>
+<h4 class="font-headline-sm text-headline-sm font-bold text-inverse-on-surface">Perjalanan Cerdas, Nol Emisi</h4>
+<p class="font-body-sm text-body-sm text-surface-dim">Kumpulkan Eco-Points harian &amp; tukarkan dengan voucher kopi keliling.</p>
+<button class="mt-2 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-surface text-on-surface font-label-md text-caption font-bold shadow-sm active:scale-95 transition-transform">
+          Lihat Progres Saya
+          <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</button>
+</div>
+<!-- Decorative Backdrop Art Asset -->
+<div class="absolute right-0 bottom-0 top-0 w-36 overflow-hidden flex items-end justify-center pointer-events-none">
+<img class="w-full h-full object-cover object-left opacity-90" data-alt="A futuristic bright green electric motorcycle scooter riding down a bustling clean modern Jakarta street at golden hour with soft sunlight, lush city trees, hyper-detailed digital art style, vibrant emerald and electric teal tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCLvRP3cEdXma9X9Q81b8AS2NPDM4hCFHyAIBN7OfoQPex0pxTOVnmq2UVx7EKj3QvN-tzm0aFlJs6T-6mvbtBWzfcZu124gF7MGPt6k2RM1pEINh14grSnUr_A2J_DeHy8JPWgw1mGKAKVMrXVQwJXl_syiYH4gA4qlesbiJJqpEB4EKMtuAUNHXORsV9GB6IYSymlGAVe3Lze76ULGcaJMAMv4PW6baCHZ0zYCZk"/>
+</div>
+</div>
+</section>
+</div></main><nav class="fixed bottom-0 inset-x-0 z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-4px_20px_rgba(0,0,0,0.05)]" data-active-classes="text-primary font-bold"><div class="flex justify-around items-center h-16 px-space-xs"><a aria-current="page" class="flex flex-col items-center justify-center w-16 h-14 transition-colors text-primary font-bold" data-path="beranda" href="#"><span class="material-symbols-outlined text-[24px]">home</span><span class="font-caption text-caption mt-0.5">Beranda</span></a><a class="flex flex-col items-center justify-center w-16 h-14 text-on-surface-variant transition-colors" data-path="gocommute" href="#"><span class="material-symbols-outlined text-[24px]">commute</span><span class="font-caption text-caption mt-0.5">GoCommute</span></a><a class="flex flex-col items-center justify-center w-16 h-14 text-on-surface-variant transition-colors" data-path="gogreen" href="#"><span class="material-symbols-outlined text-[24px]">eco</span><span class="font-caption text-caption mt-0.5">GoGreen</span></a><a class="flex flex-col items-center justify-center w-16 h-14 text-on-surface-variant transition-colors" data-path="profil-dan-keamanan" href="#"><span class="material-symbols-outlined text-[24px]">shield_person</span><span class="font-caption text-caption mt-0.5">Profil</span></a></div></nav></body></html>

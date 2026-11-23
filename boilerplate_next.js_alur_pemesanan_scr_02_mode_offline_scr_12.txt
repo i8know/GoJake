@@ -1,0 +1,605 @@
+# Boilerplate Next.js (App Router) — SCR-02 (Pemesanan & Pilih Layanan) & SCR-12 (Mode Sinyal Lemah & Offline)
+## Gojek Clone Release 2.1 | Integrasi Selector Layanan Mobilitas & Fallback Booking SMS/QR (<50KB) (FR-12 & FR-17)
+
+Boilerplate ini menyajikan implementasi **Next.js 14/15 (App Router, TypeScript, dan Tailwind CSS)** untuk 2 layar penting:
+1. **SCR-02: Pemesanan & Pilih Layanan (FR-12)** — Form penjemputan & tujuan interaktif, pemilih opsi armada komprehensif (GoRide, GoCar, GoBareng Carpool Hemat 40%, GoRide EV Bebas Emisi), rincian estimasi tarif dinamis & diskon voucher, ringkasan saldo GoPay, serta tombol konfirmasi pemesanan.
+2. **SCR-12: Mode Sinyal Lemah & Offline (FR-17)** — Antarmuka darurat ultra-ringan (*Lite Mode <50KB*), indikator status sinyal (2G/Edge/Offline), pemesanan alternatif via SMS Darurat/USSD tanpa kuota internet, QR code tiket offline terenkripsi untuk validasi fisik oleh pengemudi, serta tombol *"Kirim Pesanan & Terima Info Driver via SMS"*.
+
+---
+
+### 1. Struktur Folder Kode Rekomendasi
+```text
+my-gojek-app/
+├── app/
+│   ├── layout.tsx                          # Root layout (Plus Jakarta Sans)
+│   ├── booking/
+│   │   └── page.tsx                        # SCR-02: Pemesanan & Pemilih Layanan
+│   ├── offline-mode/
+│   │   └── page.tsx                        # SCR-12: Mode Sinyal Lemah & Offline (<50KB)
+│   └── globals.css                         # Tailwind utilities & pulse animations
+├── components/
+│   ├── booking/
+│   │   ├── RouteInputCard.tsx              # Input titik jemput & tujuan
+│   │   ├── ServiceOptionSelector.tsx       # Selector layanan (GoRide, GoCar, GoBareng, EV)
+│   │   ├── PaymentSummaryBar.tsx           # Saldo GoPay & voucher hemat
+│   │   └── BottomBookingCta.tsx            # Tombol konfirmasi pesan
+│   └── offline/
+│   │   ├── NetworkStatusBanner.tsx         # Banner deteksi koneksi 2G/Offline
+│   │   ├── OfflineQrTicket.tsx             # Tiket QR offline terenkripsi
+│   │   ├── SmsBookingAction.tsx            # Tombol kirim order via SMS / USSD
+│   │   └── CachedRouteCard.tsx             # Rute komuter tersimpan lokal (cache)
+└── tailwind.config.ts                      # Token warna Gojek Green, Dark Surface & Red Alert
+```
+
+---
+
+### 2. Layar 1: `app/booking/page.tsx` (SCR-02: Pemesanan & Pilih Layanan)
+
+```tsx
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+
+interface ServiceOption {
+  id: string;
+  name: string;
+  icon: string;
+  capacity: string;
+  eta: string;
+  originalPrice: number;
+  finalPrice: number;
+  badge?: {
+    text: string;
+    color: string;
+  };
+  ecoPoints?: number;
+  description: string;
+}
+
+export default function BookingServiceSelectionPage() {
+  const router = useRouter();
+
+  // State Form Rute
+  const [pickupLocation, setPickupLocation] = useState('Jl. Fatmawati Raya No. 42 (Rumah)');
+  const [dropoffLocation, setDropoffLocation] = useState('SCBD Tower 2, Sudirman (Kantor)');
+  const [selectedService, setSelectedService] = useState<string>('gobareng');
+  const [promoApplied, setPromoApplied] = useState<boolean>(true);
+
+  // Daftar Pilihan Layanan Mobilitas
+  const services: ServiceOption[] = [
+    {
+      id: 'gobareng',
+      name: 'GoBareng',
+      icon: '👥',
+      capacity: '1–2 org',
+      eta: '4-6 mnt',
+      originalPrice: 40000,
+      finalPrice: 24000,
+      badge: { text: 'Hemat 40%', color: 'bg-[#EE2737] text-white' },
+      ecoPoints: 35,
+      description: 'Carpool searah, hemat biaya & kurangi polusi',
+    },
+    {
+      id: 'goride_ev',
+      name: 'GoRide EV',
+      icon: '⚡🛵',
+      capacity: '1 org',
+      eta: '2-4 mnt',
+      originalPrice: 18000,
+      finalPrice: 14000,
+      badge: { text: 'Nol Emisi', color: 'bg-emerald-100 text-emerald-800' },
+      ecoPoints: 20,
+      description: 'Motor listrik ramah lingkungan & senyap',
+    },
+    {
+      id: 'goride',
+      name: 'GoRide',
+      icon: '🛵',
+      capacity: '1 org',
+      eta: '2-3 mnt',
+      originalPrice: 16000,
+      finalPrice: 16000,
+      description: 'Cepat & gesit selap-selip di kemacetan',
+    },
+    {
+      id: 'gocar',
+      name: 'GoCar',
+      icon: '🚗',
+      capacity: '4 org',
+      eta: '5-8 mnt',
+      originalPrice: 48000,
+      finalPrice: 42000,
+      badge: { text: 'Diskon 6rb', color: 'bg-amber-100 text-amber-800' },
+      description: 'Mobil nyaman ber-AC untuk perjalanan rileks',
+    },
+  ];
+
+  const handleConfirmOrder = () => {
+    // Alur percabangan sesuai opsi layanan
+    if (selectedService === 'gobareng') {
+      router.push('/gobareng'); // SCR-06 Carpool Matching
+    } else {
+      router.push('/trip'); // SCR-03 Active Trip
+    }
+  };
+
+  const currentActiveOption = services.find((s) => s.id === selectedService);
+
+  return (
+    <div className="min-h-screen bg-slate-900 flex justify-center selection:bg-emerald-500 selection:text-white">
+      {/* Mobile Viewport Container (Maks. 390px) */}
+      <main className="w-full max-w-[390px] min-h-screen bg-[#F9F9FF] shadow-2xl relative flex flex-col justify-between overflow-x-hidden font-sans pb-6">
+        
+        {/* ========================================================
+            1. TOP APP BAR (HEADER)
+           ======================================================== */}
+        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md px-4 pt-3 pb-2.5 border-b border-zinc-200/70 shadow-xs flex items-center justify-between">
+          <button
+            onClick={() => router.push('/')}
+            className="w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 active:scale-95 flex items-center justify-center text-zinc-700 transition-colors"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+
+          <div className="text-center">
+            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest block leading-none">
+              Gojek R2.1 • SCR-02
+            </span>
+            <h1 className="text-xs font-black text-zinc-900 mt-0.5">
+              Pilih Layanan Perjalanan
+            </h1>
+          </div>
+
+          <Link
+            href="/offline-mode"
+            className="w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-600 flex items-center justify-center text-xs transition-colors"
+            title="Sinyal Lemah? Buka Mode Lite"
+          >
+            📶
+          </Link>
+        </header>
+
+        {/* ========================================================
+            2. INPUT RUTE PENJEMPUTAN & TUJUAN
+           ======================================================== */}
+        <section className="p-4 space-y-3">
+          <div className="bg-white rounded-2xl p-3.5 border border-zinc-200/80 shadow-xs space-y-3">
+            {/* Titik Jemput */}
+            <div className="flex items-center gap-3">
+              <div className="flex flex-col items-center">
+                <span className="w-3.5 h-3.5 rounded-full bg-[#00AA13] border-2 border-white shadow flex items-center justify-center" />
+                <span className="w-0.5 h-7 bg-zinc-200 my-0.5" />
+                <span className="w-3.5 h-3.5 rounded-full bg-[#EE2737] border-2 border-white shadow flex items-center justify-center" />
+              </div>
+
+              <div className="flex-1 space-y-2">
+                <div>
+                  <label className="text-[9px] font-bold text-zinc-400 uppercase tracking-wider block">
+                    Lokasi Penjemputan
+                  </label>
+                  <input
+                    type="text"
+                    value={pickupLocation}
+                    onChange={(e) => setPickupLocation(e.target.value)}
+                    className="w-full text-xs font-bold text-zinc-900 bg-transparent border-b border-zinc-100 focus:outline-none focus:border-[#00AA13] pb-1 truncate"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[9px] font-bold text-zinc-400 uppercase tracking-wider block">
+                    Tujuan Perjalanan
+                  </label>
+                  <input
+                    type="text"
+                    value={dropoffLocation}
+                    onChange={(e) => setDropoffLocation(e.target.value)}
+                    className="w-full text-xs font-bold text-zinc-900 bg-transparent focus:outline-none focus:border-[#00AA13] pt-0.5 truncate"
+                  />
+                </div>
+              </div>
+
+              <button
+                onClick={() => {
+                  const temp = pickupLocation;
+                  setPickupLocation(dropoffLocation);
+                  setDropoffLocation(temp);
+                }}
+                className="w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center text-zinc-600 text-xs active:scale-95 transition-transform"
+                title="Tukar Rute"
+              >
+                ⇅
+              </button>
+            </div>
+
+            {/* Quick Estimates Badge */}
+            <div className="pt-2 border-t border-zinc-100 flex items-center justify-between text-[11px] text-zinc-500 font-semibold">
+              <span className="flex items-center gap-1">
+                📍 <strong>8.4 km</strong> via Jl. Antasari & Sudirman
+              </span>
+              <span className="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md font-bold">
+                ⏱ ~18-22 mnt
+              </span>
+            </div>
+          </div>
+        </section>
+
+        {/* ========================================================
+            3. PILIHAN LAYANAN MOBILITAS (VEHICLE TIERS)
+           ======================================================== */}
+        <section className="px-4 space-y-2.5 flex-1">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-black text-zinc-900 uppercase tracking-wider">
+              Rekomendasi Armada
+            </h3>
+            <span className="text-[10px] text-zinc-400 font-semibold">
+              Garansi Penjemputan Tepat Waktu
+            </span>
+          </div>
+
+          <div className="space-y-2">
+            {services.map((item) => {
+              const isSelected = selectedService === item.id;
+              return (
+                <div
+                  key={item.id}
+                  onClick={() => setSelectedService(item.id)}
+                  className={`cursor-pointer rounded-2xl p-3.5 border transition-all flex items-center justify-between gap-3 ${
+                    isSelected
+                      ? 'bg-emerald-50/60 border-[#00AA13] shadow-sm ring-1 ring-[#00AA13]'
+                      : 'bg-white border-zinc-200/80 hover:border-zinc-300'
+                  }`}
+                >
+                  {/* Icon & Details */}
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={`w-11 h-11 rounded-2xl flex items-center justify-center text-2xl flex-shrink-0 ${
+                        isSelected ? 'bg-white shadow-xs' : 'bg-zinc-100'
+                      }`}
+                    >
+                      {item.icon}
+                    </div>
+
+                    <div className="text-left">
+                      <div className="flex items-center gap-1.5">
+                        <h4 className="text-xs font-black text-zinc-900">{item.name}</h4>
+                        {item.badge && (
+                          <span
+                            className={`text-[9px] font-extrabold px-1.5 py-0.2 rounded-full uppercase tracking-tighter ${item.badge.color}`}
+                          >
+                            {item.badge.text}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="text-[10px] text-zinc-500 font-medium mt-0.5 flex items-center gap-2">
+                        <span>🕒 {item.eta}</span>
+                        <span>•</span>
+                        <span>👤 {item.capacity}</span>
+                      </div>
+
+                      {item.ecoPoints && (
+                        <span className="text-[9px] text-[#00A88F] font-bold block mt-0.5">
+                          🌱 +{item.ecoPoints} Eco-Points GoGreen
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Pricing */}
+                  <div className="text-right flex-shrink-0">
+                    <div className="text-sm font-black text-zinc-900">
+                      Rp {item.finalPrice.toLocaleString('id-ID')}
+                    </div>
+                    {item.originalPrice > item.finalPrice && (
+                      <div className="text-[10px] line-through text-zinc-400 font-semibold">
+                        Rp {item.originalPrice.toLocaleString('id-ID')}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* ========================================================
+            4. RINGKASAN PEMBAYARAN GOPAY & VOUCHER PROMO
+           ======================================================== */}
+        <section className="px-4 pt-3 space-y-2.5">
+          <div className="bg-white rounded-2xl p-3 border border-zinc-200/80 flex items-center justify-between text-xs">
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-full bg-sky-50 text-sky-600 flex items-center justify-center font-bold text-xs">
+                💳
+              </div>
+              <div>
+                <div className="font-extrabold text-zinc-900 flex items-center gap-1">
+                  GoPay Saldo
+                  <span className="text-[9px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.2 rounded">
+                    Cukup
+                  </span>
+                </div>
+                <div className="text-[10px] text-zinc-400 font-medium">Rp 184.500</div>
+              </div>
+            </div>
+
+            {/* Switch Promo Voucher */}
+            <button
+              onClick={() => setPromoApplied(!promoApplied)}
+              className="text-[10px] font-bold text-[#00AA13] bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-xl transition-colors"
+            >
+              {promoApplied ? '✓ Voucher Dipakai' : '+ Pakai Voucher'}
+            </button>
+          </div>
+
+          {/* ========================================================
+              5. TOMBOL KONFIRMASI PEMESANAN (CTA UTAMA)
+             ======================================================== */}
+          <button
+            onClick={handleConfirmOrder}
+            className="w-full py-3.5 px-4 bg-[#00AA13] hover:bg-emerald-700 active:scale-98 text-white font-extrabold text-xs rounded-full shadow-lg transition-all flex items-center justify-between"
+          >
+            <div className="flex items-center gap-1.5">
+              <span>🚀</span>
+              <span>Pesan {currentActiveOption?.name || 'Sekarang'}</span>
+            </div>
+            <span className="text-sm font-black">
+              Rp {(currentActiveOption?.finalPrice || 24000).toLocaleString('id-ID')}
+            </span>
+          </button>
+
+          <p className="text-[9px] text-center text-zinc-400 font-medium">
+            Dilindungi sistem keamanan <strong>GoSafe AES-256</strong> & garansi anti-lonjakan harga.
+          </p>
+        </section>
+
+      </main>
+    </div>
+  );
+}
+```
+
+---
+
+### 3. Layar 2: `app/offline-mode/page.tsx` (SCR-12: Mode Sinyal Lemah & Offline)
+
+```tsx
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+
+export default function OfflineLiteModePage() {
+  const router = useRouter();
+
+  // State mode koneksi simulasi: 'offline' | '2g'
+  const [networkType, setNetworkType] = useState<'offline' | '2g'>('offline');
+  const [smsSentNotice, setSmsSentNotice] = useState<boolean>(false);
+  const [selectedRoute, setSelectedRoute] = useState<'scbd' | 'home'>('scbd');
+
+  const handleSendOfflineBooking = () => {
+    setSmsSentNotice(true);
+    // Simulasi memicu aplikasi SMS bawaan sistem dengan format pesan USSD/SMS
+    const smsBody = `GOJEK PESAN ${selectedRoute.toUpperCase()} #USER-SISKA-88219`;
+    window.location.href = `sms:1193?body=${encodeURIComponent(smsBody)}`;
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-900 flex justify-center selection:bg-teal-500 selection:text-white">
+      {/* Mobile Viewport Container (Maks. 390px) */}
+      <main className="w-full max-w-[390px] min-h-screen bg-[#F9F9FF] shadow-2xl relative flex flex-col justify-between overflow-x-hidden font-sans pb-8">
+        
+        {/* ========================================================
+            1. TOP APP BAR & LITE MODE INDICATOR (<50KB)
+           ======================================================== */}
+        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md px-4 pt-3 pb-2.5 border-b border-zinc-200/70 shadow-xs flex items-center justify-between">
+          <button
+            onClick={() => router.push('/')}
+            className="w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 active:scale-95 flex items-center justify-center text-zinc-700 transition-colors"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+
+          <div className="text-center">
+            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest block leading-none">
+              Gojek R2.1 • SCR-12
+            </span>
+            <h1 className="text-xs font-black text-zinc-900 mt-0.5">
+              Mode Sinyal Lemah & Offline
+            </h1>
+          </div>
+
+          <span className="text-[9px] font-black bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full font-mono">
+            &lt;50KB
+          </span>
+        </header>
+
+        {/* ========================================================
+            2. STATUS JARINGAN & PENJELASAN FAIL-SAFE
+           ======================================================== */}
+        <section className="p-4 space-y-3.5 flex-1">
+          
+          {/* Banner Deteksi Sinyal Lemah */}
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex items-start gap-3">
+            <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center text-base flex-shrink-0">
+              ⚠️
+            </div>
+            <div className="text-left">
+              <div className="flex items-center gap-1.5">
+                <h3 className="text-xs font-black text-amber-950">
+                  {networkType === 'offline' ? 'Koneksi Internet Terputus' : 'Jaringan Sangat Lambat (2G/EDGE)'}
+                </h3>
+              </div>
+              <p className="text-[10px] text-amber-800 font-medium leading-relaxed mt-0.5">
+                Mode Lite aktif otomatis tanpa aset berat (peta & animasi dinonaktifkan) untuk menghemat daya dan kuota.
+              </p>
+            </div>
+          </div>
+
+          {/* ========================================================
+              3. TIKET QR OFFLINE TERVALIDASI (OFFLINE TICKET)
+             ======================================================== */}
+          <div className="bg-white rounded-3xl p-4.5 border border-zinc-200/80 shadow-md text-center space-y-3">
+            <div className="flex items-center justify-between border-b border-zinc-100 pb-2">
+              <span className="text-[10px] font-black text-zinc-400 uppercase tracking-wider">
+                Tiket QR Offline Pengguna
+              </span>
+              <span className="text-[10px] font-mono font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">
+                Tersimpan di Cache
+              </span>
+            </div>
+
+            {/* Visualisasi Mock QR Code High-Contrast */}
+            <div className="mx-auto w-40 h-40 bg-zinc-900 rounded-2xl p-2.5 flex items-center justify-center shadow-inner">
+              <div className="w-full h-full bg-white rounded-xl p-2 flex flex-col justify-between">
+                <div className="flex justify-between">
+                  <div className="w-8 h-8 bg-zinc-900 rounded-xs flex items-center justify-center">
+                    <div className="w-4 h-4 bg-white flex items-center justify-center">
+                      <div className="w-2 h-2 bg-zinc-900" />
+                    </div>
+                  </div>
+                  <div className="w-8 h-8 bg-zinc-900 rounded-xs flex items-center justify-center">
+                    <div className="w-4 h-4 bg-white flex items-center justify-center">
+                      <div className="w-2 h-2 bg-zinc-900" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Tengah QR Code Emblema */}
+                <div className="text-center font-mono text-[9px] font-black text-zinc-700 tracking-tighter">
+                  #OFFLINE-SS-88219
+                </div>
+
+                <div className="flex justify-between items-end">
+                  <div className="w-8 h-8 bg-zinc-900 rounded-xs flex items-center justify-center">
+                    <div className="w-4 h-4 bg-white flex items-center justify-center">
+                      <div className="w-2 h-2 bg-zinc-900" />
+                    </div>
+                  </div>
+                  <div className="text-[8px] font-black bg-zinc-200 px-1 py-0.5 rounded text-zinc-600 font-mono">
+                    AES-TOKEN
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <p className="text-[10px] text-zinc-500 font-semibold leading-relaxed">
+              Tunjukkan kode QR ini ke pengemudi. Driver dapat memindai tiket tanpa memerlukan jaringan internet penumpang.
+            </p>
+          </div>
+
+          {/* ========================================================
+              4. PILIHAN RUTE KOMUTER TERSIMPAN LOKAL (OFFLINE CACHE)
+             ======================================================== */}
+          <div className="space-y-2">
+            <h4 className="text-[10px] font-black text-zinc-400 uppercase tracking-wider text-left">
+              Rute Cepat Tersimpan di Memori Lokal
+            </h4>
+
+            {/* Rute A: Kantor SCBD */}
+            <div
+              onClick={() => setSelectedRoute('scbd')}
+              className={`cursor-pointer rounded-2xl p-3 border transition-all flex items-center justify-between text-left ${
+                selectedRoute === 'scbd'
+                  ? 'bg-emerald-50/70 border-[#00AA13] shadow-xs'
+                  : 'bg-white border-zinc-200/80 hover:bg-zinc-50'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <span className="text-lg">🏢</span>
+                <div>
+                  <div className="text-xs font-black text-zinc-900">Rumah ➜ Kantor (SCBD Tower 2)</div>
+                  <div className="text-[10px] text-zinc-500 font-medium">Tarif Flat Komuter: Rp 18.000</div>
+                </div>
+              </div>
+              <input
+                type="radio"
+                checked={selectedRoute === 'scbd'}
+                onChange={() => setSelectedRoute('scbd')}
+                className="w-4 h-4 text-[#00AA13] focus:ring-[#00AA13]"
+              />
+            </div>
+
+            {/* Rute B: Pulang ke Rumah */}
+            <div
+              onClick={() => setSelectedRoute('home')}
+              className={`cursor-pointer rounded-2xl p-3 border transition-all flex items-center justify-between text-left ${
+                selectedRoute === 'home'
+                  ? 'bg-emerald-50/70 border-[#00AA13] shadow-xs'
+                  : 'bg-white border-zinc-200/80 hover:bg-zinc-50'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <span className="text-lg">🏠</span>
+                <div>
+                  <div className="text-xs font-black text-zinc-900">SCBD ➜ Rumah (Fatmawati)</div>
+                  <div className="text-[10px] text-zinc-500 font-medium">Tarif Flat Komuter: Rp 18.000</div>
+                </div>
+              </div>
+              <input
+                type="radio"
+                checked={selectedRoute === 'home'}
+                onChange={() => setSelectedRoute('home')}
+                className="w-4 h-4 text-[#00AA13] focus:ring-[#00AA13]"
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* ========================================================
+            5. TOMBOL AKSI DARURAT (SMS GATEWAY & USSD 1193)
+           ======================================================== */}
+        <section className="p-4 space-y-2 border-t border-zinc-200/70 bg-white shadow-lg">
+          {smsSentNotice && (
+            <div className="bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl p-2.5 text-center text-xs font-bold animate-in fade-in">
+              ✓ Format SMS dialihkan ke aplikasi pesan. Info driver akan dikirim balik via SMS!
+            </div>
+          )}
+
+          <button
+            onClick={handleSendOfflineBooking}
+            className="w-full py-3.5 px-4 bg-zinc-900 hover:bg-zinc-800 active:scale-98 text-white font-extrabold text-xs rounded-full shadow-lg transition-transform flex items-center justify-center gap-2"
+          >
+            <span>💬</span>
+            Kirim Pesanan & Terima Info Driver via SMS
+          </button>
+
+          <div className="flex items-center justify-between pt-1">
+            <button
+              onClick={() => alert('Panggilan USSD Cepat: *119*3#')}
+              className="text-[11px] font-bold text-zinc-500 hover:text-zinc-800 flex items-center gap-1"
+            >
+              <span>📞</span> Akses USSD (*119*3#)
+            </button>
+            <Link
+              href="/"
+              className="text-[11px] font-bold text-[#00AA13] hover:underline"
+            >
+              Kembali ke Beranda Normal
+            </Link>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  );
+}
+```
+
+---
+
+### 4. Poin Kunci & Keselarasan Desain
+
+1. **Sinkronisasi 1:1 dengan Kanvas**:
+   - `SCR-02`: Menampilkan formulir titik jemput/tujuan dengan rute 8.4 km (~18-22 mnt), selector 4 armada (GoBareng Diskon 40%, GoRide EV Nol Emisi, GoRide, GoCar), rincian saldo GoPay Rp 184.500, saklar promo voucher, serta proteksi keamanan GoSafe.
+   - `SCR-12`: Menampilkan antarmuka super-ringan (*Lite Mode <50KB*), banner peringatan sinyal lemah / offline, tiket QR offline terenkripsi dengan token unik `#OFFLINE-SS-88219`, opsi rute tersimpan lokal di memori cache, serta integrasi tombol pemesanan via SMS Gateway (`sms:1193`) dan USSD fallback.
+2. **Kesesuaian Desain Sistem *Nusantara Urban Mobility***:
+   - Menggunakan warna Gojek Green `#00AA13`, GoSafe Red `#EE2737`, Dark Charcoal `#1C1C1E`, font *Plus Jakarta Sans*, container ponsel terpusat `max-w-[390px]`, dan sudut melengkung kartu 16px/24px (`rounded-2xl`, `rounded-3xl`).
+3. **Simulasi Interaktivitas Nyata**:
+   - Terdapat tombol tukar rute penjemputan/tujuan, seleksi kartu armada dengan kalkulasi harga seketika, radio button pemilihan rute komuter offline, serta umpan balik transisi ke SMS Gateway bawaan smartphone.

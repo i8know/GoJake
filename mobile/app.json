@@ -1,0 +1,72 @@
+{
+  "expo": {
+    "name": "Gojek Clone R2.2",
+    "slug": "gojek-superapp-mobile",
+    "version": "2.2.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "gojekclone",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.nusantara.gojekclone",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Diperlukan untuk melacak rute perjalanan, pencocokan koridor GoBareng, dan deteksi deviasi GoSafe.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Diperlukan untuk menjaga perlindungan GoSafe & streaming Live Guardian saat perjalanan berlangsung di latar belakang.",
+        "NSMicrophoneUsageDescription": "Diperlukan untuk merekam bukti audio kabin terenkripsi AES-256 saat tombol darurat GoSafe SOS diaktifkan."
+      }
+    },
+    "android": {
+      "package": "com.nusantara.gojekclone",
+      "adaptiveIcon": {
+        "backgroundColor": "#00AA13",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE_LOCATION",
+        "RECORD_AUDIO",
+        "ACCESS_NETWORK_STATE",
+        "INTERNET",
+        "POST_NOTIFICATIONS"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Izinkan Gojek Clone memantau keamanan rute GoSafe selama perjalanan aktif."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Izinkan perekaman audio kabin terenkripsi AES-256 saat tombol GoSafe SOS aktif."
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#00AA13"
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

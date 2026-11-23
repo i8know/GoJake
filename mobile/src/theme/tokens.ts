@@ -1,0 +1,31 @@
+export const Colors = {
+  primary: '#00AA13',
+  primaryDark: '#00880C',
+  primaryTint: '#E8F7EA',
+  ecoTeal: '#00A88F',
+  ecoTealTint: '#E6F6F4',
+  commuteBlue: '#0081A0',
+  commuteBlueTint: '#E0F2FE',
+  alertRed: '#EE2737',
+  alertRedTint: '#FEF2F2',
+  warningAmber: '#F59E0B',
+  warningAmberTint: '#FEF3C7',
+  warningAmberDark: '#92400E',
+  surface: '#F9F9FF',
+  card: '#FFFFFF',
+  surfaceMuted: '#F7F9FA',
+  dark: '#141B2B',
+  darkSlate: '#1E293B',
+  border: '#E5E7EB',
+  textPrimary: '#111827',
+  textSecondary: '#4B5563',
+  textMuted: '#6B7280',
+} as const;
+
+export const Radii = {
+  sm: 8,
+  md: 12,
+  card: 16,
+  sheet: 24,
+  pill: 999,
+} as const;

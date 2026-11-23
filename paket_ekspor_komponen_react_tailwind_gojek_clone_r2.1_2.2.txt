@@ -1,0 +1,476 @@
+# Paket Ekspor Komponen React & Tailwind CSS
+## Gojek Clone — Release 2.1 & 2.2 (12 Layar, FR-13 s.d. FR-17)
+
+Paket ini menyediakan arsitektur komponen React (Next.js / Vite) terstandarisasi dengan **Tailwind CSS v3/v4**, berbasis token desain *Nusantara Urban Mobility*.
+
+---
+
+### 1. Konfigurasi Tailwind & Theme (`tailwind.config.js`)
+
+```javascript
+/** @type {import('tailwindcss').Config} */
+module.exports = {
+  content: [
+    "./pages/**/*.{js,ts,jsx,tsx,mdx}",
+    "./components/**/*.{js,ts,jsx,tsx,mdx}",
+    "./app/**/*.{js,ts,jsx,tsx,mdx}",
+  ],
+  theme: {
+    extend: {
+      colors: {
+        gojek: {
+          green: "#00AA13",
+          "green-hover": "#008810",
+          "green-light": "#E8F8EE",
+          red: "#EE2737",
+          "red-light": "#FEF2F2",
+          teal: "#00A88F",
+          "teal-light": "#E8F8F5",
+          amber: "#F59E0B",
+          "amber-light": "#FFFBEB",
+          dark: "#1C1C1E",
+          gray: "#71717A",
+          surface: "#F9F9FF",
+        }
+      },
+      fontFamily: {
+        sans: ['"Plus Jakarta Sans"', "system-ui", "sans-serif"],
+      },
+      borderRadius: {
+        '2xl': '16px',
+        '3xl': '24px',
+      },
+      keyframes: {
+        'radar-ripple': {
+          '0%': { transform: 'scale(1)', opacity: '0.8' },
+          '100%': { transform: 'scale(2.2)', opacity: '0' },
+        },
+        'audio-wave': {
+          '0%, 100%': { height: '6px' },
+          '50%': { height: '18px' },
+        },
+        'timer-glow': {
+          '0%, 100%': { boxShadow: '0 0 12px rgba(238, 39, 55, 0.4)' },
+          '50%': { boxShadow: '0 0 28px rgba(238, 39, 55, 0.85)' },
+        }
+      },
+      animation: {
+        'radar-ripple': 'radar-ripple 2s cubic-bezier(0, 0.2, 0.8, 1) infinite',
+        'audio-wave': 'audio-wave 1.2s ease-in-out infinite',
+        'timer-glow': 'timer-glow 1.5s ease-in-out infinite',
+      }
+    },
+  },
+  plugins: [],
+}
+```
+
+---
+
+### 2. Komponen Inti Global (Atomic Core Components)
+
+#### 2.1. Navigasi Bawah (`BottomNavbar.tsx`)
+```tsx
+import React from 'react';
+
+export type TabId = 'home' | 'commute' | 'green' | 'profile';
+
+interface BottomNavbarProps {
+  activeTab: TabId;
+  onTabChange: (tab: TabId) => void;
+}
+
+export const BottomNavbar: React.FC<BottomNavbarProps> = ({ activeTab, onTabChange }) => {
+  const tabs = [
+    { id: 'home', label: 'Beranda', icon: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+      </svg>
+    )},
+    { id: 'commute', label: 'GoCommute', badge: 'Rilis 2.2', icon: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+      </svg>
+    )},
+    { id: 'green', label: 'GoGreen', icon: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+      </svg>
+    )},
+    { id: 'profile', label: 'Profil', icon: (
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+      </svg>
+    )},
+  ];
+
+  return (
+    <nav className="fixed bottom-0 inset-x-0 max-w-[390px] mx-auto bg-white/95 backdrop-blur-md border-t border-gray-100 flex items-center justify-around py-2.5 px-2 z-40 shadow-lg">
+      {tabs.map((tab) => {
+        const isActive = activeTab === tab.id;
+        return (
+          <button
+            key={tab.id}
+            onClick={() => onTabChange(tab.id as TabId)}
+            className={`relative flex flex-col items-center gap-1 transition-all active:scale-95 ${
+              isActive ? 'text-gojek-green font-bold' : 'text-zinc-400 hover:text-zinc-600'
+            }`}
+          >
+            {tab.badge && (
+              <span className="absolute -top-1.5 right-0 bg-gojek-amber text-white text-[9px] font-extrabold px-1.5 py-0.2 rounded-full uppercase tracking-wider">
+                {tab.badge}
+              </span>
+            )}
+            {tab.icon}
+            <span className="text-[11px] leading-tight">{tab.label}</span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+};
+```
+
+---
+
+#### 2.2. Tombol Darurat GoSafe SOS 1-Ketuk (`GoSafeFloatingButton.tsx`)
+*Mendukung animasi denyut gelombang ganda (dual radar ripple) dan tactile feedback.*
+
+```tsx
+import React from 'react';
+
+interface GoSafeFloatingButtonProps {
+  onClick: () => void;
+  isTriggered?: boolean;
+}
+
+export const GoSafeFloatingButton: React.FC<GoSafeFloatingButtonProps> = ({ onClick, isTriggered }) => {
+  return (
+    <div className="fixed bottom-24 right-5 z-40">
+      {/* Gelombang Radar Pulse */}
+      {!isTriggered && (
+        <>
+          <div className="absolute inset-0 rounded-full bg-gojek-red opacity-60 animate-radar-ripple pointer-events-none" />
+          <div className="absolute inset-0 rounded-full bg-gojek-red opacity-30 animate-radar-ripple pointer-events-none" style={{ animationDelay: '0.8s' }} />
+        </>
+      )}
+
+      <button
+        onClick={onClick}
+        aria-label="Picu Bantuan Darurat SOS"
+        className="relative flex items-center gap-2.5 bg-gojek-red hover:bg-red-700 active:scale-90 text-white font-extrabold px-4 py-3 rounded-full shadow-2xl transition-all border-2 border-white/80"
+      >
+        <span className="relative flex h-3.5 w-3.5">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
+          <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-white"></span>
+        </span>
+        <span className="text-xs uppercase tracking-wider">SOS Bantuan</span>
+      </button>
+    </div>
+  );
+};
+```
+
+---
+
+#### 2.3. Modal Deteksi Deviasi Rute Otomatis (`RouteDeviationModal.tsx`)
+```tsx
+import React, { useEffect, useState } from 'react';
+
+interface RouteDeviationModalProps {
+  isOpen: boolean;
+  deviationDistanceKm?: number;
+  initialSeconds?: number;
+  onSafe: () => void;
+  onConfirmSOS: () => void;
+}
+
+export const RouteDeviationModal: React.FC<RouteDeviationModalProps> = ({
+  isOpen,
+  deviationDistanceKm = 1.2,
+  initialSeconds = 10,
+  onSafe,
+  onConfirmSOS,
+}) => {
+  const [secondsLeft, setSecondsLeft] = useState(initialSeconds);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setSecondsLeft(initialSeconds);
+    const timer = setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          onConfirmSOS();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isOpen, initialSeconds, onConfirmSOS]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+      <div className="w-full max-w-[360px] bg-white rounded-3xl p-6 shadow-2xl text-center border-t-4 border-gojek-red animate-in fade-in zoom-in-95 duration-200">
+        
+        {/* Countdown Glow Indicator */}
+        <div className="mx-auto w-20 h-20 rounded-full bg-red-50 border-2 border-gojek-red flex flex-col items-center justify-center animate-timer-glow mb-4">
+          <span className="text-2xl font-black text-gojek-red font-mono">
+            0{secondsLeft}
+          </span>
+          <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-semibold">Detik</span>
+        </div>
+
+        <h3 className="text-lg font-extrabold text-zinc-900 leading-snug">
+          Anomali Deviasi Jalur Terdeteksi!
+        </h3>
+        <p className="text-xs text-zinc-600 mt-2 mb-6">
+          Kendaraan menyimpang <strong className="text-gojek-red font-bold">+{deviationDistanceKm} km</strong> dari rute acuan. Satgas GoSafe akan dihubungi otomatis jika tidak ada konfirmasi.
+        </p>
+
+        <div className="space-y-3">
+          <button
+            onClick={onConfirmSOS}
+            className="w-full py-3.5 px-4 bg-gojek-red hover:bg-red-700 active:scale-98 text-white font-extrabold text-sm rounded-full shadow-lg transition-transform"
+          >
+            Aktifkan SOS & Hubungi Satgas Sekarang
+          </button>
+          
+          <button
+            onClick={onSafe}
+            className="w-full py-3 px-4 bg-zinc-100 hover:bg-zinc-200 active:scale-98 text-zinc-700 font-bold text-xs rounded-full transition-transform"
+          >
+            Saya Aman, Lanjutkan Perjalanan
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+```
+
+---
+
+#### 2.4. Kartu Pencocokan Koridor GoBareng (`CarpoolMatchCard.tsx`)
+```tsx
+import React from 'react';
+
+interface CarpoolMatchCardProps {
+  coRiderName: string;
+  detourDistance: string;
+  detourTime: string;
+  regularPrice: number;
+  discountedPrice: number;
+  onBook: () => void;
+}
+
+export const CarpoolMatchCard: React.FC<CarpoolMatchCardProps> = ({
+  coRiderName = 'Rian P.',
+  detourDistance = '+1.1 km',
+  detourTime = '+6 mnt',
+  regularPrice = 42000,
+  discountedPrice = 27000,
+  onBook,
+}) => {
+  return (
+    <div className="bg-white rounded-2xl p-4 shadow-sm border border-emerald-100 space-y-3">
+      <div className="flex items-center justify-between">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          Koridor Searah Cocok
+        </span>
+        <span className="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">
+          Hemat 35%
+        </span>
+      </div>
+
+      <div className="flex items-center gap-3">
+        <div className="w-10 h-10 rounded-full bg-zinc-100 flex items-center justify-center font-bold text-sm text-zinc-700">
+          {coRiderName[0]}P
+        </div>
+        <div className="flex-1 text-left">
+          <div className="text-xs font-bold text-zinc-800">
+            Rekan Carpool: {coRiderName}
+          </div>
+          <div className="text-[11px] text-zinc-500">
+            Deviasi wajar: <span className="font-semibold text-zinc-700">{detourDistance} ({detourTime})</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="pt-2 border-t border-zinc-100 flex items-center justify-between">
+        <div>
+          <span className="text-[11px] line-through text-zinc-400 mr-2">
+            Rp {regularPrice.toLocaleString('id-ID')}
+          </span>
+          <span className="text-base font-extrabold text-gojek-green">
+            Rp {discountedPrice.toLocaleString('id-ID')}
+          </span>
+        </div>
+        <button
+          onClick={onBook}
+          className="bg-gojek-green hover:bg-gojek-green-hover active:scale-95 text-white font-bold text-xs px-4 py-2 rounded-full transition-transform"
+        >
+          Pilih GoBareng
+        </button>
+      </div>
+    </div>
+  );
+};
+```
+
+---
+
+#### 2.5. Kartu Dampak Lingkungan & Eco-Receipt (`EcoImpactCard.tsx`)
+```tsx
+import React from 'react';
+
+interface EcoImpactCardProps {
+  co2SavedGram: number;
+  pointsEarned: number;
+  treeEquivalentRatio?: number;
+  onShareStory?: () => void;
+}
+
+export const EcoImpactCard: React.FC<EcoImpactCardProps> = ({
+  co2SavedGram = 420,
+  pointsEarned = 25,
+  treeEquivalentRatio = 0.2,
+  onShareStory,
+}) => {
+  return (
+    <div className="bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-2xl p-5 shadow-lg relative overflow-hidden">
+      <div className="absolute -right-6 -bottom-6 w-32 h-32 rounded-full bg-white/10 pointer-events-none" />
+      
+      <div className="flex items-center justify-between mb-3">
+        <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-200 flex items-center gap-1.5">
+          <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+            <path fillRule="evenodd" d="M12.395 2.553a1 1 0 00-1.45-.385c-.345.23-.614.558-.822.88-.316.492-.53 1.054-.67 1.636-.285 1.185-.353 2.525-.353 4.01 0 .285.023.57.067.85-1.543.167-2.91.802-3.87 1.83C4.24 12.54 3.75 14.1 3.75 16a1 1 0 001 1h10.5a1 1 0 001-1c0-1.9-.49-3.46-1.547-4.63-.96-1.028-2.327-1.663-3.87-1.83.044-.28.067-.565.067-.85 0-1.485-.068-2.825-.353-4.01-.14-.582-.354-1.144-.67-1.636a4.29 4.29 0 00-.822-.88z" clipRule="evenodd" />
+          </svg>
+          GoGreen Carbon Tracker
+        </span>
+        <span className="text-[11px] bg-white/20 backdrop-blur-md px-2.5 py-0.5 rounded-full font-bold">
+          +{pointsEarned} Eco-Points
+        </span>
+      </div>
+
+      <div className="text-2xl font-black mb-1">
+        -{co2SavedGram}g Emisi CO₂
+      </div>
+      <p className="text-xs text-emerald-100 font-medium">
+        Setara dengan penanaman <strong className="text-white underline font-bold">{treeEquivalentRatio} bibit pohon</strong> mangrove di pesisir Jakarta.
+      </p>
+
+      {onShareStory && (
+        <button
+          onClick={onShareStory}
+          className="mt-4 w-full bg-white text-emerald-800 hover:bg-emerald-50 active:scale-98 font-extrabold text-xs py-2.5 px-3 rounded-full flex items-center justify-center gap-2 shadow transition-all"
+        >
+          <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
+          </svg>
+          Bagikan ke Cerita Instagram
+        </button>
+      )}
+    </div>
+  );
+};
+```
+
+---
+
+#### 2.6. Form Pemesanan Offline Fallback (`OfflineOrderCard.tsx`)
+```tsx
+import React from 'react';
+
+interface OfflineOrderCardProps {
+  idempotencyToken: string;
+  sourceStation: string;
+  destination: string;
+  onSendSms: () => void;
+}
+
+export const OfflineOrderCard: React.FC<OfflineOrderCardProps> = ({
+  idempotencyToken = '#OFFLINE-ID-99281-JKT',
+  sourceStation = 'Stasiun Sudirman',
+  destination = 'Kantor SCBD Tower 2',
+  onSendSms,
+}) => {
+  return (
+    <div className="bg-white rounded-2xl p-4 border border-zinc-200 shadow-sm space-y-3">
+      <div className="flex items-center justify-between text-xs text-zinc-500">
+        <span className="font-mono bg-zinc-100 px-2 py-0.5 rounded text-[11px]">
+          Token: {idempotencyToken}
+        </span>
+        <span className="text-amber-600 font-bold flex items-center gap-1">
+          <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+          Sinyal Lemah (&lt;2G)
+        </span>
+      </div>
+
+      <div className="space-y-2 text-left">
+        <div className="flex items-start gap-2.5">
+          <div className="w-2.5 h-2.5 rounded-full bg-gojek-green mt-1.5" />
+          <div>
+            <div className="text-[10px] text-zinc-400 uppercase font-semibold">Jemput</div>
+            <div className="text-xs font-bold text-zinc-800">{sourceStation}</div>
+          </div>
+        </div>
+        <div className="flex items-start gap-2.5">
+          <div className="w-2.5 h-2.5 rounded-full bg-gojek-red mt-1.5" />
+          <div>
+            <div className="text-[10px] text-zinc-400 uppercase font-semibold">Tujuan</div>
+            <div className="text-xs font-bold text-zinc-800">{destination}</div>
+          </div>
+        </div>
+      </div>
+
+      <div className="pt-2 border-t border-zinc-100">
+        <button
+          onClick={onSendSms}
+          className="w-full bg-zinc-900 hover:bg-black active:scale-98 text-white font-extrabold text-xs py-3 rounded-xl flex items-center justify-center gap-2 shadow"
+        >
+          <svg className="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+          </svg>
+          Kirim via SMS Gateway (Zero-Rate)
+        </button>
+        <p className="text-[10px] text-center text-zinc-400 mt-1.5">
+          SMS bebas pulsa ke nomor 3456. Konfirmasi instan ~15 detik.
+        </p>
+      </div>
+    </div>
+  );
+};
+```
+
+---
+
+### 3. Panduan Integrasi (Step-by-Step Integration)
+
+1. **Pasang Dependensi:**
+   ```bash
+   npm install clsx tailwind-merge
+   ```
+2. **Impor Font Plus Jakarta Sans:**
+   Tambahkan di `app/layout.tsx` atau `index.html`:
+   ```html
+   <link rel="preconnect" href="https://fonts.googleapis.com">
+   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+   ```
+3. **Simulasi State Rute:**
+   Untuk menyambungkan `SCR-03` (Trip Aktif) ke `SCR-04` (Deviasi Modal), gunakan hook sederhana:
+   ```tsx
+   const [showDeviationModal, setShowDeviationModal] = useState(false);
+   // Simulasi deviasi setelah 5 detik
+   useEffect(() => {
+     const t = setTimeout(() => setShowDeviationModal(true), 5000);
+     return () => clearTimeout(t);
+   }, []);
+   ```
+
+Paket ini menjamin keselarasan 1:1 antara desain visual yang ada di Canvas dengan kode frontend produksi.

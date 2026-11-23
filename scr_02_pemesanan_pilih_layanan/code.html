@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+
+<html lang="id"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100%;margin:0;padding:0;}body{overscroll-behavior:none;font-family:'Inter',sans-serif;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "secondary-fixed-dim": "#59dbc0", "surface": "#f9f9ff", "inverse-on-surface": "#edf0ff", "surface-variant": "#dce2f7", "on-primary": "#ffffff", "primary-fixed-dim": "#56e24b", "primary-container": "#00aa13", "surface-container-high": "#e1e8fd", "tertiary": "#006780", "tertiary-fixed": "#b8eaff", "on-background": "#141b2b", "primary-fixed": "#76ff66", "outline-variant": "#bccbb4", "surface-tint": "#006e08", "primary": "#006e08", "inverse-surface": "#293040", "on-surface": "#141b2b", "inverse-primary": "#56e24b", "on-secondary": "#ffffff", "error": "#ba1a1a", "on-error-container": "#93000a", "outline": "#6d7b67", "on-secondary-fixed-variant": "#005144", "surface-container-highest": "#dce2f7", "secondary-fixed": "#79f8dc", "on-secondary-container": "#00705e", "surface-bright": "#f9f9ff", "on-primary-container": "#003402", "secondary": "#006b5a", "on-error": "#ffffff", "secondary-container": "#76f5d9", "on-tertiary-fixed-variant": "#004d61", "surface-dim": "#d3daef", "on-surface-variant": "#3e4a39", "tertiary-container": "#399dbd", "on-tertiary-container": "#002f3d", "on-secondary-fixed": "#00201a", "tertiary-fixed-dim": "#76d2f4", "background": "#f9f9ff", "on-tertiary": "#ffffff", "surface-container": "#e9edff", "surface-container-low": "#f1f3ff", "on-primary-fixed": "#002201", "error-container": "#ffdad6", "surface-container-lowest": "#ffffff", "on-primary-fixed-variant": "#005304", "on-tertiary-fixed": "#001f28" }, borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, spacing: { "margin": "1rem", "space-lg": "1.5rem", "space-md": "1rem", "space-sm": "0.5rem", "space-xs": "0.25rem", "gutter": "1rem", "space-xl": "2rem" }, fontFamily: { "subheading": ["Plus Jakarta Sans"], "body-lg": ["Inter"], "headline-md": ["Plus Jakarta Sans"], "caption-xs": ["Inter"], "headline-lg": ["Plus Jakarta Sans"], "headline-sm": ["Plus Jakarta Sans"], "caption": ["Plus Jakarta Sans"], "label-md": ["Plus Jakarta Sans"], "body-sm": ["Inter"], "body-md": ["Inter"] }, fontSize: { "subheading": ["16px", { lineHeight: "22px", fontWeight: "600" }], "body-lg": ["16px", { lineHeight: "24px", fontWeight: "400" }], "headline-md": ["20px", { lineHeight: "28px", fontWeight: "700" }], "caption-xs": ["11px", { lineHeight: "14px", fontWeight: "500" }], "headline-lg": ["24px", { lineHeight: "32px", fontWeight: "700" }], "headline-sm": ["18px", { lineHeight: "24px", fontWeight: "600" }], "caption": ["12px", { lineHeight: "16px", fontWeight: "500" }], "label-md": ["14px", { lineHeight: "20px", fontWeight: "600" }], "body-sm": ["13px", { lineHeight: "18px", fontWeight: "400" }], "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }] } } } };</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface text-on-surface antialiased flex flex-col min-h-screen"><header class="fixed top-0 inset-x-0 z-50 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] pt-safe"><div class="h-16 px-margin flex items-center justify-between"><div class="flex items-center gap-space-xs"><button aria-label="Kembali" class="w-11 h-11 -ml-2 flex items-center justify-center rounded-full text-on-surface active:bg-surface-container transition-colors" onclick="history.back()"><span class="material-symbols-outlined text-[24px]">arrow_back</span></button><img alt="Gojek Clone Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrC8GAFiZ-Mn3gKuhwd3x9Pz3ga5iOYlc8jcJsAQ3rgEZvPN2psDsTw8GmRW4jAa9qiImV45Wy837kOUn1thMhi-BhxcsFJgWBm3G9mzxykWI7ix41qohG8FD0eF6tWYzW8bHhoMnUMCyrRbmWtlR6WtX4AKdWWFNTS08_ZyB0cWtvQLztjeTF20VKLsv1Y66f0aEV6jFKeFN0oATXLa-UidSpBqixJY9HxqPhWLAedx"/><h1 class="font-headline-sm text-headline-sm text-on-surface tracking-tight font-bold">Ride Booking</h1></div><div class="flex items-center gap-space-sm"><img alt="Profile" class="w-8 h-8 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDpVLquhmwLW9ai1npjXCKJpO07dBgNvQ7rRZ04ED15AyZ1ko4G__cGquZ_x5vAKsvWwUYp69qJTM6cazBq5yt-2dUhReuUqw81Gy4pDQGZvxkGAs0i7_k4dD-zvRISxTYplnzN4NEFsvkvmbroyJlM6tcCU304C2xlwYnMTMyKyvcT2WbM30frDRTnGWSCqoCpCQ287w1Brev4MtFj_1Qz_KP6jwfs-FNL4PUeedM"/></div></div></header><main class="flex-1 flex flex-col relative w-full pt-16 pb-safe bg-surface"><div class="flex flex-col w-full relative">
+<!-- Interactive Ambient Map Layer -->
+<div class="relative w-full h-72 overflow-hidden bg-surface-container-high">
+<div class="w-full h-full bg-cover bg-center" data-location="Mall Kota Kasablanka to SCBD Equity Tower, Jakarta" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDP1Hvh771msJ-4Bi7eO_1suMPRrlavmbGHZBgJHVvu4H4d9LX6MgEfYZZw76UQZi_6HrFamwhWETcK95wFgp-UGYXZRBOZBTSGRFSp-4c-T7Q4hywsfNHiEHYJHE6SjD_o-V1nSFEzV7G3AmkPOaHoxQ5Ny1x1sRyFjGUdyt9G_TVxXYxhETXoaEAeofk2YSIvOwI6ODBU5Q34ixE67wYpcKxidya4XiQnnTHC3Y0');"></div>
+<!-- Map Gradient & Protective Scrim Overlay -->
+<div class="absolute inset-0 bg-gradient-to-b from-surface/30 via-transparent to-surface pointer-events-none"></div>
+<!-- Route Path Vector Overlay (Stylized Glow for Live GPS Navigation) -->
+<svg class="absolute inset-0 w-full h-full pointer-events-none" fill="none" viewbox="0 0 390 288">
+<path class="opacity-95" d="M 92 195 C 130 160, 180 170, 220 120 C 255 75, 290 95, 312 68" stroke="#00AA13" stroke-dasharray="1 1" stroke-linecap="round" stroke-width="6"></path>
+<path class="animate-pulse" d="M 92 195 C 130 160, 180 170, 220 120 C 255 75, 290 95, 312 68" stroke="#76FF66" stroke-dasharray="6 6" stroke-linecap="round" stroke-width="2"></path>
+</svg>
+<!-- Map Floating Action Buttons (Top Right Overlay) -->
+<div class="absolute top-4 right-4 flex flex-col gap-space-xs z-10">
+<button aria-label="Pusatkan Lokasi" class="w-10 h-10 rounded-full bg-surface-container-lowest text-on-surface shadow-md flex items-center justify-center active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[20px] text-primary">my_location</span>
+</button>
+<button aria-label="Info Lalu Lintas" class="w-10 h-10 rounded-full bg-surface-container-lowest text-on-surface shadow-md flex items-center justify-center active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[20px] text-secondary">traffic</span>
+</button>
+</div>
+<!-- Live ETA Floating Pill on Map -->
+<div class="absolute top-4 left-4 z-10 bg-surface-container-lowest/95 backdrop-blur-md px-3 py-1.5 rounded-full shadow-md flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container animate-ping"></span>
+<span class="font-caption text-caption text-on-surface font-semibold">Trafik Lancar • Est. 18-24 mnt</span>
+</div>
+</div>
+<!-- Bottom Sheet / Booking Interface Module -->
+<div class="relative -mt-6 z-20 bg-surface-container-lowest rounded-t-3xl shadow-xl px-margin pt-3 pb-2 flex flex-col gap-space-md">
+<!-- Drag Handle Aesthetic Accent -->
+<div class="w-10 h-1.5 bg-surface-variant rounded-full mx-auto self-center"></div>
+<!-- 1. Destination & Pick-up Waypoints Card -->
+<div class="bg-surface-container-low rounded-2xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<!-- Pickup Point -->
+<div class="flex items-center gap-space-sm">
+<div class="w-7 h-7 rounded-full bg-primary-container/15 flex items-center justify-center shrink-0">
+<span class="w-3 h-3 rounded-full bg-primary-container"></span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between">
+<span class="font-caption-xs text-caption-xs text-on-surface-variant uppercase tracking-wider font-semibold">Titik Jemput</span>
+<span class="font-caption-xs text-caption-xs text-primary font-semibold">Ubah</span>
+</div>
+<p class="font-label-md text-label-md text-on-surface truncate">Lobby Selatan, Mall Kota Kasablanka</p>
+</div>
+</div>
+<!-- Connector line -->
+<div class="w-0.5 h-4 bg-outline-variant/60 ml-3.5 -my-1 rounded-full"></div>
+<!-- Destination Point -->
+<div class="flex items-center gap-space-sm">
+<div class="w-7 h-7 rounded-full bg-error-container/40 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px] text-error" style="font-variation-settings: 'FILL' 1;">location_on</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between">
+<span class="font-caption-xs text-caption-xs text-on-surface-variant uppercase tracking-wider font-semibold">Tujuan Akhir</span>
+<span class="font-caption-xs text-caption-xs text-primary font-semibold">Ubah</span>
+</div>
+<p class="font-label-md text-label-md text-on-surface truncate">Equity Tower, SCBD Sudirman</p>
+</div>
+</div>
+<!-- Add Waypoint Action Button -->
+<button aria-label="Tambah Titik Singgah" class="w-full py-2 px-3 mt-1 rounded-xl bg-surface-container-high/60 active:bg-surface-container text-on-surface-variant flex items-center justify-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-[18px] text-primary">add_circle</span>
+<span class="font-caption text-caption font-semibold text-primary">+ Tambah Titik Singgah (Maks. 3)</span>
+</button>
+</div>
+<!-- 2. Eco & Smart Filter Toolbar -->
+<div class="flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-caption text-caption text-on-surface-variant font-semibold">Filter Rute &amp; Armada</span>
+<span class="font-caption-xs text-caption-xs text-secondary font-bold flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[14px]">eco</span>
+          Mendukung Target Net Zero 2030
+        </span>
+</div>
+<div class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none -mx-margin px-margin">
+<!-- EV Priority Toggle (Pre-activated with High Impact Styling) -->
+<button class="shrink-0 flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-secondary-container text-on-secondary-container shadow-sm active:scale-95 transition-all" id="toggle-ev" onclick="this.classList.toggle('bg-secondary-container'); this.classList.toggle('text-on-secondary-container');">
+<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">bolt</span>
+<span class="font-label-md text-label-md font-bold">Armada Listrik (EV)</span>
+<span class="bg-secondary text-on-secondary font-caption-xs text-caption-xs px-2 py-0.5 rounded-full font-semibold">-420g CO₂</span>
+</button>
+<!-- Odd-Even Plate Filter -->
+<button class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container text-on-surface-variant active:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-[16px]">pin</span>
+<span class="font-caption text-caption font-semibold">Bebas Ganjil Genap</span>
+</button>
+<!-- Quick Pickup Filter -->
+<button class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container text-on-surface-variant active:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-[16px]">timer</span>
+<span class="font-caption text-caption font-semibold">Jemput Cepat &lt;5 mnt</span>
+</button>
+</div>
+</div>
+<!-- 3. Transport Service Selection Cards (Radio Mode) -->
+<div class="flex flex-col gap-space-sm" id="service-selector">
+<!-- Option 1: GoBareng Carpool (Primary Recommended) -->
+<div class="service-card cursor-pointer rounded-2xl p-space-md bg-surface-container-low ring-2 ring-primary-container shadow-sm relative overflow-hidden transition-all" id="card-gobareng" onclick="selectService('gobareng', 27000, 'GoBareng')">
+<!-- Top Highlight Ribbon -->
+<div class="flex items-center justify-between mb-2">
+<div class="flex items-center gap-1.5">
+<span class="px-2 py-0.5 rounded-md bg-tertiary-container/30 text-on-tertiary-container font-caption-xs text-caption-xs font-bold flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">thumb_up</span> Rekomendasi Hemat
+            </span>
+<span class="px-2 py-0.5 rounded-md bg-secondary-container text-on-secondary-container font-caption-xs text-caption-xs font-bold">
+              2/3 Kursi Terisi
+            </span>
+</div>
+<span class="font-caption-xs text-caption-xs text-on-surface-variant font-semibold">24 menit ETA</span>
+</div>
+<div class="flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-3">
+<div class="w-12 h-12 rounded-xl bg-surface-container-lowest flex items-center justify-center shadow-xs shrink-0">
+<img class="w-10 h-10 object-contain rounded-lg" data-alt="Icon of modern compact multi-passenger green commuting carpool vehicle Gojek style graphic on pure white backdrop minimalist 3D rendering with soft shadows" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB8JA_wsH8P_ALkEFoMcucCPuJiYjzWtFkuwo69QqTd1J0Yyq0LWjDi-8QP2l0mtEddUCEVgghJNyAbCjhiQqeTJ5QnH2wR_9gyEWxGQmAJqlYyJ_5CTd0qiY5Y08KKTPt0C0w1R2jua3fzlYb8njBW9oaKH7vvS4z_PYv6gEn9nc67qm1N3dvltdxQR8DqwPA-TR8KpzjC4p-fLduF5_idsWpsuYGgk_g3xtMfews"/>
+</div>
+<div>
+<div class="flex items-center gap-1.5">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">GoBareng</h2>
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-1">1 Mobil berbagi rute searah • Maks. +10 mnt</p>
+</div>
+</div>
+<!-- Price & Discount -->
+<div class="text-right shrink-0">
+<div class="flex items-center justify-end gap-1">
+<span class="font-caption-xs text-caption-xs line-through text-outline">Rp 42.000</span>
+<span class="bg-primary/10 text-primary px-1.5 py-0.2 rounded font-caption-xs text-caption-xs font-bold">Hemat 35%</span>
+</div>
+<p class="font-headline-sm text-headline-sm text-primary font-bold">Rp 27.000</p>
+</div>
+</div>
+</div>
+<!-- Option 2: GoCar EV (Zero Emission) -->
+<div class="service-card cursor-pointer rounded-2xl p-space-md bg-surface-container-lowest shadow-sm hover:bg-surface-container-low transition-all" id="card-gocarev" onclick="selectService('gocarev', 42000, 'GoCar EV')">
+<div class="flex items-center justify-between mb-2">
+<span class="px-2 py-0.5 rounded-md bg-secondary-container text-on-secondary-container font-caption-xs text-caption-xs font-bold flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">energy_savings_leaf</span> Zero Emission EV
+          </span>
+<span class="font-caption-xs text-caption-xs text-on-surface-variant font-semibold">18 menit ETA</span>
+</div>
+<div class="flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-3">
+<div class="w-12 h-12 rounded-xl bg-surface-container-low flex items-center justify-center shrink-0">
+<img class="w-10 h-10 object-contain rounded-lg" data-alt="High tech electric vehicle crossover car clean aerodynamic silhouette GoCar EV Gojek themed minimalist icon on neutral studio backdrop" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA_oIpP2c2iGhapSNgO_kNzNa6DO-f6bcRpALFiKWP7SfPe4pQb6oCcw16Xy08YU0vR6aJeaO4TCOkaRiB8bTB2m4hhEkvprLicKEfSasULc_m5Qh0ISKn6t8LN_JUjHyD-cwwShFPt39K9T_3rEldjJrqLUtruXtUJY1YoWadPzEMgFXptG_nmroD1oE-AUyfU0XkE4QAP7RAm1NkyfviXJo1s8Q439s-VJq4j0EE"/>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">GoCar EV</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-1">Hyundai Ioniq 5 / Wuling EV • Kurangi 420g CO₂</p>
+</div>
+</div>
+<div class="text-right shrink-0">
+<p class="font-headline-sm text-headline-sm text-on-surface font-bold">Rp 42.000</p>
+<span class="font-caption-xs text-caption-xs text-secondary font-semibold">Ramah Lingkungan</span>
+</div>
+</div>
+</div>
+<!-- Option 3: GoCar Reguler -->
+<div class="service-card cursor-pointer rounded-2xl p-space-md bg-surface-container-lowest shadow-sm hover:bg-surface-container-low transition-all" id="card-gocarreguler" onclick="selectService('gocarreguler', 42000, 'GoCar Reguler')">
+<div class="flex items-center justify-between mb-2">
+<span class="px-2 py-0.5 rounded-md bg-surface-container text-on-surface-variant font-caption-xs text-caption-xs font-medium">
+            1-4 Penumpang
+          </span>
+<span class="font-caption-xs text-caption-xs text-on-surface-variant font-semibold">18 menit ETA</span>
+</div>
+<div class="flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-3">
+<div class="w-12 h-12 rounded-xl bg-surface-container-low flex items-center justify-center shrink-0">
+<img class="w-10 h-10 object-contain rounded-lg" data-alt="Standard contemporary city passenger sedan car for GoCar ride sharing service clean render style white background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCL5p50r55Za4y9MmD4YNdKQuwpDWzJDVrXpx5T3QE-yxQqV0lMgNujQ8qQkoUOdCwHXNjy8mrao6FcMLoPI625pyNTiZPiwDct-JiIfjUwyEZCntIhngta7K1IgeFxON3Ogcv2Btg4iRSBVPvtHhjsP8qvAU8WI4MnHmSApqfbNa6KbUBkJrhwbLvkgj_b2Zk6ZT2blYuuCHsSSKAHBZCPeFimiQ_BbiloCrRks1k"/>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">GoCar Reguler</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-1">Perjalanan privat tanpa singgah penumpang lain</p>
+</div>
+</div>
+<div class="text-right shrink-0">
+<p class="font-headline-sm text-headline-sm text-on-surface font-bold">Rp 42.000</p>
+<span class="font-caption-xs text-caption-xs text-outline font-medium">Tarif Tetap</span>
+</div>
+</div>
+</div>
+</div>
+<!-- 4. Payment & Promo Utility Strip -->
+<div class="bg-surface-container-low rounded-2xl p-3 flex items-center justify-between gap-space-sm">
+<!-- GoPay Wallet Balance -->
+<div class="flex items-center gap-2.5">
+<div class="w-9 h-9 rounded-full bg-tertiary-container/30 flex items-center justify-center text-on-tertiary-container font-bold">
+<span class="material-symbols-outlined text-[20px]">account_balance_wallet</span>
+</div>
+<div>
+<div class="flex items-center gap-1">
+<span class="font-caption-xs text-caption-xs text-on-surface-variant font-medium">Metode Pembayaran</span>
+<span class="material-symbols-outlined text-[14px] text-outline">expand_more</span>
+</div>
+<p class="font-label-md text-label-md text-on-surface font-bold">GoPay <span class="font-body-sm text-body-sm font-normal text-on-surface-variant">(Rp 184.500)</span></p>
+</div>
+</div>
+<!-- Voucher Promo Tag -->
+<button aria-label="Gunakan Promo" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary-container/60 text-on-secondary-container font-caption text-caption font-bold active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[16px]">local_offer</span>
+<span>1 Promo Dipakai</span>
+</button>
+</div>
+<!-- 5. Floating Persistent Confirmation Action Area -->
+<div class="pt-1 pb-4 flex flex-col gap-2">
+<button class="w-full h-12 rounded-full bg-primary-container text-on-primary font-label-md text-label-md font-bold shadow-lg flex items-center justify-center gap-2 active:scale-98 transition-all" id="cta-button" onclick="triggerBookingProcess()">
+<span class="material-symbols-outlined text-[20px]">directions_car</span>
+<span id="cta-text">Pesan GoBareng — Rp 27.000</span>
+</button>
+<!-- Roadside Safety Guarantee Micro-copy -->
+<div class="flex items-center justify-center gap-1.5 text-on-surface-variant">
+<span class="material-symbols-outlined text-[14px] text-primary" style="font-variation-settings: 'FILL' 1;">verified_user</span>
+<span class="font-caption-xs text-caption-xs">Perjalanan dilindungi Asuransi Jiwa &amp; Protokol Keamanan GoSafe 24/7</span>
+</div>
+</div>
+</div>
+</div>
+<script>
+  let currentSelection = 'gobareng';
+
+  function selectService(serviceId, price, serviceName) {
+    currentSelection = serviceId;
+    
+    // Clear all highlighted rings
+    document.querySelectorAll('.service-card').forEach(card => {
+      card.classList.remove('ring-2', 'ring-primary-container', 'bg-surface-container-low');
+      card.classList.add('bg-surface-container-lowest');
+    });
+
+    // Highlight selected card
+    const targetCard = document.getElementById(`card-${serviceId}`);
+    if (targetCard) {
+      targetCard.classList.remove('bg-surface-container-lowest');
+      targetCard.classList.add('ring-2', 'ring-primary-container', 'bg-surface-container-low');
+    }
+
+    // Update Primary CTA text
+    const formattedPrice = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(price);
+    const ctaText = document.getElementById('cta-text');
+    if (ctaText) {
+      ctaText.innerText = `Pesan ${serviceName} — ${formattedPrice}`;
+    }
+  }
+
+  function triggerBookingProcess() {
+    const btn = document.getElementById('cta-button');
+    const originalContent = btn.innerHTML;
+    
+    btn.innerHTML = `<span class="material-symbols-outlined text-[20px] animate-spin">progress_activity</span><span>Mencari Pengemudi Searah...</span>`;
+    btn.classList.add('opacity-90');
+    
+    setTimeout(() => {
+      btn.innerHTML = originalContent;
+      btn.classList.remove('opacity-90');
+    }, 2500);
+  }
+</script></main></body></html>

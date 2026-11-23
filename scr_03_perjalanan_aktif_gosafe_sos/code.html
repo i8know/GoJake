@@ -1,0 +1,202 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"><meta content="mobile_stack" name="shell-type"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"><link href="https://fonts.googleapis.com" rel="preconnect"><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>@layer base{html,body{width:100%;margin:0;padding:0;}body{overscroll-behavior:none;font-family:'Inter',sans-serif;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "secondary-fixed-dim": "#59dbc0", "surface": "#f9f9ff", "inverse-on-surface": "#edf0ff", "surface-variant": "#dce2f7", "on-primary": "#ffffff", "primary-fixed-dim": "#56e24b", "primary-container": "#00aa13", "surface-container-high": "#e1e8fd", "tertiary": "#006780", "tertiary-fixed": "#b8eaff", "on-background": "#141b2b", "primary-fixed": "#76ff66", "outline-variant": "#bccbb4", "surface-tint": "#006e08", "primary": "#006e08", "inverse-surface": "#293040", "on-surface": "#141b2b", "inverse-primary": "#56e24b", "on-secondary": "#ffffff", "error": "#ba1a1a", "on-error-container": "#93000a", "outline": "#6d7b67", "on-secondary-fixed-variant": "#005144", "surface-container-highest": "#dce2f7", "secondary-fixed": "#79f8dc", "on-secondary-container": "#00705e", "surface-bright": "#f9f9ff", "on-primary-container": "#003402", "secondary": "#006b5a", "on-error": "#ffffff", "secondary-container": "#76f5d9", "on-tertiary-fixed-variant": "#004d61", "surface-dim": "#d3daef", "on-surface-variant": "#3e4a39", "tertiary-container": "#399dbd", "on-tertiary-container": "#002f3d", "on-secondary-fixed": "#00201a", "tertiary-fixed-dim": "#76d2f4", "background": "#f9f9ff", "on-tertiary": "#ffffff", "surface-container": "#e9edff", "surface-container-low": "#f1f3ff", "on-primary-fixed": "#002201", "error-container": "#ffdad6", "surface-container-lowest": "#ffffff", "on-primary-fixed-variant": "#005304", "on-tertiary-fixed": "#001f28" }, borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, spacing: { "margin": "1rem", "space-lg": "1.5rem", "space-md": "1rem", "space-sm": "0.5rem", "space-xs": "0.25rem", "gutter": "1rem", "space-xl": "2rem" }, fontFamily: { "subheading": ["Plus Jakarta Sans"], "body-lg": ["Inter"], "headline-md": ["Plus Jakarta Sans"], "caption-xs": ["Inter"], "headline-lg": ["Plus Jakarta Sans"], "headline-sm": ["Plus Jakarta Sans"], "caption": ["Plus Jakarta Sans"], "label-md": ["Plus Jakarta Sans"], "body-sm": ["Inter"], "body-md": ["Inter"] }, fontSize: { "subheading": ["16px", { lineHeight: "22px", fontWeight: "600" }], "body-lg": ["16px", { lineHeight: "24px", fontWeight: "400" }], "headline-md": ["20px", { lineHeight: "28px", fontWeight: "700" }], "caption-xs": ["11px", { lineHeight: "14px", fontWeight: "500" }], "headline-lg": ["24px", { lineHeight: "32px", fontWeight: "700" }], "headline-sm": ["18px", { lineHeight: "24px", fontWeight: "600" }], "caption": ["12px", { lineHeight: "16px", fontWeight: "500" }], "label-md": ["14px", { lineHeight: "20px", fontWeight: "600" }], "body-sm": ["13px", { lineHeight: "18px", fontWeight: "400" }], "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }] } } } };</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  <style>@keyframes audio-wave{0%,100%{height:4px;opacity:0.5;}50%{height:14px;opacity:1;}}@keyframes radar-ripple{0%{transform:scale(0.9);opacity:0.8;}50%{opacity:0.4;}100%{transform:scale(1.85);opacity:0;}}@keyframes radar-ripple-delayed{0%{transform:scale(0.9);opacity:0.8;}50%{opacity:0.3;}100%{transform:scale(2.2);opacity:0;}}@keyframes car-beacon{0%,100%{box-shadow:0 0 0 0 rgba(0,170,19,0.7);}70%{box-shadow:0 0 0 16px rgba(0,170,19,0);}}.audio-bar-1{animation:audio-wave 0.8s ease-in-out infinite 0.1s;}.audio-bar-2{animation:audio-wave 0.8s ease-in-out infinite 0.3s;}.audio-bar-3{animation:audio-wave 0.8s ease-in-out infinite 0.2s;}.audio-bar-4{animation:audio-wave 0.8s ease-in-out infinite 0.4s;}.radar-ring-1{animation:radar-ripple 2.4s cubic-bezier(0,0,0.2,1) infinite;}.radar-ring-2{animation:radar-ripple-delayed 2.4s cubic-bezier(0,0,0.2,1) infinite 1.2s;}.car-pulse{animation:car-beacon 2s infinite;}</style></head><body class="bg-surface text-on-surface antialiased flex flex-col min-h-screen"><header class="fixed top-0 inset-x-0 z-50 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] pt-safe"><div class="h-16 px-margin flex items-center justify-between"><div class="flex items-center gap-space-xs"><button aria-label="Kembali" class="w-11 h-11 -ml-2 flex items-center justify-center rounded-full text-on-surface active:bg-surface-container transition-colors" onclick="history.back()"><span class="material-symbols-outlined text-[24px]">arrow_back</span></button><img alt="Gojek Clone Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrC8GAFiZ-Mn3gKuhwd3x9Pz3ga5iOYlc8jcJsAQ3rgEZvPN2psDsTw8GmRW4jAa9qiImV45Wy837kOUn1thMhi-BhxcsFJgWBm3G9mzxykWI7ix41qohG8FD0eF6tWYzW8bHhoMnUMCyrRbmWtlR6WtX4AKdWWFNTS08_ZyB0cWtvQLztjeTF20VKLsv1Y66f0aEV6jFKeFN0oATXLa-UidSpBqixJY9HxqPhWLAedx"><h1 class="font-headline-sm text-headline-sm text-on-surface tracking-tight font-bold">Active Trip</h1></div><div class="flex items-center gap-space-sm"><img alt="Profile" class="w-8 h-8 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDpVLquhmwLW9ai1npjXCKJpO07dBgNvQ7rRZ04ED15AyZ1ko4G__cGquZ_x5vAKsvWwUYp69qJTM6cazBq5yt-2dUhReuUqw81Gy4pDQGZvxkGAs0i7_k4dD-zvRISxTYplnzN4NEFsvkvmbroyJlM6tcCU304C2xlwYnMTMyKyvcT2WbM30frDRTnGWSCqoCpCQ287w1Brev4MtFj_1Qz_KP6jwfs-FNL4PUeedM"></div></div></header><main class="flex-1 flex flex-col relative w-full pt-16 pb-safe bg-surface"><div class="flex flex-col w-full relative">
+<!-- Interactive Live Map Canvas Container -->
+<div class="relative w-full h-[477px] overflow-hidden">
+<!-- Map Canvas with dynamic route and GPS Pin overlay -->
+<div class="w-full h-full bg-cover bg-center" data-location="Jl. Jenderal Sudirman Jakarta, Indonesia" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDPdak6gCoycwxFBvntiVzuWmSOWMQMky3Xzk5lV8xOA3Pxg9xKC-oBFG1hGZxbtnZTes73Dm2LynePattkG57Acg5u_47vfufEbmjcX8DvSfP0y1p555e_1oHexnRo9zPPMYm2gWS9GHldFBapE_4NaOsc8OSI6v7XB2ODii34nMtDKJcKULsdp7f3GVxKCbiwlX_GPW4VdDgOTJ3HAyWSVtLdH-B6eoy1v3LCSoM')">
+</div>
+<!-- Map Route & Ambient Overlays (Simulating live trip visualization) -->
+<div class="absolute inset-0 pointer-events-none bg-gradient-to-b from-black/40 via-transparent to-surface">
+<!-- Simulated Route Polyline & Live Beacon -->
+<svg class="w-full h-full absolute inset-0" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="routeGradient" x1="0%" x2="100%" y1="100%" y2="0%">
+<stop offset="0%" stop-color="#00AA13" stop-opacity="0.9"></stop>
+<stop offset="100%" stop-color="#56E24B" stop-opacity="1"></stop>
+</linearGradient>
+<filter height="140%" id="routeGlow" width="140%" x="-20%" y="-20%">
+<feDropShadow dx="0" dy="2" flood-color="#006E08" flood-opacity="0.4" stdDeviation="3"></feDropShadow>
+</filter>
+</defs>
+<!-- Route Path from Sudirman to SCBD -->
+<path d="M 120 420 Q 180 320 220 240 T 290 120" fill="none" filter="url(#routeGlow)" stroke="url(#routeGradient)" stroke-linecap="round" stroke-linejoin="round" stroke-width="6"></path>
+<!-- Destination Pin Target Point -->
+<circle cx="290" cy="120" fill="#006E08" r="7"></circle>
+<circle cx="290" cy="120" fill="#FFFFFF" r="3"></circle>
+</svg>
+<!-- Live Moving Car Indicator -->
+<div class="absolute left-[195px] top-[260px] transform -translate-x-1/2 -translate-y-1/2 flex items-center justify-center"><span class="absolute w-12 h-12 rounded-full bg-primary-container/30 animate-ping"></span><span class="absolute w-10 h-10 rounded-full bg-primary/20 car-pulse"></span><div class="relative w-8 h-8 rounded-full bg-primary flex items-center justify-center shadow-lg text-on-primary ring-2 ring-white/80"><span class="material-symbols-outlined text-[18px]">navigation</span></div></div>
+</div>
+<!-- Floating Top Safety Shield Badge (Enkripsi Audio AES-256) -->
+<div class="absolute top-3 inset-x-margin z-20 flex justify-center pointer-events-auto">
+<div class="bg-inverse-surface/95 backdrop-blur-md px-3.5 py-2 rounded-full shadow-lg flex items-center gap-space-xs text-inverse-on-surface"><span class="material-symbols-outlined text-secondary-fixed text-[18px]" style="font-variation-settings: &quot;FILL&quot; 1;">shield_lock</span><div class="flex items-center gap-0.5 h-3.5 px-1"><span class="w-[2px] bg-secondary-fixed rounded-full audio-bar-1 inline-block"></span><span class="w-[2px] bg-secondary-fixed rounded-full audio-bar-2 inline-block"></span><span class="w-[2px] bg-secondary-fixed rounded-full audio-bar-3 inline-block"></span><span class="w-[2px] bg-secondary-fixed rounded-full audio-bar-4 inline-block"></span></div><span class="font-caption text-caption text-inverse-on-surface font-medium tracking-tight">Audio Terenkripsi AES-256 Aktif • Perlindungan GoSafe 24/7</span></div>
+</div>
+<!-- Floating Live Guardian Share Pill -->
+<div class="absolute bottom-5 inset-x-margin z-20 flex justify-between items-end pointer-events-none">
+<button class="pointer-events-auto flex items-center gap-space-xs bg-surface-container-lowest text-on-surface px-4 py-2.5 rounded-full shadow-md active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-primary text-[20px]" style="font-variation-settings: 'FILL' 1;">share_location</span>
+<div class="flex flex-col text-left">
+<span class="font-label-md text-label-md leading-tight text-on-surface">Bagikan Live Guardian</span>
+<span class="font-caption-xs text-caption-xs text-on-surface-variant font-medium">2 Kontak Aktif: Ibu, Kakak</span>
+</div>
+</button>
+<!-- Recenter Map Button -->
+<button aria-label="Pusatkan Peta" class="pointer-events-auto w-11 h-11 rounded-full bg-surface-container-lowest text-on-surface flex items-center justify-center shadow-md active:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[22px]">my_location</span>
+</button>
+</div>
+</div>
+<!-- Real-Time Trip Status Banner -->
+<div class="px-margin -mt-3 relative z-30">
+<div class="bg-primary-container text-on-primary rounded-xl p-space-md shadow-md flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[24px]">directions_car</span>
+</div>
+<div>
+<span class="font-caption-xs text-caption-xs uppercase tracking-wider text-white/80 block">Menuju SCBD Jakarta</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-primary">Tiba dalam 14 menit</span>
+</div>
+</div>
+<div class="text-right">
+<span class="font-headline-md text-headline-md font-bold text-on-primary">08:42</span>
+<span class="font-caption-xs text-caption-xs text-white/80 block font-medium">WIB</span>
+</div>
+</div>
+</div>
+<!-- Main Bottom Sheet Card -->
+<div class="w-full bg-surface-container-lowest rounded-t-3xl shadow-xl mt-space-sm px-margin pt-space-sm pb-space-lg flex flex-col gap-space-md z-30">
+<!-- Tactile Drag Handle -->
+<div class="w-10 h-1 rounded-full bg-outline-variant/60 self-center mb-space-xs"></div>
+<!-- Driver & Vehicle Profile Strip -->
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="relative">
+<img class="w-14 h-14 rounded-full object-cover shadow-sm" data-alt="Warm, friendly portrait of an Indonesian male rideshare driver named Pak Bambang in his late 40s wearing an official green jacket, smiling kindly at the camera in soft morning sunlight with crisp contrast." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDNppk6WkVYabDFgEbiPAHiNPF8oT3PQZQBtZV5vVxcxk9Ln32F0h_8KJsGtQUVGdlcYKoKtBAoceF2_IWS8ZvHjGMFhxGS0avLYh8fiSh3ZB9cSF46ynbY4zVVwswSj_lPwZY5Dt_tMOxlm8ypAwEQLATWnHRMsNt88M84qUJcA2e_yR8JzwN8EP8j8F-B-pPbv3TNiSq_5sjybDqm-ydhkmYJxc8t4inv_Y9z_as">
+<div class="absolute -bottom-1 -right-1 bg-surface-container-lowest rounded-full p-0.5 shadow">
+<div class="w-4 h-4 rounded-full bg-primary flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[10px]">check</span>
+</div>
+</div>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1">
+<h2 class="font-subheading text-subheading text-on-surface">Pak Bambang Haryadi</h2>
+</div>
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[15px] text-amber-500" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-label-md text-label-md text-on-surface font-bold">4.9</span>
+<span class="font-caption text-caption text-on-surface-variant">(1.820 trip)</span>
+</div>
+</div>
+</div>
+<!-- Plate & Verification Badge -->
+<div class="flex flex-col items-end gap-1">
+<div class="bg-surface-container px-3 py-1 rounded-lg">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold tracking-wide">B 1482 SKR</span>
+</div>
+<span class="font-caption text-caption text-on-surface-variant font-medium">Toyota Avanza Putih</span>
+</div>
+</div>
+<!-- Safety Certification Micro-badge -->
+<div class="flex items-center justify-between bg-surface-container-low p-2.5 rounded-xl">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary text-[20px]" style="font-variation-settings: 'FILL' 1;">verified_user</span>
+<span class="font-caption text-caption text-secondary font-bold">Armada Terverifikasi GoSafe</span>
+</div>
+<span class="font-caption-xs text-caption-xs text-on-surface-variant font-medium">Inspeksi Rutin • 2024</span>
+</div>
+<!-- Quick Action Tray: Chat, Call, Details -->
+<div class="grid grid-cols-3 gap-space-sm">
+<button class="flex flex-col items-center justify-center p-3 rounded-xl bg-surface-container-low hover:bg-surface-container active:scale-98 transition-all" type="button">
+<div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center text-on-primary-fixed mb-1">
+<span class="material-symbols-outlined text-[22px]">chat</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Chat Driver</span>
+<span class="font-caption-xs text-caption-xs text-on-surface-variant">Bebas Pulsa</span>
+</button>
+<button class="flex flex-col items-center justify-center p-3 rounded-xl bg-surface-container-low hover:bg-surface-container active:scale-98 transition-all" type="button">
+<div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center text-on-primary-fixed mb-1">
+<span class="material-symbols-outlined text-[22px]">call</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Telepon</span>
+<span class="font-caption-xs text-caption-xs text-on-surface-variant">Privasi Terjaga</span>
+</button>
+<button class="flex flex-col items-center justify-center p-3 rounded-xl bg-surface-container-low hover:bg-surface-container active:scale-98 transition-all" type="button">
+<div class="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface mb-1">
+<span class="material-symbols-outlined text-[22px]">account_balance_wallet</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Rp 27.000</span>
+<span class="font-caption-xs text-caption-xs text-primary font-bold">GoPay Terhubung</span>
+</button>
+</div>
+<!-- Telemetry & Proactive Safety Monitoring Notification -->
+<div class="bg-surface-container-high/60 rounded-xl p-3 flex items-start gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[20px] mt-0.5">radar</span>
+<p class="font-body-sm text-body-sm text-on-surface">
+<span class="font-semibold text-primary">Rute sesuai koridor aman.</span> Sistem terus memantau GPS, deviasi rute, dan telemetri laju kendaraan Anda secara real-time.
+      </p>
+</div>
+</div>
+<!-- Primary Floating Action Button GoSafe SOS Shield -->
+<div class="fixed bottom-6 right-margin z-50 flex flex-col items-center gap-1"><div class="relative flex items-center justify-center"><span class="absolute inline-flex h-20 w-20 rounded-full bg-[#EE2737] opacity-40 radar-ring-1 pointer-events-none"></span><span class="absolute inline-flex h-20 w-20 rounded-full bg-[#EE2737] opacity-30 radar-ring-2 pointer-events-none"></span><button aria-label="Tombol GoSafe SOS Darurat" class="relative w-16 h-16 rounded-full bg-[#EE2737] text-on-error flex flex-col items-center justify-center shadow-2xl active:scale-90 transition-transform cursor-pointer" id="sosTriggerButton" style="box-shadow: 0 0 28px rgba(238, 39, 55, 0.55);" type="button"><span class="material-symbols-outlined text-[20px] leading-none" style="font-variation-settings: 'FILL' 1;">emergency</span><span class="font-headline-sm text-headline-sm font-bold tracking-wider leading-none mt-0.5">SOS</span></button></div><span class="bg-inverse-surface/90 text-inverse-on-surface font-caption-xs text-caption-xs px-2 py-0.5 rounded-full shadow font-semibold">Bantuan 1-Ketuk</span></div>
+<!-- Emergency SOS Action Confirmation Modal (Hidden initially, triggered via JS) -->
+<div class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-margin" id="sosModal">
+<div class="w-full max-w-sm bg-surface-container-lowest rounded-3xl p-space-lg flex flex-col items-center text-center shadow-2xl">
+<div class="w-16 h-16 rounded-full bg-error-container text-on-error-container flex items-center justify-center mb-space-sm animate-bounce">
+<span class="material-symbols-outlined text-[36px]" style="font-variation-settings: 'FILL' 1;">fmd_bad</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface mb-space-xs">Aktifkan GoSafe SOS?</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mb-space-lg">
+        Layanan darurat Gojek 24/7 dan 2 kontak terdaftar (Ibu, Kakak) akan segera menerima koordinat GPS serta rekaman suara perjalanan Anda.
+      </p>
+<div class="w-full flex flex-col gap-space-xs">
+<button class="w-full py-3.5 rounded-full bg-error text-on-error font-subheading text-subheading active:scale-95 transition-transform flex items-center justify-center gap-space-xs" id="confirmSosBtn" type="button">
+<span class="material-symbols-outlined text-[22px]">phone_in_talk</span>
+          Panggil Bantuan Darurat Sekarang
+        </button>
+<button class="w-full py-3 rounded-full bg-surface-container text-on-surface font-label-md text-label-md active:bg-surface-container-high transition-colors" id="cancelSosBtn" type="button">
+          Batal, Perjalanan Saya Aman
+        </button>
+</div>
+</div>
+</div>
+</div>
+<script>
+  (function() {
+    const sosBtn = document.getElementById('sosTriggerButton');
+    const modal = document.getElementById('sosModal');
+    const cancelBtn = document.getElementById('cancelSosBtn');
+    const confirmBtn = document.getElementById('confirmSosBtn');
+
+    if (sosBtn && modal && cancelBtn && confirmBtn) {
+      sosBtn.addEventListener('click', function() {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      });
+
+      cancelBtn.addEventListener('click', function() {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+
+      confirmBtn.addEventListener('click', function() {
+        confirmBtn.innerHTML = '<span class="material-symbols-outlined text-[20px] animate-spin">refresh</span> Menghubungkan Tim GoSafe...';
+        confirmBtn.disabled = true;
+        setTimeout(function() {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          confirmBtn.innerHTML = '<span class="material-symbols-outlined text-[22px]">phone_in_talk</span> Panggil Bantuan Darurat Sekarang';
+          confirmBtn.disabled = false;
+        }, 1800);
+      });
+    }
+  })();
+</script></main>
+
+</body></html>

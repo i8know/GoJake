@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+
+<html lang="id"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100%;margin:0;padding:0;}body{overscroll-behavior:none;font-family:'Inter',sans-serif;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "secondary-fixed-dim": "#59dbc0", "surface": "#f9f9ff", "inverse-on-surface": "#edf0ff", "surface-variant": "#dce2f7", "on-primary": "#ffffff", "primary-fixed-dim": "#56e24b", "primary-container": "#00aa13", "surface-container-high": "#e1e8fd", "tertiary": "#006780", "tertiary-fixed": "#b8eaff", "on-background": "#141b2b", "primary-fixed": "#76ff66", "outline-variant": "#bccbb4", "surface-tint": "#006e08", "primary": "#006e08", "inverse-surface": "#293040", "on-surface": "#141b2b", "inverse-primary": "#56e24b", "on-secondary": "#ffffff", "error": "#ba1a1a", "on-error-container": "#93000a", "outline": "#6d7b67", "on-secondary-fixed-variant": "#005144", "surface-container-highest": "#dce2f7", "secondary-fixed": "#79f8dc", "on-secondary-container": "#00705e", "surface-bright": "#f9f9ff", "on-primary-container": "#003402", "secondary": "#006b5a", "on-error": "#ffffff", "secondary-container": "#76f5d9", "on-tertiary-fixed-variant": "#004d61", "surface-dim": "#d3daef", "on-surface-variant": "#3e4a39", "tertiary-container": "#399dbd", "on-tertiary-container": "#002f3d", "on-secondary-fixed": "#00201a", "tertiary-fixed-dim": "#76d2f4", "background": "#f9f9ff", "on-tertiary": "#ffffff", "surface-container": "#e9edff", "surface-container-low": "#f1f3ff", "on-primary-fixed": "#002201", "error-container": "#ffdad6", "surface-container-lowest": "#ffffff", "on-primary-fixed-variant": "#005304", "on-tertiary-fixed": "#001f28" }, borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, spacing: { "margin": "1rem", "space-lg": "1.5rem", "space-md": "1rem", "space-sm": "0.5rem", "space-xs": "0.25rem", "gutter": "1rem", "space-xl": "2rem" }, fontFamily: { "subheading": ["Plus Jakarta Sans"], "body-lg": ["Inter"], "headline-md": ["Plus Jakarta Sans"], "caption-xs": ["Inter"], "headline-lg": ["Plus Jakarta Sans"], "headline-sm": ["Plus Jakarta Sans"], "caption": ["Plus Jakarta Sans"], "label-md": ["Plus Jakarta Sans"], "body-sm": ["Inter"], "body-md": ["Inter"] }, fontSize: { "subheading": ["16px", { lineHeight: "22px", fontWeight: "600" }], "body-lg": ["16px", { lineHeight: "24px", fontWeight: "400" }], "headline-md": ["20px", { lineHeight: "28px", fontWeight: "700" }], "caption-xs": ["11px", { lineHeight: "14px", fontWeight: "500" }], "headline-lg": ["24px", { lineHeight: "32px", fontWeight: "700" }], "headline-sm": ["18px", { lineHeight: "24px", fontWeight: "600" }], "caption": ["12px", { lineHeight: "16px", fontWeight: "500" }], "label-md": ["14px", { lineHeight: "20px", fontWeight: "600" }], "body-sm": ["13px", { lineHeight: "18px", fontWeight: "400" }], "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }] } } } };</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface text-on-surface antialiased flex flex-col min-h-screen"><header class="fixed top-0 inset-x-0 z-50 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] pt-safe"><div class="h-16 px-margin flex items-center justify-between"><div class="flex items-center gap-space-xs"><button aria-label="Kembali" class="w-11 h-11 -ml-2 flex items-center justify-center rounded-full text-on-surface active:bg-surface-container transition-colors" onclick="history.back()"><span class="material-symbols-outlined text-[24px]">arrow_back</span></button><img alt="Gojek Clone Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrC8GAFiZ-Mn3gKuhwd3x9Pz3ga5iOYlc8jcJsAQ3rgEZvPN2psDsTw8GmRW4jAa9qiImV45Wy837kOUn1thMhi-BhxcsFJgWBm3G9mzxykWI7ix41qohG8FD0eF6tWYzW8bHhoMnUMCyrRbmWtlR6WtX4AKdWWFNTS08_ZyB0cWtvQLztjeTF20VKLsv1Y66f0aEV6jFKeFN0oATXLa-UidSpBqixJY9HxqPhWLAedx"/><h1 class="font-headline-sm text-headline-sm text-on-surface tracking-tight font-bold">Mode Sinyal Lemah</h1></div><div class="flex items-center gap-space-sm"><img alt="Profile" class="w-8 h-8 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDpVLquhmwLW9ai1npjXCKJpO07dBgNvQ7rRZ04ED15AyZ1ko4G__cGquZ_x5vAKsvWwUYp69qJTM6cazBq5yt-2dUhReuUqw81Gy4pDQGZvxkGAs0i7_k4dD-zvRISxTYplnzN4NEFsvkvmbroyJlM6tcCU304C2xlwYnMTMyKyvcT2WbM30frDRTnGWSCqoCpCQ287w1Brev4MtFj_1Qz_KP6jwfs-FNL4PUeedM"/></div></div></header><main class="flex-1 flex flex-col relative w-full pt-16 pb-safe bg-surface"><div class="flex flex-col w-full pb-8">
+<!-- 1. Banner Peringatan Status Jaringan Atas (High Contrast Amber Alert) -->
+<div class="bg-amber-100 text-amber-950 px-margin py-3 shadow-sm flex items-start gap-3">
+<div class="w-8 h-8 rounded-full bg-amber-200/80 flex items-center justify-center shrink-0 text-amber-800">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">signal_cellular_connected_no_internet_0_bar</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="font-label-md text-label-md font-bold text-amber-950">Mode Sinyal Lemah Aktif</span>
+<span class="bg-amber-200 text-amber-900 font-caption-xs text-caption-xs px-2 py-0.5 rounded-full font-semibold">Koneksi &lt; 2G</span>
+</div>
+<p class="font-caption text-caption text-amber-900/90 mt-0.5 leading-snug">
+        Peta visual dinonaktifkan untuk menghemat kuota &amp; mempercepat transaksi (&lt; 50 KB cache mode).
+      </p>
+</div>
+</div>
+<div class="px-margin flex flex-col gap-4 mt-4">
+<!-- 2. Formulir Alamat Teks Cepat (Quick Text Booking) -->
+<div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm flex flex-col gap-3">
+<div class="flex items-center justify-between pb-1">
+<span class="font-label-md text-label-md text-on-surface flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[18px] text-primary" style="font-variation-settings: 'FILL' 1;">edit_location_alt</span>
+          Rute Cepat Hemat Data
+        </span>
+<span class="font-caption-xs text-caption-xs text-on-surface-variant bg-surface-container px-2 py-0.5 rounded">Teks Sahaja</span>
+</div>
+<!-- Titik Jemput -->
+<div class="flex flex-col gap-1.5">
+<label class="font-caption text-caption text-on-surface-variant flex items-center gap-1" for="pickup-input">
+<span class="w-2.5 h-2.5 rounded-full bg-primary inline-block"></span>
+          Titik Jemput Anda
+        </label>
+<div class="relative flex items-center">
+<input class="w-full bg-surface-container-low text-on-surface font-body-md text-body-md rounded-lg px-3 py-2.5 outline-none focus:bg-surface-container-highest transition-colors" id="pickup-input" placeholder="Ketik lokasi jemput..." type="text" value="Stasiun Sudirman Gate Barat"/>
+<button class="absolute right-2 px-2 py-1 rounded bg-primary/10 text-primary font-caption-xs text-caption-xs font-semibold active:scale-95 transition-transform" onclick="document.getElementById('pickup-input').value='Stasiun Sudirman Gate Barat'" type="button">
+            GPS Terakhir
+          </button>
+</div>
+<div class="flex items-center gap-1 text-on-surface-variant font-caption-xs text-caption-xs pl-0.5">
+<span class="material-symbols-outlined text-[13px] text-secondary">history</span>
+<span>Tercatat 2 menit lalu via tower seluler BTS Dukuh Atas</span>
+</div>
+</div>
+<!-- Titik Tujuan -->
+<div class="flex flex-col gap-1.5 pt-1">
+<label class="font-caption text-caption text-on-surface-variant flex items-center gap-1" for="dest-input">
+<span class="w-2.5 h-2.5 rounded-full bg-error inline-block"></span>
+          Tujuan Pengantaran
+        </label>
+<input class="w-full bg-surface-container-low text-on-surface font-body-md text-body-md rounded-lg px-3 py-2.5 outline-none focus:bg-surface-container-highest transition-colors" id="dest-input" placeholder="Ketik alamat atau gedung..." type="text" value="Kantor SCBD Tower 2"/>
+<!-- Quick Favorit Pills -->
+<div class="flex items-center gap-1.5 overflow-x-auto pt-1 pb-0.5">
+<button class="dest-chip shrink-0 bg-surface-container hover:bg-surface-container-high text-on-surface-variant font-caption text-caption px-3 py-1.5 rounded-full flex items-center gap-1 active:scale-95 transition-all" onclick="selectDestination('Rumah (Tebet Barat)')" type="button">
+<span class="material-symbols-outlined text-[14px]">home</span>
+            Rumah
+          </button>
+<button class="dest-chip active-chip shrink-0 bg-primary/15 text-primary font-semibold font-caption text-caption px-3 py-1.5 rounded-full flex items-center gap-1 active:scale-95 transition-all" onclick="selectDestination('Kantor SCBD Tower 2')" type="button">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">work</span>
+            Kantor SCBD
+          </button>
+<button class="dest-chip shrink-0 bg-surface-container hover:bg-surface-container-high text-on-surface-variant font-caption text-caption px-3 py-1.5 rounded-full flex items-center gap-1 active:scale-95 transition-all" onclick="selectDestination('Kost Salemba UI')" type="button">
+<span class="material-symbols-outlined text-[14px]">apartment</span>
+            Kost Salemba
+          </button>
+</div>
+</div>
+</div>
+<!-- 3. Pilihan Layanan Ringkas (GoRide / GoCar) -->
+<div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface">Pilih Layanan Cepat</span>
+<span class="font-caption-xs text-caption-xs text-secondary font-medium">Driver Standby 4-6 mnt</span>
+</div>
+<div class="grid grid-cols-2 gap-2.5">
+<!-- Radio GoRide -->
+<label class="relative flex flex-col p-3 rounded-xl bg-surface-container-low cursor-pointer transition-all active:scale-[0.98] select-none" id="label-goride">
+<input checked="" class="sr-only" name="service" onchange="toggleServiceSelection('GoRide')" type="radio" value="GoRide"/>
+<div class="flex items-center justify-between mb-1.5">
+<div class="w-7 h-7 rounded-full bg-primary/20 text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">two_wheeler</span>
+</div>
+<span class="w-4 h-4 rounded-full bg-primary flex items-center justify-center text-on-primary radio-indicator" id="indicator-goride">
+<span class="material-symbols-outlined text-[12px]">check</span>
+</span>
+</div>
+<span class="font-subheading text-subheading text-on-surface">GoRide</span>
+<span class="font-body-sm text-body-sm font-bold text-primary mt-0.5">Rp 14.000</span>
+<span class="font-caption-xs text-caption-xs text-on-surface-variant mt-1">Estimasi tiba: 4 mnt</span>
+</label>
+<!-- Radio GoCar -->
+<label class="relative flex flex-col p-3 rounded-xl bg-surface-container-lowest cursor-pointer transition-all active:scale-[0.98] select-none shadow-sm" id="label-gocar">
+<input class="sr-only" name="service" onchange="toggleServiceSelection('GoCar')" type="radio" value="GoCar"/>
+<div class="flex items-center justify-between mb-1.5">
+<div class="w-7 h-7 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">directions_car</span>
+</div>
+<span class="w-4 h-4 rounded-full bg-surface-container-high flex items-center justify-center text-transparent radio-indicator" id="indicator-gocar">
+<span class="material-symbols-outlined text-[12px]">check</span>
+</span>
+</div>
+<span class="font-subheading text-subheading text-on-surface">GoCar</span>
+<span class="font-body-sm text-body-sm font-bold text-on-surface mt-0.5">Rp 32.000</span>
+<span class="font-caption-xs text-caption-xs text-on-surface-variant mt-1">Estimasi tiba: 6 mnt</span>
+</label>
+</div>
+</div>
+<!-- 4. Kartu Status Antrean Lokal & Token Anti-Duplikasi -->
+<div class="bg-surface-container rounded-xl p-3.5 flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[20px]" style="font-variation-settings: 'FILL' 1;">dns</span>
+<span class="font-label-md text-label-md text-on-surface">Antrean Memori Lokal</span>
+</div>
+<span class="bg-surface-container-highest text-on-surface font-caption-xs text-caption-xs px-2 py-0.5 rounded-full font-semibold">Siap Sinkron</span>
+</div>
+<div class="bg-surface-container-lowest rounded-lg p-2.5 flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-caption-xs text-caption-xs text-on-surface-variant uppercase tracking-wider">Idempotency Token</span>
+<span class="font-mono font-bold text-[13px] text-on-surface mt-0.5 tracking-tight" id="token-id">#OFFLINE-ID-99281-JKT</span>
+</div>
+<div class="flex items-center gap-1 text-primary font-caption-xs text-caption-xs bg-primary/10 px-2 py-1 rounded">
+<span class="material-symbols-outlined text-[14px]">format_image_left</span>
+<span>Anti-Duplikat</span>
+</div>
+</div>
+<p class="font-caption-xs text-caption-xs text-on-surface-variant leading-relaxed">
+        Token ini memastikan pesanan hanya diproses satu kali oleh server Gojek saat koneksi internet kembali normal.
+      </p>
+</div>
+<!-- 5. Panel Fallback Cadangan SMS Gateway -->
+<div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm flex flex-col gap-3">
+<div class="flex items-start gap-2.5">
+<div class="w-8 h-8 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">sms</span>
+</div>
+<div class="flex-1 min-w-0">
+<h2 class="font-label-md text-label-md text-on-surface">Cadangan SMS Gateway Gratis</h2>
+<p class="font-caption text-caption text-on-surface-variant mt-0.5">
+            Jika koneksi data mati total, sistem akan otomatis mengirim SMS pesanan terenkripsi tanpa pulsa tambahan (Zero-Rate SMS).
+          </p>
+</div>
+</div>
+<!-- Pratinjau Pesan SMS -->
+<div class="bg-surface-container-low rounded-lg p-3 flex flex-col gap-1.5">
+<div class="flex items-center justify-between text-on-surface-variant font-caption-xs text-caption-xs">
+<span class="font-semibold uppercase tracking-wider">Format SMS Gateway</span>
+<span class="text-secondary font-mono">Tujuan: 3456 (GOJEK)</span>
+</div>
+<div class="bg-surface-container-highest rounded p-2.5 font-mono text-[12px] leading-tight text-on-surface select-all" id="sms-preview">
+          BOOK GORIDE STAS_SUDIRMAN TO SCBD_TWR2 TOKEN:99281
+        </div>
+</div>
+</div>
+<!-- 6. Tombol CTA Utama Kontras Tinggi -->
+<div class="flex flex-col gap-2 pt-1">
+<button class="w-full h-12 bg-primary-container active:bg-primary text-on-primary rounded-full font-label-md text-label-md font-bold flex items-center justify-center gap-2 shadow-md active:scale-[0.98] transition-all" onclick="submitOfflineBooking()" type="button">
+<span class="material-symbols-outlined text-[20px]">send_to_mobile</span>
+<span>Kirim Pesanan &amp; Terima Info via SMS</span>
+</button>
+<div class="flex items-center justify-center gap-1.5 text-on-surface-variant font-caption-xs text-caption-xs py-1">
+<span class="material-symbols-outlined text-[14px] text-primary">verified_user</span>
+<span>Respon SMS instan ~15 detik dengan nama driver &amp; plat motor/mobil</span>
+</div>
+</div>
+</div>
+<!-- Modal Konfirmasi Pop-up Ringan (Fallback Alert) -->
+<div class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" id="offline-modal">
+<div class="bg-surface-container-lowest rounded-2xl p-5 max-w-xs w-full flex flex-col gap-3 shadow-xl">
+<div class="w-10 h-10 rounded-full bg-primary/20 text-primary flex items-center justify-center mx-auto">
+<span class="material-symbols-outlined text-[24px]">task_alt</span>
+</div>
+<div class="text-center flex flex-col gap-1">
+<span class="font-headline-sm text-headline-sm text-on-surface">Pesanan Tersimpan!</span>
+<p class="font-caption text-caption text-on-surface-variant leading-relaxed">
+          SMS gateway sedang mengirim paket pesanan. Mohon cek inbox SMS reguler Anda dalam 15-30 detik.
+        </p>
+</div>
+<div class="bg-surface-container p-2.5 rounded-lg text-center font-mono text-[11px] text-on-surface font-semibold">
+        ID: #OFFLINE-ID-99281-JKT
+      </div>
+<button class="w-full h-10 bg-primary-container text-on-primary rounded-full font-label-md text-label-md font-semibold mt-1" onclick="closeModal()" type="button">
+        Tutup &amp; Buka SMS
+      </button>
+</div>
+</div>
+</div>
+<script>
+  let selectedService = 'GoRide';
+
+  function selectDestination(name) {
+    document.getElementById('dest-input').value = name;
+    updateSmsPreview();
+    
+    // Update chip styling
+    document.querySelectorAll('.dest-chip').forEach(btn => {
+      btn.classList.remove('bg-primary/15', 'text-primary', 'font-semibold');
+      btn.classList.add('bg-surface-container', 'text-on-surface-variant');
+    });
+    event.currentTarget.classList.remove('bg-surface-container', 'text-on-surface-variant');
+    event.currentTarget.classList.add('bg-primary/15', 'text-primary', 'font-semibold');
+  }
+
+  function toggleServiceSelection(service) {
+    selectedService = service;
+    const isRide = service === 'GoRide';
+
+    const labelRide = document.getElementById('label-goride');
+    const labelCar = document.getElementById('label-gocar');
+    const indRide = document.getElementById('indicator-goride');
+    const indCar = document.getElementById('indicator-gocar');
+
+    if (isRide) {
+      labelRide.classList.add('bg-surface-container-low');
+      labelRide.classList.remove('bg-surface-container-lowest', 'shadow-sm');
+      indRide.classList.add('bg-primary', 'text-on-primary');
+      indRide.classList.remove('bg-surface-container-high', 'text-transparent');
+
+      labelCar.classList.remove('bg-surface-container-low');
+      labelCar.classList.add('bg-surface-container-lowest', 'shadow-sm');
+      indCar.classList.remove('bg-primary', 'text-on-primary');
+      indCar.classList.add('bg-surface-container-high', 'text-transparent');
+    } else {
+      labelCar.classList.add('bg-surface-container-low');
+      labelCar.classList.remove('bg-surface-container-lowest', 'shadow-sm');
+      indCar.classList.add('bg-primary', 'text-on-primary');
+      indCar.classList.remove('bg-surface-container-high', 'text-transparent');
+
+      labelRide.classList.remove('bg-surface-container-low');
+      labelRide.classList.add('bg-surface-container-lowest', 'shadow-sm');
+      indRide.classList.remove('bg-primary', 'text-on-primary');
+      indRide.classList.add('bg-surface-container-high', 'text-transparent');
+    }
+
+    updateSmsPreview();
+  }
+
+  function updateSmsPreview() {
+    const dest = document.getElementById('dest-input').value.toUpperCase().replace(/[^A-Z0-9]/g, '_').substring(0, 12) || 'SCBD';
+    const preview = `BOOK ${selectedService.toUpperCase()} STAS_SUDIRMAN TO ${dest} TOKEN:99281`;
+    document.getElementById('sms-preview').textContent = preview;
+  }
+
+  function submitOfflineBooking() {
+    document.getElementById('offline-modal').classList.remove('hidden');
+  }
+
+  function closeModal() {
+    document.getElementById('offline-modal').classList.add('hidden');
+  }
+
+  document.getElementById('dest-input').addEventListener('input', updateSmsPreview);
+</script></main></body></html>

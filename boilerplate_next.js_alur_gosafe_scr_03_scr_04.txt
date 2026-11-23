@@ -1,0 +1,476 @@
+# Boilerplate Next.js (App Router) — Alur GoSafe: SCR-03 & SCR-04
+## Gojek Clone Release 2.1 | Integrasi Perjalanan Aktif & Modal Deviasi Rute Darurat (FR-13)
+
+Boilerplate ini mengimplementasikan alur interaktif **GoSafe (FR-13)** lengkap:
+1. **SCR-03: Perjalanan Aktif + GoSafe SOS** — Pemantauan rute real-time di peta interaktif, status audio kabin terenkripsi AES-256 (indikator gelombang ritmis), kartu info driver & kendaraan, tombol aksi cepat (*Chat*, *Telepon*, *Bagikan Live Guardian*), serta tombol darurat mengambang SOS 1-Ketuk dengan efek gelombang radar ganda (*dual radar ripple*).
+2. **SCR-04: Modal Deviasi Rute Otomatis & SOS** — Modal interaktif yang muncul ketika deviasi rute terdeteksi (> 1.2 km dari jalur acuan), dilengkapi hitung mundur 10 detik dengan animasi *timer glow* neon merah, tombol konfirmasi darurat ke Satgas, serta tombol pembatalan *"Saya Aman"*.
+
+---
+
+### 1. Struktur Folder Kode
+```text
+my-gojek-app/
+├── app/
+│   ├── layout.tsx                     # Root layout (Plus Jakarta Sans)
+│   ├── trip/
+│   │   └── page.tsx                   # Halaman Alur GoSafe (SCR-03 & SCR-04 Terpadu)
+│   └── globals.css                    # Keyframes radar-ripple, timer-glow & audio-wave
+├── components/
+│   ├── gosafe/
+│   │   ├── RouteMapSimulation.tsx     # Komponen peta vektor rute & pulsing vehicle marker
+│   │   ├── DriverTripCard.tsx         # Kartu informasi pengemudi, plat nomor & rute tujuan
+│   │   ├── GoSafeFloatingSOS.tsx      # Tombol darurat mengambang dengan dual radar ripple
+│   │   ├── AudioEncryptionBar.tsx     # Indikator status audio AES-256 dengan animasi wave
+│   │   └── RouteDeviationModal.tsx    # Modal hitung mundur 10s peringatan deviasi GPS
+└── tailwind.config.ts                 # Token warna GoSafe Red (#EE2737), Green (#00AA13)
+```
+
+---
+
+### 2. Kode Halaman Utama: `app/trip/page.tsx`
+
+```tsx
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+
+export default function ActiveTripGoSafePage() {
+  const router = useRouter();
+
+  // State Manajemen Alur Perjalanan & Deviasi
+  const [showDeviationModal, setShowDeviationModal] = useState<boolean>(false);
+  const [sosTriggered, setSosTriggered] = useState<boolean>(false);
+  const [audioEncryptionActive, setAudioEncryptionActive] = useState<boolean>(true);
+  const [tripProgressPercent, setTripProgressPercent] = useState<number>(45);
+
+  // Simulasi deteksi deviasi otomatis setelah beberapa detik (misal demo mode)
+  // Pengguna juga bisa memicunya lewat tombol simulasi deviasi
+  const handleTriggerDeviationDemo = () => {
+    setShowDeviationModal(true);
+  };
+
+  const handleDismissDeviation = () => {
+    setShowDeviationModal(false);
+  };
+
+  const handleConfirmSOS = () => {
+    setSosTriggered(true);
+    setShowDeviationModal(false);
+    // Di aplikasi nyata, kirim payload WebSocket & alihkan ke SCR-05 (Live Guardian)
+    router.push('/gosafe-guardian');
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-900 flex justify-center selection:bg-red-500 selection:text-white">
+      {/* Mobile Viewport Max 390px (Standar Layar Smartphone) */}
+      <main className="w-full max-w-[390px] min-h-screen bg-[#F9F9FF] shadow-2xl relative flex flex-col justify-between overflow-x-hidden font-sans">
+        
+        {/* ========================================================
+            1. TOP APP BAR & AES-256 ENCRYPTION BANNER
+           ======================================================== */}
+        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md px-4 pt-3 pb-2 border-b border-zinc-200/70 shadow-xs">
+          {/* Baris Navigasi Atas */}
+          <div className="flex items-center justify-between">
+            <button
+              onClick={() => router.back()}
+              className="w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 active:scale-95 flex items-center justify-center text-zinc-700 transition-colors"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+
+            <div className="text-center">
+              <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-widest block leading-none">
+                Gojek R2.1 • SCR-03
+              </span>
+              <h1 className="text-xs font-black text-zinc-900 mt-0.5">
+                Perjalanan Aktif Menuju Kantor
+              </h1>
+            </div>
+
+            {/* Tombol Bantuan Cepat / Info */}
+            <button
+              onClick={() => alert('Pusat Bantuan Darurat GoSafe 24/7 Siaga')}
+              className="w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 active:scale-95 flex items-center justify-center text-zinc-700 transition-colors"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </button>
+          </div>
+
+          {/* Indikator Status Audio Kabin Terenkripsi AES-256 (FR-13) */}
+          <div className="mt-2.5 bg-emerald-50/90 border border-emerald-200 rounded-xl px-3 py-1.5 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              {/* Mikro-animasi Audio Waveform */}
+              <div className="flex items-center gap-0.5 h-4">
+                <span className="w-1 bg-[#00AA13] rounded-full animate-[audioWave_0.8s_ease-in-out_infinite]" />
+                <span className="w-1 bg-[#00AA13] rounded-full animate-[audioWave_1.2s_ease-in-out_infinite_0.2s]" />
+                <span className="w-1 bg-[#00AA13] rounded-full animate-[audioWave_0.9s_ease-in-out_infinite_0.4s]" />
+                <span className="w-1 bg-[#00AA13] rounded-full animate-[audioWave_1.1s_ease-in-out_infinite_0.1s]" />
+              </div>
+              <div className="text-left">
+                <span className="text-[10px] font-extrabold text-[#00AA13] flex items-center gap-1">
+                  Audio Kabin Terenkripsi
+                  <span className="text-[8px] bg-emerald-200 text-emerald-900 px-1 rounded font-mono font-bold">
+                    AES-256
+                  </span>
+                </span>
+                <p className="text-[9px] text-zinc-500 font-medium -mt-0.5">
+                  Privasi terlindungi otomatis selama perjalanan
+                </p>
+              </div>
+            </div>
+
+            <span className="w-2 h-2 rounded-full bg-[#00AA13] animate-pulse" />
+          </div>
+        </header>
+
+        {/* ========================================================
+            2. INTERACTIVE ROUTE MAP SIMULATION AREA
+           ======================================================== */}
+        <section className="relative flex-1 min-h-[340px] bg-slate-100 overflow-hidden flex items-center justify-center">
+          {/* Elemen Visual Peta Vektor SVG */}
+          <svg className="absolute inset-0 w-full h-full object-cover opacity-60" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#E2E8F0" strokeWidth="1" />
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#grid)" />
+            
+            {/* Jalur Rute Asli (Hijau) */}
+            <path
+              d="M 60 80 Q 140 160 195 190 T 330 260"
+              fill="none"
+              stroke="#00AA13"
+              strokeWidth="5"
+              strokeLinecap="round"
+              strokeDasharray="6 2"
+            />
+            {/* Jalur Deviasi Anomali (Garis Putus-Putus Merah) */}
+            <path
+              d="M 195 190 Q 230 140 280 120"
+              fill="none"
+              stroke="#EE2737"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeDasharray="4 4"
+            />
+          </svg>
+
+          {/* Marker Titik Penjemputan */}
+          <div className="absolute top-[70px] left-[50px] flex items-center gap-1.5">
+            <div className="w-4 h-4 rounded-full bg-[#00AA13] border-2 border-white shadow-md flex items-center justify-center">
+              <div className="w-1.5 h-1.5 rounded-full bg-white" />
+            </div>
+            <span className="bg-white/95 px-2 py-0.5 rounded-md text-[9px] font-bold text-zinc-700 shadow border border-zinc-200">
+              Penjemputan
+            </span>
+          </div>
+
+          {/* Marker Kendaraan Bergerak (Pak Bambang) */}
+          <div className="absolute top-[170px] left-[175px] flex flex-col items-center">
+            {/* Radar Pulsing Marker */}
+            <div className="relative flex items-center justify-center">
+              <span className="animate-ping absolute inline-flex h-10 w-10 rounded-full bg-emerald-400 opacity-70" />
+              <div className="w-8 h-8 rounded-full bg-[#00AA13] border-2 border-white shadow-lg flex items-center justify-center text-white text-xs font-black z-10">
+                🚗
+              </div>
+            </div>
+            <div className="bg-zinc-900/90 text-white text-[9px] font-bold px-2 py-0.5 rounded-full shadow-md mt-1 border border-zinc-700">
+              Pak Bambang • 40 km/h
+            </div>
+          </div>
+
+          {/* Marker Deviasi Terdeteksi (Trigger Warning) */}
+          <div className="absolute top-[105px] right-[60px] flex items-center gap-1">
+            <span className="animate-pulse w-2.5 h-2.5 rounded-full bg-[#EE2737]" />
+            <span className="bg-red-50 text-[#EE2737] border border-red-200 px-2 py-0.5 rounded text-[9px] font-black uppercase">
+              Deviasi +1.2 km
+            </span>
+          </div>
+
+          {/* Floating Deviasi Demo Tester Button (Bantuan Simulasi) */}
+          <div className="absolute top-3 right-3 z-20">
+            <button
+              onClick={handleTriggerDeviationDemo}
+              className="bg-zinc-900/80 hover:bg-zinc-900 active:scale-95 text-white text-[9px] font-bold px-2.5 py-1.5 rounded-lg shadow-md backdrop-blur-sm border border-zinc-700 flex items-center gap-1 transition-all"
+            >
+              <span>⚠️</span> Tes Deviasi (SCR-04)
+            </button>
+          </div>
+
+          {/* ========================================================
+              3. TOMBOL DARURAT GOSAFE SOS 1-KETUK (FLOATING BUTTON)
+             ======================================================== */}
+          <div className="absolute bottom-4 right-4 z-20">
+            {/* Gelombang Radar Ganda (Dual Ripple Effect) */}
+            <div className="relative">
+              <div className="absolute inset-0 rounded-full bg-[#EE2737] opacity-60 animate-[radarRipple_2s_cubic-bezier(0,0.2,0.8,1)_infinite] pointer-events-none" />
+              <div
+                className="absolute inset-0 rounded-full bg-[#EE2737] opacity-30 animate-[radarRipple_2s_cubic-bezier(0,0.2,0.8,1)_infinite] pointer-events-none"
+                style={{ animationDelay: '0.8s' }}
+              />
+
+              <button
+                onClick={() => setShowDeviationModal(true)}
+                title="Picu Bantuan Darurat SOS"
+                className="relative flex items-center gap-2 bg-[#EE2737] hover:bg-red-700 active:scale-90 text-white font-extrabold px-4 py-3 rounded-full shadow-2xl transition-all border-2 border-white"
+              >
+                <span className="relative flex h-3 w-3">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-80" />
+                  <span className="relative inline-flex rounded-full h-3 w-3 bg-white" />
+                </span>
+                <span className="text-xs uppercase tracking-wider font-black">SOS Bantuan</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* ========================================================
+            4. DETAIL PERJALANAN & KARTU DRIVER (BOTTOM SHEET)
+           ======================================================== */}
+        <section className="bg-white rounded-t-3xl shadow-2xl border-t border-zinc-200/80 p-4 z-20 space-y-3.5">
+          {/* Estimasi Waktu Tiba & Progress Bar */}
+          <div>
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
+                  Estimasi Tiba
+                </span>
+                <div className="text-xl font-black text-zinc-900 tracking-tight">
+                  14 menit lagi <span className="text-xs font-semibold text-zinc-500">(08:42 WIB)</span>
+                </div>
+              </div>
+              <div className="text-right">
+                <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#00AA13] bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#00AA13] animate-pulse" />
+                  Rute Tervalidasi
+                </span>
+              </div>
+            </div>
+
+            {/* Trip Progress Bar */}
+            <div className="w-full bg-zinc-100 rounded-full h-2 mt-2.5 overflow-hidden">
+              <div
+                className="bg-[#00AA13] h-full rounded-full transition-all duration-500"
+                style={{ width: `${tripProgressPercent}%` }}
+              />
+            </div>
+          </div>
+
+          {/* Kartu Informasi Pengemudi (Pak Bambang Prasetyo) */}
+          <div className="bg-[#F9F9FF] border border-zinc-200/90 rounded-2xl p-3 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="relative">
+                <div className="w-11 h-11 rounded-full bg-zinc-800 text-white font-black flex items-center justify-center text-sm border-2 border-[#00AA13]">
+                  BP
+                </div>
+                <span className="absolute bottom-0 right-0 w-3 h-3 bg-[#00AA13] rounded-full border border-white" />
+              </div>
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <h4 className="text-xs font-black text-zinc-900">Bambang Prasetyo</h4>
+                  <span className="text-[10px] font-bold text-amber-600 bg-amber-50 px-1.5 py-0.2 rounded border border-amber-200 flex items-center gap-0.5">
+                    ★ 4.96
+                  </span>
+                </div>
+                <p className="text-[11px] text-zinc-500 font-semibold mt-0.5">
+                  Toyota Avanza Putih • <strong className="text-zinc-800">B 1294 KRO</strong>
+                </p>
+              </div>
+            </div>
+
+            {/* Aksi Cepat Hubungi Driver */}
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => alert('Buka chat ke driver')}
+                className="w-9 h-9 rounded-full bg-white hover:bg-zinc-100 active:scale-95 border border-zinc-200 flex items-center justify-center text-zinc-700 shadow-2xs transition-all"
+                title="Kirim Pesan"
+              >
+                💬
+              </button>
+              <button
+                onClick={() => alert('Panggilan telepon ke driver')}
+                className="w-9 h-9 rounded-full bg-white hover:bg-zinc-100 active:scale-95 border border-zinc-200 flex items-center justify-center text-zinc-700 shadow-2xs transition-all"
+                title="Telepon Driver"
+              >
+                📞
+              </button>
+            </div>
+          </div>
+
+          {/* Tombol Bagikan Live Guardian (FR-13 Escort) */}
+          <div className="pt-0.5">
+            <Link
+              href="/gosafe-guardian"
+              className="w-full py-2.5 px-3 bg-zinc-100 hover:bg-zinc-200 active:scale-98 rounded-xl text-zinc-700 font-extrabold text-[11px] flex items-center justify-center gap-1.5 transition-all"
+            >
+              <span>🛡️</span> Bagikan Rute Live Guardian ke Kontak Darurat
+            </Link>
+          </div>
+        </section>
+
+        {/* ========================================================
+            5. MODAL DEVIASI RUTE DARURAT (SCR-04)
+           ======================================================== */}
+        {showDeviationModal && (
+          <RouteDeviationModalComponent
+            deviationDistanceKm={1.2}
+            initialSeconds={10}
+            onSafe={handleDismissDeviation}
+            onConfirmSOS={handleConfirmSOS}
+          />
+        )}
+
+      </main>
+    </div>
+  );
+}
+
+// ================================================================
+// SUB-KOMPONEN: MODAL DEVIASI RUTE OTOMATIS (SCR-04 IMPLEMENTASI)
+// ================================================================
+interface RouteDeviationModalProps {
+  deviationDistanceKm: number;
+  initialSeconds: number;
+  onSafe: () => void;
+  onConfirmSOS: () => void;
+}
+
+function RouteDeviationModalComponent({
+  deviationDistanceKm = 1.2,
+  initialSeconds = 10,
+  onSafe,
+  onConfirmSOS,
+}: RouteDeviationModalProps) {
+  const [secondsLeft, setSecondsLeft] = useState(initialSeconds);
+
+  useEffect(() => {
+    setSecondsLeft(initialSeconds);
+    const interval = setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(interval);
+          onConfirmSOS(); // Hubungi otomatis saat timer habis (Fail-safe)
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [initialSeconds, onConfirmSOS]);
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 animate-in fade-in duration-200">
+      <div className="w-full max-w-[360px] bg-white rounded-3xl p-5 shadow-2xl text-center border-t-4 border-[#EE2737] animate-in zoom-in-95 duration-200">
+        
+        {/* Glow Timer Countdown Indicator */}
+        <div className="mx-auto w-20 h-20 rounded-full bg-red-50 border-2 border-[#EE2737] flex flex-col items-center justify-center animate-[timerGlow_1.5s_ease-in-out_infinite] mb-3">
+          <span className="text-2xl font-black text-[#EE2737] font-mono leading-none">
+            0{secondsLeft}
+          </span>
+          <span className="text-[9px] text-zinc-500 uppercase tracking-widest font-extrabold mt-1">
+            Detik
+          </span>
+        </div>
+
+        {/* Header Peringatan Deviasi */}
+        <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-100 text-[#EE2737] text-[10px] font-black uppercase mb-1">
+          <span className="animate-ping w-2 h-2 rounded-full bg-[#EE2737]" />
+          Anomali Jalur Terdeteksi
+        </div>
+        
+        <h3 className="text-base font-extrabold text-zinc-900 tracking-tight leading-snug">
+          Kendaraan Menyimpang dari Rute Acuan!
+        </h3>
+        
+        <p className="text-[11px] text-zinc-600 mt-1.5 mb-5 leading-relaxed">
+          Terdeteksi deviasi <strong className="text-[#EE2737] font-bold">+{deviationDistanceKm} km</strong> dari jalur yang direkomendasikan. Satgas GoSafe akan dihubungi otomatis dalam <span className="font-bold text-[#EE2737]">0{secondsLeft} detik</span> jika tidak ada respon.
+        </p>
+
+        {/* Tombol Aksi Kritis */}
+        <div className="space-y-2.5">
+          {/* Tombol SOS Seketika dengan Shimmer Sheen */}
+          <button
+            onClick={onConfirmSOS}
+            className="w-full py-3.5 px-4 bg-[#EE2737] hover:bg-red-700 active:scale-98 text-white font-extrabold text-xs rounded-full shadow-lg transition-transform flex items-center justify-center gap-2"
+          >
+            <span>🚨</span>
+            Aktifkan SOS & Hubungi Satgas Sekarang
+          </button>
+
+          {/* Tombol Saya Aman (Batalkan False Alarm) */}
+          <button
+            onClick={onSafe}
+            className="w-full py-3 px-4 bg-zinc-100 hover:bg-zinc-200 active:scale-98 text-zinc-700 font-bold text-xs rounded-full transition-transform"
+          >
+            Saya Aman, Lanjutkan Perjalanan
+          </button>
+        </div>
+
+        <p className="text-[9px] text-zinc-400 mt-3">
+          Sistem otomatis mengunggah rekaman telemetri audio & GPS ke server aman Satgas GoSafe.
+        </p>
+      </div>
+    </div>
+  );
+}
+```
+
+---
+
+### 3. Konfigurasi CSS Animasi: `app/globals.css` (Tambahan Keyframes)
+
+```css
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@keyframes radarRipple {
+  0% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(2.3);
+    opacity: 0;
+  }
+}
+
+@keyframes timerGlow {
+  0%, 100% {
+    box-shadow: 0 0 12px rgba(238, 39, 55, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 28px rgba(238, 39, 55, 0.85);
+  }
+}
+
+@keyframes audioWave {
+  0%, 100% {
+    height: 4px;
+  }
+  50% {
+    height: 16px;
+  }
+}
+```
+
+---
+
+### 4. Poin-Poin Penting Implementasi GoSafe Alur SCR-03 & SCR-04
+
+1. **Sinkronisasi Otomatis Antara Trip & Modal**:
+   - Jika anomali deviasi GPS terdeteksi (> 1.2 km), state `showDeviationModal` langsung dipicu menjadi `true`.
+   - Timer 10 detik otomatis menghitung mundur. Jika waktu habis tanpa tindakan pengguna, `onConfirmSOS()` otomatis dieksekusi sebagai langkah *fail-safe* keamanan penumpang.
+2. **Kesesuaian Desain 1:1**:
+   - Menggunakan warna brand `#EE2737` (GoSafe Red) dan `#00AA13` (Gojek Green) sesuai token tema *Nusantara Urban Mobility*.
+   - Animasi mikro gelombang suara (*audio-wave*) memberikan kepastian bahwa mikrofon kabin sedang memproteksi penumpang dengan enkripsi AES-256.
+3. **Ergonomi Jangkauan Satu Ibu Jari**:
+   - Tombol mengambang SOS diletakkan di sudut kanan bawah (`bottom-4 right-4`), berada di zona jangkauan jempol yang paling mudah digapai pengguna dalam situasi cemas atau darurat.

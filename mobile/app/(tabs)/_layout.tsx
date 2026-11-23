@@ -1,25 +1,27 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors } from '../../src/theme/tokens';
+import { Colors, Fonts } from '../../src/theme/tokens';
 
 export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: Colors.primary,
+        tabBarActiveTintColor: Colors.primaryDeep,
         tabBarInactiveTintColor: Colors.textSecondary,
         tabBarStyle: {
-          height: 64,
-          paddingBottom: 8,
-          paddingTop: 6,
-          backgroundColor: '#FFFFFF',
-          borderTopColor: Colors.border,
+          height: 66,
+          paddingBottom: 9,
+          paddingTop: 7,
+          backgroundColor: 'rgba(249,249,255,0.96)',
+          borderTopWidth: 1,
+          borderTopColor: '#E9EDFF',
+          elevation: 10,
         },
         tabBarLabelStyle: {
           fontSize: 11,
-          fontWeight: '700',
+          fontFamily: Fonts.headingSemiBold,
         },
       }}
     >
@@ -27,8 +29,12 @@ export default function TabLayout() {
         name="index"
         options={{
           title: 'Beranda',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="home" size={size} color={String(color ?? Colors.textSecondary)} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons
+              name={focused ? 'home' : 'home-outline'}
+              size={size}
+              color={String(color ?? Colors.textSecondary)}
+            />
           ),
         }}
       />
@@ -36,8 +42,12 @@ export default function TabLayout() {
         name="commute"
         options={{
           title: 'GoCommute',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="calendar" size={size} color={String(color ?? Colors.textSecondary)} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons
+              name={focused ? 'bus' : 'bus-outline'}
+              size={size}
+              color={String(color ?? Colors.textSecondary)}
+            />
           ),
         }}
       />
@@ -45,8 +55,12 @@ export default function TabLayout() {
         name="gogreen"
         options={{
           title: 'GoGreen',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="leaf" size={size} color={String(color ?? Colors.textSecondary)} />
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons
+              name={focused ? 'leaf' : 'leaf-outline'}
+              size={size}
+              color={String(color ?? Colors.textSecondary)}
+            />
           ),
         }}
       />
@@ -54,16 +68,15 @@ export default function TabLayout() {
         name="profile"
         options={{
           title: 'Profil',
-          tabBarIcon: ({ color, size }) => (
+          tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
-              name="shield-checkmark"
+              name={focused ? 'shield-checkmark' : 'shield-checkmark-outline'}
               size={size}
               color={String(color ?? Colors.textSecondary)}
             />
           ),
         }}
       />
-      {/* Hide unused template route if still present */}
       <Tabs.Screen name="two" options={{ href: null }} />
     </Tabs>
   );

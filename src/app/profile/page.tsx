@@ -2,10 +2,13 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Activity,
   Database,
   Flag,
+  LogIn,
+  LogOut,
   Plus,
   Shield,
   ShieldAlert,
@@ -15,6 +18,12 @@ import {
 import { MobileShell } from '@/components/MobileShell';
 import { BottomNavbar } from '@/components/BottomNavbar';
 import type { EmergencyContactRecord, EventLogRecord, SafetyAlertRecord } from '@/lib/types';
+
+interface AuthMeState {
+  configured: boolean;
+  authenticated: boolean;
+  user: { id: string; email?: string; fullName: string } | null;
+}
 
 interface FeatureFlagRow {
   flag_key: string;
@@ -32,14 +41,24 @@ interface SystemOverview {
 }
 
 export default function ProfileAndSafetyOpsPage() {
+  const router = useRouter();
   const [contacts, setContacts] = useState<EmergencyContactRecord[]>([]);
   const [overview, setOverview] = useState<SystemOverview | null>(null);
+  const [authMe, setAuthMe] = useState<AuthMeState | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [relation, setRelation] = useState('Kerabat');
   const [contactMsg, setContactMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const loadAll = () => {
+    fetch('/api/auth/me')
+      .then((r) => r.json())
+      .then((data) => {
+        if (data) setAuthMe(data);
+      })
+      .catch(() => {});
+
     fetch('/api/v2/safety/contacts')
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
@@ -53,6 +72,20 @@ export default function ProfileAndSafetyOpsPage() {
         if (data) setOverview(data);
       })
       .catch(() => {});
+  };
+
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    try {
+      await fetch('/auth/signout', {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+      });
+      router.replace('/login');
+      router.refresh();
+    } finally {
+      setSigningOut(false);
+    }
   };
 
   useEffect(() => {
@@ -119,6 +152,53 @@ export default function ProfileAndSafetyOpsPage() {
       </header>
 
       <div className="flex-1 p-4 space-y-4 pb-6">
+        {/* 0. Supabase Auth Session & Protected Route Status */}
+        <section className="bg-white rounded-2xl p-4 border border-zinc-200/80 shadow-xs space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <div className="text-[10px] font-extrabold text-zinc-400 uppercase tracking-wider">
+                Supabase Auth &amp; Protected Routes
+              </div>
+              <div className="text-xs font-black text-[#141B2B] mt-0.5">
+                {authMe?.authenticated && authMe.user
+                  ? `${authMe.user.fullName} (${authMe.user.email})`
+                  : authMe?.configured
+                    ? 'Sesi belum terverifikasi'
+                    : 'Mode Sandbox Lokal (.env.local belum diatur)'}
+              </div>
+            </div>
+            <span
+              className={`text-[9px] font-black px-2 py-0.5 rounded-full ${
+                authMe?.authenticated
+                  ? 'bg-[#E8F7EA] text-[#006E08]'
+                  : 'bg-amber-50 text-amber-800 border border-amber-200'
+              }`}
+            >
+              {authMe?.authenticated ? 'JWT Verified' : 'Sandbox'}
+            </span>
+          </div>
+
+          {authMe?.authenticated ? (
+            <button
+              type="button"
+              disabled={signingOut}
+              onClick={handleSignOut}
+              className="w-full py-2.5 bg-red-50 hover:bg-red-100 text-[#EE2737] border border-red-200 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              {signingOut ? 'Keluar...' : 'Keluar Akun (Sign Out)'}
+            </button>
+          ) : (
+            <Link
+              href="/login"
+              className="w-full py-2.5 bg-[#00AA13] hover:bg-[#00880C] text-white rounded-xl font-extrabold text-xs flex items-center justify-center gap-1.5"
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              Buka Halaman Login Supabase (/login)
+            </Link>
+          )}
+        </section>
+
         {/* 1. FR-13 Emergency Contacts (1-3 Max Enforced in DB & App) */}
         <section className="bg-white rounded-2xl p-4 border border-zinc-200/80 shadow-xs space-y-3">
           <div className="flex items-center justify-between">

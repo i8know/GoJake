@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Colors } from '../../src/theme/tokens';
+import { Ionicons } from '@expo/vector-icons';
+import { Colors, Fonts, Shadows } from '../../src/theme/tokens';
 import { ECO_REWARDS, useGojekStore } from '../../src/store/useGojekStore';
 
 const WEEKLY_BARS = [
@@ -16,92 +17,146 @@ export default function GoGreenTabScreen() {
   const ecoRedemptions = useGojekStore((s) => s.ecoRedemptions);
   const redeemEcoReward = useGojekStore((s) => s.redeemEcoReward);
 
-  const [tab, setTab] = useState<'rewards' | 'history'>('rewards');
+  const [showHistory, setShowHistory] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const progress = Math.min(100, Math.round((ecoWallet.pointBalance / 2000) * 100));
-  const trees = (ecoWallet.totalCo2Kg / 2).toFixed(1);
+  const trees = Math.max(14, Math.round(ecoWallet.totalCo2Kg * 0.76));
 
   return (
     <SafeAreaView style={styles.safe}>
+      {/* Top Bar */}
       <View style={styles.header}>
-        <View>
-          <Text style={styles.subLabel}>SCR-11 • FR-16 GOGREEN</Text>
-          <Text style={styles.title}>Carbon Tracker &amp; Eco-Points</Text>
+        <Text style={styles.headerTitle}>Dasbor GoGreen</Text>
+        <View style={styles.rowGapSm}>
+          <Ionicons name="notifications-outline" size={20} color={Colors.dark} />
+          <View style={styles.avatarCircle}>
+            <Text style={styles.avatarText}>SS</Text>
+          </View>
         </View>
-        <Text style={styles.versionBadge}>Lock v{ecoWallet.version}</Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {/* Wallet Hero */}
-        <View style={styles.hero}>
+      {/* Warm Amber Offline Sync Strip */}
+      <View style={styles.amberStrip}>
+        <Text style={styles.amberLeft} numberOfLines={1}>
+          ☁️ Mode Hemat Kuota Aktif • Data Emisi Offline Tersimpan
+        </Text>
+        <Text style={styles.amberRight}>Sinkron 14:02</Text>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        {/* Title Row + Level 3 Aqua Pill */}
+        <View style={styles.rowBetween}>
+          <View>
+            <Text style={styles.kicker}>DAMPAK LINGKUNGAN</Text>
+            <Text style={styles.pageHeading}>GoGreen &amp; Emisi Karbon</Text>
+          </View>
+          <View style={styles.levelAquaPill}>
+            <Ionicons name="leaf" size={14} color={Colors.onSecondaryFixed} />
+            <Text style={styles.levelAquaText}>Lvl 3: Pejuang Hijau</Text>
+          </View>
+        </View>
+
+        {/* Stitch SCR-11 Rich Green Hero Card */}
+        <View style={styles.heroCard}>
           <View style={styles.rowBetween}>
-            <Text style={styles.levelPill}>🌱 LEVEL 3: PEJUANG HIJAU</Text>
-            <Text style={styles.smallLight}>Atomik (saldo ≥ 0)</Text>
+            <Text style={styles.heroKicker}>TOTAL EMISI CO₂ TERHEMAT</Text>
+            <View style={styles.monthChip}>
+              <Text style={styles.monthChipText}>Bulan Ini</Text>
+            </View>
           </View>
-          <Text style={styles.bigPts}>
-            {ecoWallet.pointBalance.toLocaleString('id-ID')}{' '}
-            <Text style={{ fontSize: 14 }}>Poin</Text>
+
+          <Text style={styles.heroBig}>
+            {ecoWallet.totalCo2Kg.toFixed(1)}{' '}
+            <Text style={styles.heroUnit}>kg CO₂</Text>
           </Text>
-          <View style={styles.track}>
-            <View style={[styles.fill, { width: `${progress}%` }]} />
+
+          <View style={styles.treeStrip}>
+            <Ionicons name="flash" size={16} color={Colors.primaryFixed} />
+            <Text style={styles.treeStripText}>
+              <Text style={{ color: Colors.primaryFixed, fontFamily: Fonts.headingBold }}>
+                Setara {trees} Pohon Terselamatkan
+              </Text>{' '}
+              • Turun 32% dibanding bulan lalu
+            </Text>
           </View>
-          <Text style={styles.smallLight}>
-            {ecoWallet.pointBalance} / 2.000 Pts menuju Level 4 (Pahlawan Lestari)
-          </Text>
+
+          <View style={styles.heroBottomRow}>
+            <View style={styles.rowGapSm}>
+              <View style={styles.ptsIconCircle}>
+                <Ionicons name="radio-button-on" size={18} color={Colors.primaryDeep} />
+              </View>
+              <View>
+                <Text style={styles.ptsLabel}>Saldo Eco-Points (Lock v{ecoWallet.version})</Text>
+                <Text style={styles.ptsVal}>
+                  {ecoWallet.pointBalance.toLocaleString('id-ID')}{' '}
+                  <Text style={{ fontSize: 12, fontFamily: Fonts.bodyRegular }}>Poin</Text>
+                </Text>
+              </View>
+            </View>
+
+            <Pressable style={styles.histPillBtn} onPress={() => setShowHistory((v) => !v)}>
+              <Text style={styles.histPillText}>
+                {showHistory ? 'Katalog →' : 'Riwayat Poin →'}
+              </Text>
+            </Pressable>
+          </View>
         </View>
 
-        {/* Stats Grid */}
-        <View style={styles.statsRow}>
-          <View style={styles.statCard}>
-            <Text style={styles.statLabel}>TOTAL CO₂ HEMAT</Text>
-            <Text style={styles.statVal}>{ecoWallet.totalCo2Kg.toFixed(2)} kg</Text>
-            <Text style={styles.statSub}>EV &amp; Carpool</Text>
+        {/* Tren Pengurangan Karbon (4-Week Interactive Bars) */}
+        <View style={[styles.card, Shadows.card]}>
+          <View style={styles.rowBetween}>
+            <View>
+              <Text style={styles.cardHeading}>Tren Pengurangan Karbon</Text>
+              <Text style={styles.subMuted}>Performa 4 minggu terakhir berdasarkan trip hijau</Text>
+            </View>
+            <View style={styles.aktifChip}>
+              <Text style={styles.aktifChipText}>Aktif</Text>
+            </View>
           </View>
-          <View style={styles.statCard}>
-            <Text style={styles.statLabel}>EKUIVALEN POHON</Text>
-            <Text style={styles.statVal}>{trees} Bibit</Text>
-            <Text style={styles.statSub}>Mangrove Jabar</Text>
-          </View>
-        </View>
 
-        {/* 4-Week Carbon Bar Chart */}
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Tren Penghematan CO₂ (4 Minggu)</Text>
-          <View style={styles.chartRow}>
-            {WEEKLY_BARS.map((b) => {
-              const h = Math.round((b.kg / 6) * 76);
+          <View style={styles.chartWrap}>
+            {WEEKLY_BARS.map((bar) => {
+              const barH = Math.round((bar.kg / 6) * 86);
               return (
-                <View key={b.label} style={styles.barCol}>
-                  <Text style={styles.barVal}>{b.kg}kg</Text>
+                <View key={bar.label} style={styles.barCol}>
+                  <Text style={styles.barVal}>{bar.kg}kg</Text>
                   <View style={styles.barTrack}>
-                    <View style={[styles.barFill, { height: h }]} />
+                    <View style={[styles.barFill, { height: barH }]} />
                   </View>
-                  <Text style={styles.barLabel}>{b.label}</Text>
+                  <Text style={styles.barLabel}>{bar.label}</Text>
                 </View>
               );
             })}
           </View>
+
+          <View style={styles.chartLegend}>
+            <View style={styles.rowGapXs}>
+              <View style={[styles.legendSq, { backgroundColor: Colors.primary }]} />
+              <Text style={styles.subMuted}>Pengurangan CO₂ (kg)</Text>
+            </View>
+            <View style={styles.rowGapXs}>
+              <View style={[styles.legendLine, { backgroundColor: Colors.commuteBlue }]} />
+              <Text style={styles.subMuted}>Tolok Ukur Jakarta</Text>
+            </View>
+          </View>
         </View>
 
-        {/* Tab Switcher */}
-        <View style={styles.tabs}>
-          <Pressable
-            style={[styles.tabBtn, tab === 'rewards' && styles.tabBtnActive]}
-            onPress={() => setTab('rewards')}
-          >
-            <Text style={[styles.tabText, tab === 'rewards' && styles.tabTextActive]}>
-              Tukar Eco-Points
-            </Text>
-          </Pressable>
-          <Pressable
-            style={[styles.tabBtn, tab === 'history' && styles.tabBtnActive]}
-            onPress={() => setTab('history')}
-          >
-            <Text style={[styles.tabText, tab === 'history' && styles.tabTextActive]}>
-              Riwayat ({ecoRecords.length + ecoRedemptions.length})
-            </Text>
-          </Pressable>
+        {/* Lencana & Prestasi Hijau */}
+        <View style={styles.rowBetween}>
+          <Text style={styles.cardHeading}>Lencana &amp; Prestasi Hijau</Text>
+          <Text style={styles.greenMeta}>2 dari 3 Terbuka</Text>
+        </View>
+        <View style={styles.badgeRow}>
+          {[
+            { icon: '⚡', name: 'Pelopor EV', unlocked: true },
+            { icon: '👥', name: 'Pahlawan Carpool', unlocked: true },
+            { icon: '🌳', name: 'Penjaga Mangrove', unlocked: false },
+          ].map((b) => (
+            <View key={b.name} style={[styles.badgeTile, !b.unlocked && { opacity: 0.55 }]}>
+              <Text style={{ fontSize: 22 }}>{b.icon}</Text>
+              <Text style={styles.badgeTileText}>{b.name}</Text>
+            </View>
+          ))}
         </View>
 
         {notice && (
@@ -112,47 +167,90 @@ export default function GoGreenTabScreen() {
           </View>
         )}
 
-        {tab === 'rewards' ? (
-          ECO_REWARDS.map((rwd) => {
-            const canAfford = ecoWallet.pointBalance >= rwd.pointsRequired;
-            return (
-              <View key={rwd.rewardId} style={styles.rewardCard}>
-                <Text style={styles.rewardIcon}>{rwd.icon}</Text>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.rewardTitle}>{rwd.title}</Text>
-                  <Text style={styles.rewardPartner}>{rwd.partner}</Text>
-                  <Text style={styles.rewardDesc} numberOfLines={2}>
-                    {rwd.description}
-                  </Text>
-                </View>
-                <Pressable
-                  disabled={!canAfford}
-                  style={[styles.redeemBtn, !canAfford && styles.redeemDisabled]}
-                  onPress={() => {
-                    const res = redeemEcoReward(rwd, `rdm-${rwd.rewardId}-${Date.now()}`);
-                    if (res.ok) {
-                      setNotice({
-                        ok: true,
-                        text: `✓ Voucher ${res.voucherCode} diterbitkan! Sisa saldo: ${res.remainingPoints} Pts.`,
-                      });
-                    } else {
-                      setNotice({ ok: false, text: res.error || 'Penukaran gagal.' });
-                    }
-                  }}
-                >
-                  <Text style={styles.redeemText}>Tukar</Text>
-                  <Text style={styles.redeemText}>{rwd.pointsRequired} Pts</Text>
-                </Pressable>
+        {/* Tukar Eco-Points Anda OR History */}
+        {!showHistory ? (
+          <View style={{ gap: 10 }}>
+            <View style={styles.rowBetween}>
+              <View>
+                <Text style={styles.cardHeading}>Tukar Eco-Points Anda</Text>
+                <Text style={styles.subMuted}>Klaim insentif mobilitas ramah lingkungan &amp; donasi pohon</Text>
               </View>
-            );
-          })
+              <Text style={styles.greenMeta}>Lihat Semua</Text>
+            </View>
+
+            {ECO_REWARDS.map((rwd) => {
+              const isDonation = rwd.rewardId.includes('mangrove');
+              const canAfford = ecoWallet.pointBalance >= rwd.pointsRequired;
+              return (
+                <View
+                  key={rwd.rewardId}
+                  style={[
+                    styles.rewardCard,
+                    Shadows.card,
+                    isDonation && { backgroundColor: Colors.ecoTealTint },
+                  ]}
+                >
+                  <View style={styles.rewardTop}>
+                    <View
+                      style={[
+                        styles.rewardIconBox,
+                        isDonation && { backgroundColor: Colors.secondaryFixed },
+                      ]}
+                    >
+                      <Text style={{ fontSize: 22 }}>{rwd.icon}</Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <View style={styles.catChip}>
+                        <Text style={styles.catChipText}>
+                          {isDonation ? 'Restorasi Pesisir' : 'Diskon Trip / Gaya Hidup'}
+                        </Text>
+                      </View>
+                      <Text style={styles.rewardTitle}>{rwd.title}</Text>
+                      <Text style={styles.subMuted} numberOfLines={2}>
+                        {rwd.description}
+                      </Text>
+                      <Text style={styles.ptsCost}>● {rwd.pointsRequired} Poin</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.rewardFooter}>
+                    <Text style={styles.partnerName}>{rwd.partner}</Text>
+                    <Pressable
+                      disabled={!canAfford}
+                      style={[
+                        styles.redeemPill,
+                        isDonation && { backgroundColor: Colors.ecoTeal },
+                        !canAfford && { backgroundColor: '#CBD5E1' },
+                      ]}
+                      onPress={() => {
+                        const res = redeemEcoReward(rwd, `rdm-${rwd.rewardId}-${Date.now()}`);
+                        if (res.ok) {
+                          setNotice({
+                            ok: true,
+                            text: `✓ Voucher ${res.voucherCode} diterbitkan! Sisa: ${res.remainingPoints} Poin.`,
+                          });
+                        } else {
+                          setNotice({ ok: false, text: res.error || 'Penukaran gagal.' });
+                        }
+                      }}
+                    >
+                      <Text style={styles.redeemPillText}>
+                        {isDonation ? 'Donasi Sekarang' : 'Tukarkan'}
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
         ) : (
-          <View style={styles.card}>
+          <View style={[styles.card, Shadows.card]}>
+            <Text style={styles.cardHeading}>Riwayat Poin &amp; Penukaran</Text>
             {ecoRedemptions.map((rdm) => (
               <View key={rdm.redemptionId} style={styles.histRow}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.rewardTitle}>🎁 {rdm.rewardTitle}</Text>
-                  <Text style={styles.rewardDesc}>Kode: {rdm.voucherCode}</Text>
+                  <Text style={styles.subMuted}>Voucher: {rdm.voucherCode}</Text>
                 </View>
                 <Text style={styles.minusPts}>-{rdm.pointsSpent} Pts</Text>
               </View>
@@ -161,7 +259,7 @@ export default function GoGreenTabScreen() {
               <View key={rec.recordId} style={styles.histRow}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.rewardTitle}>{rec.routeLabel}</Text>
-                  <Text style={styles.rewardDesc}>
+                  <Text style={styles.subMuted}>
                     {rec.vehiclePower} • {rec.distanceKm} km • -{rec.co2SavedGram}g CO₂
                   </Text>
                 </View>
@@ -170,6 +268,14 @@ export default function GoGreenTabScreen() {
             ))}
           </View>
         )}
+
+        {/* Net Zero 2030 Footer Banner */}
+        <View style={styles.netZeroCard}>
+          <Ionicons name="earth" size={20} color={Colors.primaryDeep} />
+          <Text style={styles.netZeroText}>
+            Setiap kilometer dengan <Text style={{ fontFamily: Fonts.headingBold }}>GoGreen</Text> berkontribusi langsung pada komitmen <Text style={{ fontFamily: Fonts.headingBold, color: Colors.primaryDeep }}>Gojek Net Zero Emission 2030</Text>.
+          </Text>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -179,127 +285,168 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.surface },
   header: {
     flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    height: 56,
+    backgroundColor: Colors.surfaceLowest,
+  },
+  headerTitle: { fontSize: 17, fontFamily: Fonts.headingBold, color: Colors.dark },
+  rowGapSm: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  rowGapXs: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  avatarCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: Colors.primaryDeep,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: { color: '#FFFFFF', fontSize: 11, fontFamily: Fonts.headingBold },
+  amberStrip: {
+    backgroundColor: Colors.warningAmberTint,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    gap: 8,
   },
-  subLabel: { fontSize: 10, fontWeight: '800', color: Colors.textMuted },
-  title: { fontSize: 16, fontWeight: '900', color: Colors.dark },
-  versionBadge: {
-    fontSize: 10,
-    fontWeight: '900',
-    color: Colors.primaryDark,
-    backgroundColor: Colors.primaryTint,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+  amberLeft: { flex: 1, fontSize: 11, fontFamily: Fonts.bodyMedium, color: Colors.warningAmberDark },
+  amberRight: { fontSize: 10, fontFamily: Fonts.headingBold, color: Colors.warningAmberDark },
+  scroll: { padding: 16, gap: 14, paddingBottom: 30 },
+  kicker: { fontSize: 10, fontFamily: Fonts.headingBold, color: Colors.textMuted, letterSpacing: 0.5 },
+  pageHeading: { fontSize: 18, fontFamily: Fonts.headingBold, color: Colors.dark },
+  levelAquaPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: Colors.secondaryFixed,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
     borderRadius: 999,
-    overflow: 'hidden',
   },
-  scroll: { padding: 16, gap: 14, paddingBottom: 28 },
-  hero: { backgroundColor: Colors.primaryDark, borderRadius: 22, padding: 16, gap: 8 },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  levelPill: {
-    fontSize: 10,
-    fontWeight: '900',
-    color: '#DCFCE7',
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    overflow: 'hidden',
+  levelAquaText: { fontSize: 11, fontFamily: Fonts.headingBold, color: Colors.onSecondaryFixed },
+  heroCard: { backgroundColor: Colors.primaryDeep, borderRadius: 22, padding: 18, gap: 12 },
+  heroKicker: { color: '#DCFCE7', fontSize: 11, fontFamily: Fonts.headingBold, letterSpacing: 0.4 },
+  monthChip: { backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 },
+  monthChipText: { color: '#FFFFFF', fontSize: 10, fontFamily: Fonts.headingBold },
+  heroBig: { color: '#FFFFFF', fontSize: 34, fontFamily: Fonts.headingExtraBold },
+  heroUnit: { fontSize: 16, fontFamily: Fonts.headingBold, color: '#DCFCE7' },
+  treeStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    borderRadius: 12,
+    padding: 10,
   },
-  smallLight: { fontSize: 10, color: '#DCFCE7', fontWeight: '600' },
-  bigPts: { fontSize: 32, fontWeight: '900', color: '#FFFFFF', marginTop: 2 },
-  track: { height: 8, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 999, overflow: 'hidden' },
-  fill: { height: '100%', backgroundColor: '#6EE7B7', borderRadius: 999 },
-  statsRow: { flexDirection: 'row', gap: 10 },
-  statCard: {
-    flex: 1,
+  treeStripText: { flex: 1, color: '#FFFFFF', fontSize: 11, fontFamily: Fonts.bodyRegular, lineHeight: 16 },
+  heroBottomRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  ptsIconCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: Colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  statLabel: { fontSize: 9, fontWeight: '900', color: Colors.textMuted },
-  statVal: { fontSize: 20, fontWeight: '900', color: Colors.dark, marginTop: 4 },
-  statSub: { fontSize: 10, fontWeight: '700', color: Colors.ecoTeal, marginTop: 2 },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    gap: 10,
-  },
-  sectionTitle: { fontSize: 12, fontWeight: '900', color: Colors.dark },
-  chartRow: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-end', height: 112 },
-  barCol: { alignItems: 'center', gap: 4 },
-  barVal: { fontSize: 10, fontWeight: '800', color: Colors.primaryDark },
+  ptsLabel: { color: '#DCFCE7', fontSize: 10, fontFamily: Fonts.bodyRegular },
+  ptsVal: { color: '#FFFFFF', fontSize: 18, fontFamily: Fonts.headingExtraBold },
+  histPillBtn: { backgroundColor: '#FFFFFF', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999 },
+  histPillText: { color: Colors.primaryDeep, fontSize: 11, fontFamily: Fonts.headingBold },
+  card: { backgroundColor: Colors.surfaceLowest, borderRadius: 18, padding: 15, gap: 12 },
+  cardHeading: { fontSize: 15, fontFamily: Fonts.headingBold, color: Colors.dark },
+  subMuted: { fontSize: 11, fontFamily: Fonts.bodyRegular, color: Colors.textSecondary },
+  aktifChip: { backgroundColor: Colors.secondaryFixed, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 8 },
+  aktifChipText: { fontSize: 10, fontFamily: Fonts.headingBold, color: Colors.onSecondaryFixed },
+  chartWrap: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-end', height: 124 },
+  barCol: { alignItems: 'center', gap: 5 },
+  barVal: { fontSize: 11, fontFamily: Fonts.headingBold, color: Colors.primaryDeep },
   barTrack: {
-    width: 34,
-    height: 76,
-    backgroundColor: Colors.primaryTint,
+    width: 36,
+    height: 86,
+    backgroundColor: Colors.surfaceLow,
     borderRadius: 10,
     justifyContent: 'flex-end',
     overflow: 'hidden',
   },
   barFill: { width: '100%', backgroundColor: Colors.primary, borderRadius: 10 },
-  barLabel: { fontSize: 10, fontWeight: '700', color: Colors.textSecondary },
-  tabs: {
+  barLabel: { fontSize: 11, fontFamily: Fonts.headingSemiBold, color: Colors.textSecondary },
+  chartLegend: {
     flexDirection: 'row',
-    backgroundColor: '#E5E7EB',
-    padding: 4,
-    borderRadius: 14,
+    justifyContent: 'center',
+    gap: 18,
+    paddingTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: Colors.surfaceLow,
   },
-  tabBtn: { flex: 1, paddingVertical: 8, borderRadius: 10, alignItems: 'center' },
-  tabBtnActive: { backgroundColor: '#FFFFFF' },
-  tabText: { fontSize: 12, fontWeight: '700', color: Colors.textSecondary },
-  tabTextActive: { color: Colors.dark, fontWeight: '900' },
-  noticeBox: {
-    backgroundColor: Colors.primaryTint,
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#BBF7D0',
-  },
-  noticeErr: { backgroundColor: Colors.alertRedTint, borderColor: Colors.alertRed },
-  noticeText: { fontSize: 12, fontWeight: '800', color: Colors.primaryDark },
-  rewardCard: {
-    backgroundColor: '#FFFFFF',
+  legendSq: { width: 10, height: 10, borderRadius: 3 },
+  legendLine: { width: 12, height: 3, borderRadius: 2 },
+  greenMeta: { fontSize: 12, fontFamily: Fonts.headingBold, color: Colors.primaryDeep },
+  badgeRow: { flexDirection: 'row', gap: 10 },
+  badgeTile: {
+    flex: 1,
+    backgroundColor: Colors.surfaceLowest,
     borderRadius: 16,
-    padding: 12,
+    paddingVertical: 12,
+    alignItems: 'center',
+    gap: 5,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: '#E9EDFF',
+  },
+  badgeTileText: { fontSize: 10, fontFamily: Fonts.headingBold, color: Colors.dark, textAlign: 'center' },
+  noticeBox: { backgroundColor: Colors.primaryTint, padding: 12, borderRadius: 14 },
+  noticeErr: { backgroundColor: Colors.alertRedTint },
+  noticeText: { fontSize: 12, fontFamily: Fonts.headingBold, color: Colors.primaryDeep },
+  rewardCard: { backgroundColor: Colors.surfaceLowest, borderRadius: 18, padding: 14, gap: 10 },
+  rewardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  rewardIconBox: {
+    width: 50,
+    height: 50,
+    borderRadius: 14,
+    backgroundColor: Colors.surfaceLow,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  catChip: { alignSelf: 'flex-start', backgroundColor: '#DCFCE7', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, marginBottom: 3 },
+  catChipText: { fontSize: 9, fontFamily: Fonts.headingBold, color: Colors.primaryDeep },
+  rewardTitle: { fontSize: 13, fontFamily: Fonts.headingBold, color: Colors.dark },
+  ptsCost: { fontSize: 12, fontFamily: Fonts.headingExtraBold, color: Colors.primaryDeep, marginTop: 4 },
+  rewardFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(0,0,0,0.05)',
+  },
+  partnerName: { fontSize: 11, fontFamily: Fonts.bodyMedium, color: Colors.textSecondary },
+  redeemPill: { backgroundColor: Colors.primaryDeep, paddingHorizontal: 16, paddingVertical: 9, borderRadius: 999 },
+  redeemPillText: { color: '#FFFFFF', fontSize: 12, fontFamily: Fonts.headingBold },
+  histRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.surfaceLow,
+  },
+  plusPts: { fontSize: 12, fontFamily: Fonts.headingBold, color: Colors.primaryDeep },
+  minusPts: { fontSize: 12, fontFamily: Fonts.headingBold, color: Colors.textSecondary },
+  netZeroCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    backgroundColor: Colors.surfaceLow,
+    borderRadius: 16,
+    padding: 14,
   },
-  rewardIcon: { fontSize: 26 },
-  rewardTitle: { fontSize: 12, fontWeight: '900', color: Colors.dark },
-  rewardPartner: { fontSize: 10, fontWeight: '800', color: Colors.ecoTeal },
-  rewardDesc: { fontSize: 10, color: Colors.textSecondary, marginTop: 2 },
-  redeemBtn: {
-    backgroundColor: Colors.primary,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  redeemDisabled: { backgroundColor: '#CBD5E1' },
-  redeemText: { color: '#FFFFFF', fontSize: 10, fontWeight: '900' },
-  histRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-  },
-  plusPts: { fontSize: 12, fontWeight: '900', color: Colors.primaryDark },
-  minusPts: { fontSize: 12, fontWeight: '900', color: Colors.textSecondary },
+  netZeroText: { flex: 1, fontSize: 11, fontFamily: Fonts.bodyRegular, color: Colors.textSecondary, lineHeight: 17 },
 });

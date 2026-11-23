@@ -1,15 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, SafeAreaView, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors } from '../src/theme/tokens';
+import { Colors, Fonts, Shadows } from '../src/theme/tokens';
 import { RouteVectorMap } from '../src/components/RouteVectorMap';
 import { useGojekStore } from '../src/store/useGojekStore';
 
 export default function GoBarengMatchScreen() {
   const params = useLocalSearchParams<{ origin?: string; dest?: string; ev?: string }>();
-  const origin = params.origin || 'Jl. Fatmawati Raya No. 42 (Rumah)';
-  const dest = params.dest || 'SCBD Tower 2, Sudirman (Kantor)';
+  const origin = params.origin || 'Lobby Sel. Kasablanka';
+  const dest = params.dest || 'SCBD & Equity Tower';
 
   const matchCarpoolTrip = useGojekStore((s) => s.matchCarpoolTrip);
   const activeCarpool = useGojekStore((s) => s.activeCarpool);
@@ -31,121 +31,223 @@ export default function GoBarengMatchScreen() {
         <Pressable style={styles.backBtn} onPress={() => router.back()}>
           <Ionicons name="arrow-back" size={20} color={Colors.dark} />
         </Pressable>
-        <View style={{ alignItems: 'center' }}>
-          <Text style={styles.subLabel}>SCR-06 • FR-14 CARPOOL</Text>
-          <Text style={styles.title}>Konfirmasi GoBareng</Text>
-        </View>
-        <Pressable
-          style={styles.timeoutChip}
-          onPress={() => setSimulateTimeout((v) => !v)}
-        >
-          <Text style={styles.timeoutChipText}>{simulateTimeout ? 'Cari Lagi' : 'Tes 45s'}</Text>
+        <Text style={styles.headerTitle}>Konfirmasi GoBareng</Text>
+        <Pressable style={styles.testChip} onPress={() => setSimulateTimeout((v) => !v)}>
+          <Text style={styles.testChipText}>{simulateTimeout ? 'Cocokkan' : 'Tes 45s'}</Text>
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <RouteVectorMap
-          mode="carpool"
-          driverLabel={`${activeCarpool?.passengerAlias || 'Rian P.'} (+1.1 km)`}
-          secondaryLabel={dest}
-          height={200}
-        />
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        {/* Mint Status Pill */}
+        <View style={styles.matchStatusPill}>
+          <View style={styles.tealDot} />
+          <Text style={styles.matchStatusText}>
+            Pencocokan Cerdas Aktif • Koridor Searah 94% Cocok
+          </Text>
+        </View>
 
-        <View style={styles.evToggleRow}>
-          <Text style={styles.evToggleText}>⚡ Prioritaskan GoBareng Armada EV</Text>
-          <Switch
-            value={isEVOnly}
-            onValueChange={setIsEVOnly}
-            trackColor={{ false: '#CBD5E1', true: Colors.ecoTeal }}
-            thumbColor="#FFFFFF"
+        <Text style={styles.headline}>Rute Anda Cocok dengan 1 Penumpang Lain</Text>
+        <Text style={styles.lead}>
+          Hemat biaya {activeCarpool?.discountPct ?? 35}% dengan deviasi waktu maksimal hanya +
+          {activeCarpool?.estimatedDetourMin ?? 6} menit.
+        </Text>
+
+        {/* Map Card with Eco-Route Corridor Strip */}
+        <View style={[styles.mapCard, Shadows.card]}>
+          <RouteVectorMap
+            mode="carpool"
+            driverLabel="Lobby Penumpang 1 (Rian)"
+            secondaryLabel={dest}
+            bottomPill="Deviasi Jalur Hanya +1.1 km (+6 mnt)"
+            height={175}
           />
+          <View style={styles.corridorStrip}>
+            <Text style={styles.corridorLeft} numberOfLines={1}>
+              ➤ Koridor: Kasablanka → Jl. Gatot Subroto
+            </Text>
+            <Pressable onPress={() => setIsEVOnly(!isEVOnly)}>
+              <Text style={styles.ecoRouteLink}>
+                {isEVOnly ? '⚡ EV Aktif' : 'Eco-Route'}
+              </Text>
+            </Pressable>
+          </View>
         </View>
 
         {simulateTimeout ? (
-          <View style={styles.fallbackCard}>
-            <Text style={styles.fallbackTitle}>
-              ⏱ Belum Ditemukan Rekan Searah dalam 45 Detik
+          <View style={styles.timeoutBox}>
+            <Text style={styles.timeoutTitle}>
+              ⏱ Tidak ditemukan kecocokan koridor dalam 45 detik
             </Text>
-            <Text style={styles.fallbackDesc}>
-              Anda dapat langsung beralih ke GoCar Reguler tanpa menunggu lebih lama (FR-14).
+            <Text style={styles.timeoutSub}>
+              Beralih cepat ke GoCar Reguler agar perjalanan Anda tetap tepat waktu (FR-14).
             </Text>
             <Pressable
-              style={styles.fallbackBtn}
+              style={styles.ctaBtn}
               onPress={() => {
                 startTripBooking({
-                  serviceName: isEVOnly ? 'GoCar EV Reguler' : 'GoCar Reguler',
-                  vehiclePower: isEVOnly ? 'EV' : 'CARPOOL',
+                  serviceName: 'GoCar Reguler',
+                  vehiclePower: 'CARPOOL',
                   origin,
                   destination: dest,
-                  fare: isEVOnly ? 45000 : 40000,
-                  isEVOnly,
+                  fare: 42000,
+                  isEVOnly: false,
                 });
                 router.push('/trip');
               }}
             >
-              <Text style={styles.fallbackBtnText}>
-                Pindah Cepat ke GoCar Reguler (Rp {isEVOnly ? '45.000' : '40.000'})
-              </Text>
+              <Text style={styles.ctaText}>Pindah Cepat ke GoCar Reguler — Rp 42.000</Text>
             </Pressable>
           </View>
         ) : (
           <>
-            <View style={styles.savingsCard}>
-              <View>
-                <Text style={styles.savingsLabel}>TARIF BERBAGI HEMAT</Text>
-                <View style={styles.priceRow}>
-                  <Text style={styles.splitPrice}>
-                    Rp {(activeCarpool?.splitFare ?? 24000).toLocaleString('id-ID')}
-                  </Text>
-                  <Text style={styles.regularPrice}>
-                    Rp {(activeCarpool?.regularFare ?? 40000).toLocaleString('id-ID')}
-                  </Text>
+            {/* Kapasitas Kursi Kendaraan (3 Explicit Seat Slots) */}
+            <View style={[styles.card, Shadows.card]}>
+              <View style={styles.rowBetween}>
+                <View style={styles.rowGapSm}>
+                  <Ionicons name="people-outline" size={18} color={Colors.dark} />
+                  <Text style={styles.cardHeading}>Kapasitas Kursi Kendaraan</Text>
+                </View>
+                <View style={styles.seatMintBadge}>
+                  <Text style={styles.seatMintText}>2/3 Kursi Terisi</Text>
                 </View>
               </View>
-              <Text style={styles.discountBadge}>
-                HEMAT {activeCarpool?.discountPct ?? 40}%
-              </Text>
+
+              {/* Slot 1: Co-rider */}
+              <View style={styles.seatSlot}>
+                <View style={[styles.seatAvatar, { backgroundColor: '#CBD5E1' }]}>
+                  <Text style={[styles.seatAvatarText, { color: Colors.dark }]}>R</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.seatName}>
+                    {activeCarpool?.passengerAlias || 'Rian P.'} ✓ • ★ 4.9
+                  </Text>
+                  <Text style={styles.seatSub}>Sudah dijemput (Kursi Depan)</Text>
+                </View>
+                <View style={styles.activeGreenDot} />
+              </View>
+
+              {/* Slot 2: Current User */}
+              <View style={[styles.seatSlot, { backgroundColor: Colors.primaryTint }]}>
+                <View style={[styles.seatAvatar, { backgroundColor: Colors.primary }]}>
+                  <Text style={styles.seatAvatarText}>S</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <View style={styles.rowGapXs}>
+                    <Text style={[styles.seatName, { color: Colors.primaryDeep }]}>Anda (Siska)</Text>
+                    <View style={styles.verifiedTiny}>
+                      <Text style={styles.verifiedTinyText}>Verified</Text>
+                    </View>
+                  </View>
+                  <Text style={styles.seatSub}>Titik jemput berikutnya (Kursi Belakang)</Text>
+                </View>
+                <View style={styles.nextChip}>
+                  <Text style={styles.nextChipText}>Next</Text>
+                </View>
+              </View>
+
+              {/* Slot 3: Empty */}
+              <View style={[styles.seatSlot, { opacity: 0.72 }]}>
+                <View style={[styles.seatAvatar, { backgroundColor: Colors.surfaceContainer }]}>
+                  <Ionicons name="person-outline" size={16} color={Colors.textMuted} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.seatName}>1 Kursi Kosong Tersedia</Text>
+                  <Text style={styles.seatSub}>Tidak menambah deviasi &gt;10 mnt</Text>
+                </View>
+                <Ionicons name="lock-closed-outline" size={16} color={Colors.textMuted} />
+              </View>
             </View>
 
-            <View style={styles.card}>
+            {/* Rincian Tarif Hemat Berbagi + Garansi Tepat Waktu */}
+            <View style={[styles.card, Shadows.card]}>
               <View style={styles.rowBetween}>
-                <View>
-                  <Text style={styles.riderName}>
-                    Rekan: {activeCarpool?.passengerAlias || 'Rian P.'}
-                  </Text>
-                  <Text style={styles.privacyNote}>
-                    🔒 Privasi terjaga (nama lengkap &amp; HP disembunyikan)
-                  </Text>
+                <Text style={styles.cardHeading}>Rincian Tarif Hemat Berbagi</Text>
+                <View style={styles.hematPill}>
+                  <Text style={styles.hematText}>Hemat {activeCarpool?.discountPct ?? 35}%</Text>
                 </View>
-                <Text style={styles.detourPill}>
-                  +{activeCarpool?.estimatedDetourMin ?? 6} mnt (≤10)
+              </View>
+
+              <View style={styles.rowBetween}>
+                <Text style={styles.feeLabel}>Tarif Normal GoCar Reguler</Text>
+                <Text style={styles.feeStrike}>
+                  Rp {(activeCarpool?.regularFare ?? 42000).toLocaleString('id-ID')}
+                </Text>
+              </View>
+
+              <View style={styles.rowBetween}>
+                <Text style={[styles.feeLabel, { color: Colors.primaryDeep, fontFamily: Fonts.headingSemiBold }]}>
+                  Diskon Berbagi Rute (-{activeCarpool?.discountPct ?? 35}%)
+                </Text>
+                <Text style={[styles.feeLabel, { color: Colors.primaryDeep, fontFamily: Fonts.headingBold }]}>
+                  - Rp {((activeCarpool?.regularFare ?? 42000) - (activeCarpool?.splitFare ?? 27000)).toLocaleString('id-ID')}
                 </Text>
               </View>
 
               <View style={styles.divider} />
 
               <View style={styles.rowBetween}>
-                <Text style={styles.vehicleText}>
-                  🚗 {activeTrip.driver.vehicleModel} ({activeTrip.driver.vehiclePlate})
+                <View>
+                  <Text style={styles.totalLabel}>Total Tarif GoBareng</Text>
+                  <Text style={styles.totalSub}>Termasuk asuransi perjalanan &amp; PPN</Text>
+                </View>
+                <Text style={styles.totalAmount}>
+                  Rp {(activeCarpool?.splitFare ?? 27000).toLocaleString('id-ID')}
                 </Text>
-                <Text style={styles.seatBadge}>2/3 Kursi</Text>
+              </View>
+
+              <View style={styles.guaranteeBox}>
+                <Ionicons name="shield-checkmark-outline" size={18} color={Colors.ecoTeal} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.guaranteeTitle}>Garansi Tepat Waktu GoBareng</Text>
+                  <Text style={styles.guaranteeDesc}>
+                    Maks. deviasi tiba +10 menit dari estimasi awal, atau otomatis terima cashback voucher 50%.
+                  </Text>
+                </View>
               </View>
             </View>
 
-            <View style={styles.policyBox}>
-              <Text style={styles.policyText}>
-                ⏳ <Text style={{ fontWeight: '900' }}>Toleransi Jemput 3 Menit:</Text> Pengemudi akan melanjutkan perjalanan jika penumpang belum siap setelah 3 menit.
-              </Text>
+            {/* Kendaraan & Driver Card */}
+            <View style={[styles.card, Shadows.card]}>
+              <View style={styles.rowBetween}>
+                <Text style={styles.kicker}>KENDARAAN &amp; DRIVER ANDA</Text>
+                <View style={styles.etaChip}>
+                  <Text style={styles.etaChipText}>⏱ Tiba dlm 4 menit</Text>
+                </View>
+              </View>
+
+              <View style={styles.rowBetween}>
+                <View style={styles.rowGapSm}>
+                  <View style={styles.driverAvatar}>
+                    <Text style={styles.driverAvatarText}>{activeTrip.driver.initials}</Text>
+                  </View>
+                  <View>
+                    <Text style={styles.driverName}>Pak {activeTrip.driver.name}</Text>
+                    <Text style={styles.seatSub}>
+                      {activeTrip.driver.vehicleModel} • ★ {activeTrip.driver.rating.toFixed(1)}
+                    </Text>
+                  </View>
+                </View>
+                <View style={styles.plateChip}>
+                  <Text style={styles.plateText}>{activeTrip.driver.vehiclePlate}</Text>
+                </View>
+              </View>
+
+              <View style={styles.driverFooterStrip}>
+                <Text style={styles.protocolOk}>✓ GoSafe Protocol Terverifikasi</Text>
+                <Text style={styles.chatLink}>Chat Driver &gt;</Text>
+              </View>
             </View>
 
-            <Pressable
-              style={styles.confirmBtn}
-              onPress={() => router.push('/gobareng-tracking')}
-            >
-              <Text style={styles.confirmBtnText}>
-                👥 Pesan GoBareng Sekarang (Rp {(activeCarpool?.splitFare ?? 24000).toLocaleString('id-ID')})
+            <Pressable style={styles.ctaBtn} onPress={() => router.push('/gobareng-tracking')}>
+              <Ionicons name="people" size={18} color="#FFFFFF" />
+              <Text style={styles.ctaText}>
+                Konfirmasi &amp; Gabung Perjalanan — Rp {(activeCarpool?.splitFare ?? 27000).toLocaleString('id-ID')}
               </Text>
             </Pressable>
+
+            <Text style={styles.bottomCaption}>
+              💳 Pembayaran otomatis via GoPay. Pembatalan gratis sebelum driver tiba.
+            </Text>
           </>
         )}
       </ScrollView>
@@ -160,128 +262,118 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    height: 56,
+    backgroundColor: Colors.surfaceLowest,
   },
-  backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: Colors.surfaceMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  subLabel: { fontSize: 10, fontWeight: '800', color: Colors.textMuted },
-  title: { fontSize: 14, fontWeight: '900', color: Colors.dark },
-  timeoutChip: {
-    backgroundColor: Colors.dark,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-  },
-  timeoutChipText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
-  scroll: { padding: 16, gap: 12, paddingBottom: 30 },
-  evToggleRow: {
+  backBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  headerTitle: { fontSize: 16, fontFamily: Fonts.headingBold, color: Colors.dark },
+  testChip: { backgroundColor: Colors.surfaceContainer, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999 },
+  testChipText: { fontSize: 10, fontFamily: Fonts.headingBold, color: Colors.dark },
+  scroll: { padding: 16, gap: 12, paddingBottom: 32 },
+  matchStatusPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#FFFFFF',
-    padding: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: Colors.border,
+    gap: 8,
+    backgroundColor: Colors.secondaryFixed,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
   },
-  evToggleText: { fontSize: 12, fontWeight: '800', color: Colors.dark },
-  fallbackCard: {
+  tealDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.ecoTeal },
+  matchStatusText: { fontSize: 11, fontFamily: Fonts.headingBold, color: Colors.onSecondaryFixed },
+  headline: { fontSize: 21, fontFamily: Fonts.headingBold, color: Colors.dark, lineHeight: 28 },
+  lead: { fontSize: 13, fontFamily: Fonts.bodyRegular, color: Colors.textSecondary, lineHeight: 19 },
+  mapCard: { backgroundColor: Colors.surfaceLowest, borderRadius: 18, padding: 10, gap: 8 },
+  corridorStrip: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 4 },
+  corridorLeft: { fontSize: 11, fontFamily: Fonts.bodyMedium, color: Colors.textSecondary, flex: 1 },
+  ecoRouteLink: { fontSize: 11, fontFamily: Fonts.headingBold, color: Colors.ecoTeal },
+  timeoutBox: {
     backgroundColor: Colors.warningAmberTint,
     borderRadius: 18,
     padding: 16,
+    gap: 10,
     borderWidth: 1,
     borderColor: Colors.warningAmber,
-    gap: 10,
   },
-  fallbackTitle: { fontSize: 14, fontWeight: '900', color: Colors.warningAmberDark },
-  fallbackDesc: { fontSize: 12, color: Colors.warningAmberDark, lineHeight: 18 },
-  fallbackBtn: {
-    height: 46,
-    borderRadius: 999,
-    backgroundColor: Colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  fallbackBtnText: { color: '#FFFFFF', fontWeight: '900', fontSize: 12 },
-  savingsCard: {
-    backgroundColor: Colors.ecoTealTint,
-    borderRadius: 16,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: '#99F6E4',
+  timeoutTitle: { fontSize: 14, fontFamily: Fonts.headingBold, color: Colors.warningAmberDark },
+  timeoutSub: { fontSize: 12, fontFamily: Fonts.bodyRegular, color: Colors.warningAmberDark },
+  card: { backgroundColor: Colors.surfaceLowest, borderRadius: 18, padding: 15, gap: 10 },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  rowGapSm: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  rowGapXs: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  cardHeading: { fontSize: 14, fontFamily: Fonts.headingBold, color: Colors.dark },
+  seatMintBadge: { backgroundColor: Colors.secondaryFixed, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  seatMintText: { fontSize: 10, fontFamily: Fonts.headingBold, color: Colors.onSecondaryFixed },
+  seatSlot: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 10,
+    backgroundColor: Colors.surfaceLow,
+    borderRadius: 14,
+    padding: 10,
   },
-  savingsLabel: { fontSize: 10, fontWeight: '800', color: Colors.ecoTeal },
-  priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 2 },
-  splitPrice: { fontSize: 22, fontWeight: '900', color: Colors.dark },
-  regularPrice: { fontSize: 12, color: Colors.textMuted, textDecorationLine: 'line-through', fontWeight: '700' },
-  discountBadge: {
-    backgroundColor: Colors.alertRed,
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '900',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    overflow: 'hidden',
-  },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  riderName: { fontSize: 13, fontWeight: '900', color: Colors.dark },
-  privacyNote: { fontSize: 10, color: Colors.textSecondary, marginTop: 2 },
-  detourPill: {
-    fontSize: 10,
-    fontWeight: '900',
-    color: Colors.ecoTeal,
+  seatAvatar: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  seatAvatarText: { color: '#FFFFFF', fontSize: 13, fontFamily: Fonts.headingBold },
+  seatName: { fontSize: 13, fontFamily: Fonts.headingBold, color: Colors.dark },
+  seatSub: { fontSize: 11, fontFamily: Fonts.bodyRegular, color: Colors.textSecondary, marginTop: 1 },
+  activeGreenDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.primary },
+  verifiedTiny: { backgroundColor: '#DCFCE7', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6 },
+  verifiedTinyText: { fontSize: 9, fontFamily: Fonts.headingBold, color: Colors.primaryDeep },
+  nextChip: { backgroundColor: Colors.primaryFixed, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
+  nextChipText: { fontSize: 10, fontFamily: Fonts.headingBold, color: Colors.onPrimaryFixed },
+  hematPill: { backgroundColor: '#DCFCE7', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
+  hematText: { fontSize: 11, fontFamily: Fonts.headingBold, color: Colors.primaryDeep },
+  feeLabel: { fontSize: 13, fontFamily: Fonts.bodyRegular, color: Colors.textSecondary },
+  feeStrike: { fontSize: 13, fontFamily: Fonts.bodyRegular, color: Colors.textMuted, textDecorationLine: 'line-through' },
+  divider: { height: 1, backgroundColor: Colors.surfaceContainer, marginVertical: 2 },
+  totalLabel: { fontSize: 14, fontFamily: Fonts.headingBold, color: Colors.dark },
+  totalSub: { fontSize: 10, fontFamily: Fonts.bodyRegular, color: Colors.textSecondary },
+  totalAmount: { fontSize: 22, fontFamily: Fonts.headingExtraBold, color: Colors.dark },
+  guaranteeBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
     backgroundColor: Colors.ecoTealTint,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 999,
-    overflow: 'hidden',
-  },
-  divider: { height: 1, backgroundColor: Colors.border, marginVertical: 10 },
-  vehicleText: { fontSize: 11, fontWeight: '700', color: Colors.textSecondary, flex: 1 },
-  seatBadge: {
-    fontSize: 11,
-    fontWeight: '900',
-    color: Colors.primaryDark,
-    backgroundColor: Colors.primaryTint,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-    overflow: 'hidden',
-  },
-  policyBox: {
-    backgroundColor: Colors.warningAmberTint,
     borderRadius: 12,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: '#FDE68A',
+    padding: 11,
   },
-  policyText: { fontSize: 11, color: Colors.warningAmberDark, lineHeight: 16 },
-  confirmBtn: {
-    height: 50,
-    borderRadius: 999,
-    backgroundColor: Colors.ecoTeal,
+  guaranteeTitle: { fontSize: 12, fontFamily: Fonts.headingBold, color: Colors.ecoTeal },
+  guaranteeDesc: { fontSize: 11, fontFamily: Fonts.bodyRegular, color: Colors.onSecondaryContainer, marginTop: 2, lineHeight: 16 },
+  kicker: { fontSize: 10, fontFamily: Fonts.headingBold, color: Colors.textMuted },
+  etaChip: { backgroundColor: Colors.primaryTint, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
+  etaChipText: { fontSize: 10, fontFamily: Fonts.headingBold, color: Colors.primaryDeep },
+  driverAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: Colors.inverseSurface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  confirmBtnText: { color: '#FFFFFF', fontWeight: '900', fontSize: 13 },
+  driverAvatarText: { color: '#FFFFFF', fontSize: 14, fontFamily: Fonts.headingBold },
+  driverName: { fontSize: 14, fontFamily: Fonts.headingBold, color: Colors.dark },
+  plateChip: { backgroundColor: Colors.surfaceContainer, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
+  plateText: { fontSize: 11, fontFamily: Fonts.headingExtraBold, color: Colors.dark },
+  driverFooterStrip: {
+    backgroundColor: Colors.surfaceLow,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  protocolOk: { fontSize: 11, fontFamily: Fonts.headingSemiBold, color: Colors.dark },
+  chatLink: { fontSize: 11, fontFamily: Fonts.headingBold, color: Colors.ecoTeal },
+  ctaBtn: {
+    height: 52,
+    borderRadius: 999,
+    backgroundColor: Colors.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  ctaText: { color: '#FFFFFF', fontSize: 14, fontFamily: Fonts.headingBold },
+  bottomCaption: { fontSize: 11, fontFamily: Fonts.bodyRegular, color: Colors.textSecondary, textAlign: 'center' },
 });

@@ -1,27 +1,33 @@
 import 'react-native-url-polyfill/auto';
+import { AppState, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
 import type { SafetyAlert } from '../models/entities';
 
-const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || '';
-const SUPABASE_KEY =
+const SUPABASE_URL = (process.env.EXPO_PUBLIC_SUPABASE_URL || '').trim();
+const SUPABASE_KEY = (
   process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
   process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ||
-  '';
+  ''
+).trim();
 
 export const isSupabaseConfigured =
   Boolean(SUPABASE_URL) &&
   Boolean(SUPABASE_KEY) &&
-  !SUPABASE_URL.includes('YOUR_PROJECT_REF');
+  !SUPABASE_URL.includes('YOUR_PROJECT_REF') &&
+  !SUPABASE_KEY.includes('YOUR_KEY_HERE');
 
 let cachedClient: SupabaseClient | null = null;
+let appStateListenerBound = false;
 
 /**
- * Returns a configured Supabase client using AsyncStorage session persistence
- * and publishable key only (NEVER service_role). Returns null in local sandbox mode.
+ * Returns a configured Supabase client using AsyncStorage session persistence,
+ * publishable key only (NEVER service_role), and AppState foreground token auto-refresh.
+ * Returns null in local sandbox mode before EXPO_PUBLIC_SUPABASE_* keys are added.
  */
 export function getSupabaseClient(): SupabaseClient | null {
   if (!isSupabaseConfigured) return null;
+  if (Platform.OS === 'web' && typeof window === 'undefined') return null;
   if (!cachedClient) {
     cachedClient = createClient(SUPABASE_URL, SUPABASE_KEY, {
       auth: {
@@ -32,6 +38,19 @@ export function getSupabaseClient(): SupabaseClient | null {
       },
     });
   }
+
+  if (Platform.OS !== 'web' && !appStateListenerBound && cachedClient) {
+    appStateListenerBound = true;
+    const clientRef = cachedClient;
+    AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        void clientRef.auth.startAutoRefresh();
+      } else {
+        void clientRef.auth.stopAutoRefresh();
+      }
+    });
+  }
+
   return cachedClient;
 }
 

@@ -1,68 +1,71 @@
 import React, { useState } from 'react';
-import { Linking, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Linking,
+  Pressable,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors } from '../src/theme/tokens';
+import { Colors, Fonts, Shadows } from '../src/theme/tokens';
 import { useGojekStore } from '../src/store/useGojekStore';
-
-const CACHED_ROUTES = [
-  { id: 'scbd', origin: 'Stasiun Sudirman', dest: 'Kantor SCBD Tower 2', fare: 18000 },
-  { id: 'home', origin: 'SCBD Tower 2', dest: 'Jl. Fatmawati Raya No. 42 (Rumah)', fare: 18000 },
-];
 
 export default function OfflineLiteModeScreen() {
   const offlineQueue = useGojekStore((s) => s.offlineQueue);
   const enqueueOfflineBooking = useGojekStore((s) => s.enqueueOfflineBooking);
 
-  const [mode, setMode] = useState<'2G' | 'OFFLINE'>('2G');
-  const [routeId, setRouteId] = useState<'scbd' | 'home'>('scbd');
+  const [origin, setOrigin] = useState('Stasiun Sudirman Gate Barat');
+  const [destination, setDestination] = useState('Kantor SCBD Tower 2');
+  const [service, setService] = useState<'GoRide' | 'GoCar'>('GoRide');
   const [token, setToken] = useState('OFFLINE-ID-99281-JKT');
   const [resultText, setResultText] = useState<string | null>(null);
   const [smsBody, setSmsBody] = useState<string | null>(null);
 
-  const route = CACHED_ROUTES.find((r) => r.id === routeId) || CACHED_ROUTES[0];
+  const estimatedFare = service === 'GoRide' ? 14000 : 32000;
+  const smsFormatText = `BOOK ${service.toUpperCase()} STAS_SUDIRMAN TO SCBD_TWR2\nTOKEN:${token.slice(-5)}`;
 
-  const handleSendOrder = () => {
+  const handleSubmit = () => {
     const res = enqueueOfflineBooking({
       idempotencyToken: token,
-      origin: route.origin,
-      destination: route.dest,
-      estimatedFare: route.fare,
+      origin,
+      destination,
+      estimatedFare,
       isOfflineOr2G: true,
     });
-
     if (res.ok) {
       setResultText(
-        `Order ${res.item.orderId} (${res.deduplicated ? 'Deduplikasi 200' : 'Antrean SQLite Baru 202'}) • Payload ${res.item.payloadBytes} bytes (<50KB)`
+        `Order ${res.item.orderId} (${res.deduplicated ? 'Deduplikasi 200' : 'Antrean SQLite Baru 202'}) • ${res.item.payloadBytes} bytes (<50KB)`
       );
       setSmsBody(res.item.smsSummary);
-    } else {
-      setResultText(`Error ${res.status}: ${res.error}`);
     }
   };
 
-  const handleTestDoubleTap = () => {
-    const testToken = `OFFLINE-UAT19-${Date.now().toString().slice(-5)}`;
-    setToken(testToken);
+  const handleDoubleTapTest = () => {
+    const uatToken = `OFFLINE-UAT19-${Date.now().toString().slice(-5)}`;
+    setToken(uatToken);
     const r1 = enqueueOfflineBooking({
-      idempotencyToken: testToken,
-      origin: route.origin,
-      destination: route.dest,
-      estimatedFare: route.fare,
+      idempotencyToken: uatToken,
+      origin,
+      destination,
+      estimatedFare,
       isOfflineOr2G: true,
     });
     const r2 = enqueueOfflineBooking({
-      idempotencyToken: testToken,
-      origin: route.origin,
-      destination: route.dest,
-      estimatedFare: route.fare,
+      idempotencyToken: uatToken,
+      origin,
+      destination,
+      estimatedFare,
       isOfflineOr2G: true,
     });
     if (r1.ok && r2.ok) {
       setResultText(
-        `✓ Uji Tap 2× (${testToken}): #1 status ${r1.status} (${r1.item.orderId}), #2 status ${r2.status} (deduplicated=${String(
+        `✓ Uji Tap 2× (${uatToken}): #1 status ${r1.status} (${r1.item.orderId}), #2 status ${r2.status} (deduplicated=${String(
           r2.deduplicated
-        )}, orderId sama!). Nol duplikasi.`
+        )}, orderId identik). Nol duplikasi!`
       );
       setSmsBody(r2.item.smsSummary);
     }
@@ -70,246 +73,378 @@ export default function OfflineLiteModeScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      {/* Top Bar */}
       <View style={styles.header}>
         <Pressable style={styles.backBtn} onPress={() => router.back()}>
           <Ionicons name="arrow-back" size={20} color={Colors.dark} />
         </Pressable>
-        <View style={{ alignItems: 'center' }}>
-          <Text style={styles.subLabel}>SCR-12 • FR-17 LITE MODE</Text>
-          <Text style={styles.title}>Mode Sinyal Lemah &amp; SMS</Text>
+        <Text style={styles.headerTitle}>Mode Sinyal Lemah</Text>
+        <View style={styles.avatarCircle}>
+          <Text style={styles.avatarText}>SS</Text>
         </View>
-        <Text style={styles.kbBadge}>&lt;50KB</Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {/* Low-Signal Banner (No map widgets rendered!) */}
-        <View style={styles.amberCard}>
-          <Text style={styles.amberTitle}>
-            ⚠️ {mode === 'OFFLINE' ? 'Koneksi Data Terputus (0G)' : 'Sinyal Sangat Lambat (2G/EDGE >1500ms)'}
-          </Text>
+      {/* Stitch SCR-12 Soft Amber Low-Signal Banner */}
+      <View style={styles.amberBanner}>
+        <View style={styles.amberIcon}>
+          <Ionicons name="cellular-outline" size={18} color={Colors.warningAmberDark} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <View style={styles.rowGapXs}>
+            <Text style={styles.amberTitle}>Mode Sinyal Lemah Aktif</Text>
+            <View style={styles.amberChip}>
+              <Text style={styles.amberChipText}>Koneksi &lt; 2G</Text>
+            </View>
+          </View>
           <Text style={styles.amberDesc}>
-            Peta dinonaktifkan sepenuhnya agar muatan &lt;50 KB. Pesanan disimpan ke SQLite lokal dengan Idempotency-Key.
+            Peta visual dinonaktifkan untuk menghemat kuota &amp; mempercepat transaksi (&lt; 50 KB cache mode).
           </Text>
-          <View style={styles.modeRow}>
-            {(['2G', 'OFFLINE'] as const).map((m) => (
-              <Pressable
-                key={m}
-                style={[styles.modeBtn, mode === m && styles.modeBtnActive]}
-                onPress={() => setMode(m)}
-              >
-                <Text style={[styles.modeBtnText, mode === m && { color: '#FFFFFF' }]}>
-                  {m === 'OFFLINE' ? '0G Offline' : 'Sinyal 2G'}
-                </Text>
-              </Pressable>
-            ))}
+        </View>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        {/* Rute Cepat Hemat Data (Text-Only, Zero Maps) */}
+        <View style={[styles.card, Shadows.card]}>
+          <View style={styles.rowBetween}>
+            <View style={styles.rowGapXs}>
+              <Ionicons name="location-outline" size={17} color={Colors.primaryDeep} />
+              <Text style={styles.cardHeading}>Rute Cepat Hemat Data</Text>
+            </View>
+            <View style={styles.textOnlyChip}>
+              <Text style={styles.textOnlyText}>Teks Sahaja</Text>
+            </View>
+          </View>
+
+          <Text style={styles.dotLabel}>● Titik Jemput Anda</Text>
+          <View style={styles.inputRow}>
+            <TextInput value={origin} onChangeText={setOrigin} style={styles.inputField} />
+            <View style={styles.gpsChip}>
+              <Text style={styles.gpsChipText}>GPS Terakhir</Text>
+            </View>
+          </View>
+          <Text style={styles.btsHint}>
+            ↺ Tercatat 2 menit lalu via tower seluler BTS Dukuh Atas
+          </Text>
+
+          <Text style={[styles.dotLabel, { color: Colors.alertRed, marginTop: 4 }]}>
+            ● Tujuan Pengantaran
+          </Text>
+          <View style={styles.inputRow}>
+            <TextInput value={destination} onChangeText={setDestination} style={styles.inputField} />
+          </View>
+
+          <View style={styles.quickDestRow}>
+            {[
+              { label: 'Rumah', val: 'Jl. Salemba Tengah No. 42' },
+              { label: 'Kantor SCBD', val: 'Kantor SCBD Tower 2' },
+              { label: 'Kost Salemba', val: 'Kost Salemba Raya' },
+            ].map((q) => {
+              const active = destination === q.val;
+              return (
+                <Pressable
+                  key={q.label}
+                  onPress={() => setDestination(q.val)}
+                  style={[styles.destChip, active && styles.destChipActive]}
+                >
+                  <Text style={[styles.destChipText, active && { color: Colors.primaryDeep }]}>
+                    {q.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
         </View>
 
-        {/* Cached Offline QR Ticket */}
-        <View style={styles.qrCard}>
-          <Text style={styles.sectionLabel}>TIKET QR OFFLINE &amp; IDEMPOTENCY TOKEN</Text>
-          <View style={styles.qrFrame}>
-            <Text style={styles.qrToken}>#{token}</Text>
-            <Text style={styles.qrSub}>AES-TOKEN • ZERO-RATE 3456</Text>
+        {/* Pilih Layanan Cepat (2-Column Cards) */}
+        <View style={[styles.card, Shadows.card]}>
+          <View style={styles.rowBetween}>
+            <Text style={styles.cardHeading}>Pilih Layanan Cepat</Text>
+            <Text style={styles.standbyText}>Driver Standby 4-6 mnt</Text>
           </View>
-          <Pressable
-            onPress={() =>
-              setToken(`OFFLINE-ID-${Math.floor(10000 + Math.random() * 89999)}-JKT`)
-            }
-          >
-            <Text style={styles.newTokenLink}>↻ Generate Token Baru</Text>
-          </Pressable>
+
+          <View style={styles.dualServices}>
+            {(
+              [
+                { id: 'GoRide', price: 14000, eta: '4 mnt', icon: 'bicycle' as const },
+                { id: 'GoCar', price: 32000, eta: '6 mnt', icon: 'car' as const },
+              ] as const
+            ).map((svc) => {
+              const selected = service === svc.id;
+              return (
+                <Pressable
+                  key={svc.id}
+                  onPress={() => setService(svc.id)}
+                  style={[styles.svcTile, selected && styles.svcTileActive]}
+                >
+                  <View style={styles.rowBetween}>
+                    <View
+                      style={[
+                        styles.svcIcon,
+                        selected && { backgroundColor: '#DCFCE7' },
+                      ]}
+                    >
+                      <Ionicons
+                        name={svc.icon}
+                        size={18}
+                        color={selected ? Colors.primaryDeep : Colors.dark}
+                      />
+                    </View>
+                    <Ionicons
+                      name={selected ? 'checkmark-circle' : 'ellipse-outline'}
+                      size={20}
+                      color={selected ? Colors.primaryDeep : '#CBD5E1'}
+                    />
+                  </View>
+                  <Text style={styles.svcName}>{svc.id}</Text>
+                  <Text style={[styles.svcPrice, selected && { color: Colors.primaryDeep }]}>
+                    Rp {svc.price.toLocaleString('id-ID')}
+                  </Text>
+                  <Text style={styles.svcEta}>Estimasi tiba: {svc.eta}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
 
-        {/* Locally Cached Favorite Routes */}
-        <Text style={styles.sectionLabel}>RUTE TERSIMPAN LOKAL (SQLITE CACHE)</Text>
-        {CACHED_ROUTES.map((r) => {
-          const active = routeId === r.id;
-          return (
-            <Pressable
-              key={r.id}
-              onPress={() => setRouteId(r.id as 'scbd' | 'home')}
-              style={[styles.routeCard, active && styles.routeCardActive]}
-            >
-              <Text style={styles.routeTitle}>
-                {r.origin} → {r.dest}
+        {/* Antrean Memori Lokal (Idempotency Token) */}
+        <View style={styles.queueCard}>
+          <View style={styles.rowBetween}>
+            <View style={styles.rowGapXs}>
+              <Ionicons name="server-outline" size={16} color={Colors.commuteBlue} />
+              <Text style={styles.cardHeading}>Antrean Memori Lokal</Text>
+            </View>
+            <View style={styles.siapChip}>
+              <Text style={styles.siapChipText}>Siap Sinkron</Text>
+            </View>
+          </View>
+
+          <View style={styles.tokenBox}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.tokenCaption}>IDEMPOTENCY TOKEN</Text>
+              <Text style={styles.tokenVal}>#{token}</Text>
+            </View>
+            <View style={styles.antiDupChip}>
+              <Text style={styles.antiDupText}>Anti-Duplikat</Text>
+            </View>
+          </View>
+
+          <Text style={styles.subMuted}>
+            Token ini memastikan pesanan hanya diproses satu kali oleh server Gojek saat koneksi internet kembali normal.
+          </Text>
+        </View>
+
+        {/* Cadangan SMS Gateway Gratis (Zero-Rate 3456) */}
+        <View style={[styles.card, Shadows.card]}>
+          <View style={styles.rowGapSm}>
+            <View style={styles.smsIconCircle}>
+              <Ionicons name="chatbox-ellipses-outline" size={18} color={Colors.onSecondaryFixed} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.cardHeading}>Cadangan SMS Gateway Gratis</Text>
+              <Text style={styles.subMuted}>
+                Jika koneksi data mati total, sistem otomatis mengirim SMS pesanan terenkripsi tanpa pulsa (Zero-Rate SMS).
               </Text>
-              <Text style={styles.routeMeta}>
-                Tarif Flat Cache: Rp {r.fare.toLocaleString('id-ID')} • GoRide Lite
-              </Text>
-            </Pressable>
-          );
-        })}
+            </View>
+          </View>
+
+          <View style={styles.smsPreviewBox}>
+            <View style={styles.rowBetween}>
+              <Text style={styles.smsKicker}>FORMAT SMS GATEWAY</Text>
+              <Text style={styles.smsDest}>Tujuan: 3456 (GOJEK)</Text>
+            </View>
+            <View style={styles.smsCodeBlock}>
+              <Text style={styles.smsCodeText}>{smsFormatText}</Text>
+            </View>
+          </View>
+        </View>
 
         {resultText && (
           <View style={styles.resultBox}>
-            <Text style={styles.resultTitle}>{resultText}</Text>
+            <Text style={styles.resultText}>{resultText}</Text>
             {smsBody && (
-              <View style={styles.smsBox}>
-                <Text style={styles.smsText}>📩 {smsBody}</Text>
+              <View style={styles.smsReplyBox}>
+                <Text style={styles.smsReplyText}>📩 {smsBody}</Text>
               </View>
             )}
           </View>
         )}
 
-        <Pressable style={styles.primaryBtn} onPress={handleSendOrder}>
-          <Text style={styles.primaryBtnText}>💬 Kirim Pesanan &amp; Info Driver via SMS</Text>
+        {/* Primary Green CTA + Double-Tap UAT-19 Tester */}
+        <Pressable style={styles.ctaBtn} onPress={handleSubmit}>
+          <Ionicons name="send" size={16} color="#FFFFFF" />
+          <Text style={styles.ctaText}>Kirim Pesanan &amp; Terima Info via SMS</Text>
         </Pressable>
 
-        <Pressable style={styles.secondaryBtn} onPress={handleTestDoubleTap}>
-          <Text style={styles.secondaryBtnText}>✓ Uji Tap Ganda 2× Anti-Duplikasi (UAT-19)</Text>
-        </Pressable>
+        <View style={styles.secondaryActions}>
+          <Pressable style={styles.uatBtn} onPress={handleDoubleTapTest}>
+            <Text style={styles.uatBtnText}>✓ Uji Tap 2× Anti-Duplikasi (UAT-19)</Text>
+          </Pressable>
+          <Pressable
+            style={styles.nativeSmsBtn}
+            onPress={() =>
+              void Linking.openURL(`sms:3456?body=${encodeURIComponent(smsFormatText)}`)
+            }
+          >
+            <Text style={styles.nativeSmsText}>Buka SMS 3456 →</Text>
+          </Pressable>
+        </View>
 
-        <Pressable
-          style={styles.smsNativeLink}
-          onPress={() =>
-            void Linking.openURL(
-              `sms:3456?body=${encodeURIComponent(`GOJEK PESAN ${route.id.toUpperCase()} ${token}`)}`
-            )
-          }
-        >
-          <Text style={styles.smsNativeText}>Buka Aplikasi SMS Native (Zero-Rate 3456) →</Text>
-        </Pressable>
-
-        {offlineQueue.length > 0 && (
-          <View style={styles.queueCard}>
-            <Text style={styles.sectionLabel}>
-              ANTREAN LOKAL OFFLINE_ORDER_QUEUES ({offlineQueue.length})
-            </Text>
-            {offlineQueue.slice(0, 4).map((q) => (
-              <Text key={q.queueId} style={styles.queueItem}>
-                • {q.orderId} ({q.fallbackChannel}, {q.payloadBytes}B) — {q.idempotencyToken}
-              </Text>
-            ))}
-          </View>
-        )}
+        <Text style={styles.footerNote}>
+          🛡 Respon SMS instan ~15 detik dengan nama driver &amp; plat kendaraan ({offlineQueue.length} item di antrean lokal).
+        </Text>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#FFFFFF' },
+  safe: { flex: 1, backgroundColor: Colors.surface },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    height: 56,
+    backgroundColor: Colors.surfaceLowest,
   },
-  backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: Colors.surfaceMuted,
+  backBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  headerTitle: { fontSize: 16, fontFamily: Fonts.headingBold, color: Colors.dark },
+  avatarCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: Colors.primaryDeep,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  subLabel: { fontSize: 10, fontWeight: '800', color: Colors.textMuted },
-  title: { fontSize: 14, fontWeight: '900', color: Colors.dark },
-  kbBadge: {
-    fontSize: 10,
-    fontWeight: '900',
-    color: Colors.ecoTeal,
-    backgroundColor: Colors.ecoTealTint,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 999,
-    overflow: 'hidden',
-  },
-  scroll: { padding: 16, gap: 12, paddingBottom: 30 },
-  amberCard: {
+  avatarText: { color: '#FFFFFF', fontSize: 11, fontFamily: Fonts.headingBold },
+  amberBanner: {
     backgroundColor: Colors.warningAmberTint,
-    borderRadius: 16,
     padding: 14,
-    borderWidth: 1,
-    borderColor: Colors.warningAmber,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+  },
+  amberIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: Colors.warningAmberChip,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  amberTitle: { fontSize: 13, fontFamily: Fonts.headingBold, color: Colors.dark },
+  amberChip: { backgroundColor: Colors.warningAmberChip, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999 },
+  amberChipText: { fontSize: 10, fontFamily: Fonts.headingBold, color: Colors.warningAmberDark },
+  amberDesc: { fontSize: 11, fontFamily: Fonts.bodyRegular, color: Colors.warningAmberDark, marginTop: 3, lineHeight: 16 },
+  scroll: { padding: 16, gap: 12, paddingBottom: 32 },
+  card: { backgroundColor: Colors.surfaceLowest, borderRadius: 18, padding: 15, gap: 10 },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  rowGapSm: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  rowGapXs: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  cardHeading: { fontSize: 14, fontFamily: Fonts.headingBold, color: Colors.dark },
+  textOnlyChip: { backgroundColor: Colors.surfaceLow, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 8 },
+  textOnlyText: { fontSize: 10, fontFamily: Fonts.headingSemiBold, color: Colors.textSecondary },
+  dotLabel: { fontSize: 11, fontFamily: Fonts.headingSemiBold, color: Colors.primaryDeep },
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.surfaceLow,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    height: 46,
     gap: 8,
   },
-  amberTitle: { fontSize: 13, fontWeight: '900', color: Colors.warningAmberDark },
-  amberDesc: { fontSize: 11, color: Colors.warningAmberDark, lineHeight: 16 },
-  modeRow: { flexDirection: 'row', gap: 8 },
-  modeBtn: {
+  inputField: { flex: 1, fontSize: 13, fontFamily: Fonts.headingSemiBold, color: Colors.dark },
+  gpsChip: { backgroundColor: '#DCFCE7', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
+  gpsChipText: { fontSize: 10, fontFamily: Fonts.headingBold, color: Colors.primaryDeep },
+  btsHint: { fontSize: 10, fontFamily: Fonts.bodyMedium, color: Colors.ecoTeal },
+  quickDestRow: { flexDirection: 'row', gap: 8, marginTop: 2 },
+  destChip: { backgroundColor: Colors.surfaceLow, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 999 },
+  destChipActive: { backgroundColor: '#DCFCE7' },
+  destChipText: { fontSize: 11, fontFamily: Fonts.headingSemiBold, color: Colors.dark },
+  standbyText: { fontSize: 11, fontFamily: Fonts.headingSemiBold, color: Colors.ecoTeal },
+  dualServices: { flexDirection: 'row', gap: 10 },
+  svcTile: {
     flex: 1,
-    paddingVertical: 8,
-    borderRadius: 10,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: Colors.warningAmber,
-  },
-  modeBtnActive: { backgroundColor: Colors.warningAmberDark },
-  modeBtnText: { fontSize: 11, fontWeight: '800', color: Colors.warningAmberDark },
-  qrCard: {
-    backgroundColor: Colors.surfaceMuted,
-    borderRadius: 16,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    alignItems: 'center',
-    gap: 8,
-  },
-  sectionLabel: { fontSize: 10, fontWeight: '900', color: Colors.textMuted },
-  qrFrame: {
-    width: '100%',
-    paddingVertical: 18,
-    borderRadius: 14,
-    backgroundColor: Colors.dark,
-    alignItems: 'center',
-  },
-  qrToken: { color: '#FFFFFF', fontFamily: 'monospace', fontSize: 14, fontWeight: '900' },
-  qrSub: { color: '#4ADE80', fontFamily: 'monospace', fontSize: 10, marginTop: 4 },
-  newTokenLink: { fontSize: 11, fontWeight: '800', color: Colors.primaryDark },
-  routeCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: Colors.surfaceLow,
     borderRadius: 14,
     padding: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  routeCardActive: { backgroundColor: Colors.primaryTint, borderColor: Colors.primary, borderWidth: 2 },
-  routeTitle: { fontSize: 13, fontWeight: '800', color: Colors.dark },
-  routeMeta: { fontSize: 11, color: Colors.textSecondary, marginTop: 2 },
-  resultBox: {
-    backgroundColor: Colors.primaryTint,
-    borderRadius: 14,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: '#86EFAC',
-    gap: 8,
-  },
-  resultTitle: { fontSize: 11, fontWeight: '800', color: Colors.primaryDark },
-  smsBox: { backgroundColor: Colors.dark, borderRadius: 10, padding: 10 },
-  smsText: { color: '#86EFAC', fontFamily: 'monospace', fontSize: 10, lineHeight: 15 },
-  primaryBtn: {
-    height: 48,
-    borderRadius: 999,
-    backgroundColor: Colors.dark,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryBtnText: { color: '#FFFFFF', fontWeight: '900', fontSize: 13 },
-  secondaryBtn: {
-    height: 44,
-    borderRadius: 999,
-    backgroundColor: Colors.ecoTealTint,
-    borderWidth: 1,
-    borderColor: Colors.ecoTeal,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  secondaryBtnText: { color: Colors.ecoTeal, fontWeight: '900', fontSize: 12 },
-  smsNativeLink: { alignItems: 'center', paddingVertical: 4 },
-  smsNativeText: { color: Colors.primaryDark, fontWeight: '800', fontSize: 12 },
-  queueCard: {
-    backgroundColor: Colors.surfaceMuted,
-    borderRadius: 14,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
     gap: 4,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
   },
-  queueItem: { fontSize: 10, fontFamily: 'monospace', color: Colors.dark },
+  svcTileActive: { borderColor: Colors.primaryDeep, backgroundColor: Colors.surfaceLowest },
+  svcIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: Colors.surfaceContainer,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  svcName: { fontSize: 15, fontFamily: Fonts.headingBold, color: Colors.dark, marginTop: 4 },
+  svcPrice: { fontSize: 14, fontFamily: Fonts.headingExtraBold, color: Colors.dark },
+  svcEta: { fontSize: 10, fontFamily: Fonts.bodyRegular, color: Colors.textSecondary },
+  queueCard: { backgroundColor: Colors.surfaceLow, borderRadius: 18, padding: 15, gap: 10 },
+  siapChip: { backgroundColor: Colors.surfaceContainer, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 },
+  siapChipText: { fontSize: 10, fontFamily: Fonts.headingBold, color: Colors.dark },
+  tokenBox: {
+    backgroundColor: Colors.surfaceLowest,
+    borderRadius: 12,
+    padding: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  tokenCaption: { fontSize: 9, fontFamily: Fonts.headingBold, color: Colors.textMuted },
+  tokenVal: { fontSize: 13, fontFamily: 'monospace', fontWeight: '800', color: Colors.dark, marginTop: 2 },
+  antiDupChip: { backgroundColor: '#DCFCE7', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
+  antiDupText: { fontSize: 10, fontFamily: Fonts.headingBold, color: Colors.primaryDeep },
+  subMuted: { fontSize: 11, fontFamily: Fonts.bodyRegular, color: Colors.textSecondary, lineHeight: 16 },
+  smsIconCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: Colors.secondaryFixed,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  smsPreviewBox: { backgroundColor: Colors.surfaceLow, borderRadius: 14, padding: 12, gap: 8 },
+  smsKicker: { fontSize: 10, fontFamily: Fonts.headingBold, color: Colors.textMuted },
+  smsDest: { fontSize: 11, fontFamily: Fonts.headingBold, color: Colors.ecoTeal },
+  smsCodeBlock: { backgroundColor: Colors.surfaceContainer, borderRadius: 10, padding: 10 },
+  smsCodeText: { fontSize: 11, fontFamily: 'monospace', color: Colors.dark, lineHeight: 17 },
+  resultBox: { backgroundColor: Colors.primaryTint, borderRadius: 14, padding: 12, gap: 8 },
+  resultText: { fontSize: 11, fontFamily: Fonts.headingBold, color: Colors.primaryDeep },
+  smsReplyBox: { backgroundColor: Colors.inverseSurface, borderRadius: 10, padding: 10 },
+  smsReplyText: { color: Colors.primaryFixed, fontFamily: 'monospace', fontSize: 10, lineHeight: 15 },
+  ctaBtn: {
+    height: 52,
+    borderRadius: 999,
+    backgroundColor: Colors.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  ctaText: { color: '#FFFFFF', fontSize: 14, fontFamily: Fonts.headingBold },
+  secondaryActions: { flexDirection: 'row', gap: 8 },
+  uatBtn: {
+    flex: 1.4,
+    backgroundColor: Colors.ecoTealTint,
+    paddingVertical: 10,
+    borderRadius: 999,
+    alignItems: 'center',
+  },
+  uatBtnText: { fontSize: 11, fontFamily: Fonts.headingBold, color: Colors.ecoTeal },
+  nativeSmsBtn: {
+    flex: 0.9,
+    backgroundColor: Colors.surfaceContainer,
+    paddingVertical: 10,
+    borderRadius: 999,
+    alignItems: 'center',
+  },
+  nativeSmsText: { fontSize: 11, fontFamily: Fonts.headingBold, color: Colors.dark },
+  footerNote: { fontSize: 11, fontFamily: Fonts.bodyRegular, color: Colors.textSecondary, textAlign: 'center' },
 });

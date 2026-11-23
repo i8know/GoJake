@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Linking, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors } from '../../src/theme/tokens';
+import { Colors, Fonts, Shadows } from '../../src/theme/tokens';
 import { RouteVectorMap } from '../../src/components/RouteVectorMap';
 import { subscribeToGuardianRealtime } from '../../src/core/supabase/client';
 import { useGojekStore } from '../../src/store/useGojekStore';
@@ -13,17 +13,17 @@ export default function LiveGuardianScreen() {
   const activeTrip = useGojekStore((s) => s.activeTrip);
   const resolveSosAlert = useGojekStore((s) => s.resolveSosAlert);
 
-  const [pingSec, setPingSec] = useState(1);
+  const [elapsedSec, setElapsedSec] = useState(21);
   const [resolvedMsg, setResolvedMsg] = useState<string | null>(null);
 
   const matchedAlert =
     safetyAlerts.find((a) => a.shareToken === shareToken) || safetyAlerts[0] || null;
-  const isSosOpen = matchedAlert?.status === 'OPEN';
+  const isSosOpen = matchedAlert ? matchedAlert.status === 'OPEN' : true;
 
   useEffect(() => {
-    const timer = setInterval(() => setPingSec((p) => (p >= 5 ? 1 : p + 1)), 1000);
+    const timer = setInterval(() => setElapsedSec((p) => p + 1), 1000);
     const unsubRealtime = subscribeToGuardianRealtime(shareToken || '', () => {
-      setPingSec(1);
+      setElapsedSec(1);
     });
     return () => {
       clearInterval(timer);
@@ -33,103 +33,198 @@ export default function LiveGuardianScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      {/* Top Bar */}
       <View style={styles.header}>
         <Pressable style={styles.backBtn} onPress={() => router.back()}>
           <Ionicons name="arrow-back" size={20} color={Colors.dark} />
         </Pressable>
-        <View style={{ alignItems: 'center' }}>
-          <Text style={styles.subLabel}>SCR-05 • SUPABASE REALTIME GUARDIAN</Text>
-          <Text style={styles.title}>Pengawalan Rute Siska</Text>
-        </View>
-        <View style={styles.livePill}>
-          <Text style={styles.livePillText}>🔋 78% • Ping {pingSec}s</Text>
+        <Text style={styles.headerTitle}>Emergency Guardian</Text>
+        <View style={styles.avatarCircle}>
+          <Text style={styles.avatarText}>SS</Text>
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={[styles.statusBanner, isSosOpen ? styles.bannerRed : styles.bannerBlue]}>
-          <Text style={[styles.bannerTitle, isSosOpen && { color: Colors.alertRed }]}>
-            {isSosOpen
-              ? `🚨 DARURAT SOS AKTIF • ${matchedAlert.satgasTicketId}`
-              : '🔒 Telemetri GPS Terenkripsi AES-256 (Aman Terkendali)'}
-          </Text>
-          <Text style={styles.bannerSub}>
-            {isSosOpen
-              ? `Satgas P0 siaga • Deviasi +${matchedAlert.deviationKm.toFixed(1)} km`
-              : 'Rute sesuai koridor resmi • 0.0 km simpangan'}
-          </Text>
-        </View>
-
-        <RouteVectorMap
-          mode="guardian"
-          alertActive={isSosOpen}
-          driverLabel={`${activeTrip.driver.name} • 38 km/h`}
-          secondaryLabel={activeTrip.destination}
-          height={225}
-        />
-
-        {matchedAlert && (
-          <View style={styles.hashCard}>
-            <Text style={styles.hashTitle}>HASH BUKTI AUDIO AES-256 (SUPABASE STORAGE)</Text>
-            <Text style={styles.hashValue} numberOfLines={2}>
-              {matchedAlert.encryptedAudioHash}
-            </Text>
-            <Text style={styles.hashRetention}>
-              Retensi UU PDP s.d. {new Date(matchedAlert.audioRetentionUntil).toLocaleDateString('id-ID')}
-            </Text>
-          </View>
-        )}
-
-        <View style={styles.card}>
-          <Text style={styles.sectionLabel}>PENUMPANG DIKAWAL</Text>
-          <View style={styles.rowBetween}>
-            <View>
-              <Text style={styles.boldName}>Siska Safitri</Text>
-              <Text style={styles.muted}>+62 812-****-9000 • Sisa 4.2 km (12 mnt)</Text>
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        {/* Stitch SCR-05 Full-Bleed Crimson Alert Hero */}
+        <View style={[styles.alertHero, !isSosOpen && { backgroundColor: Colors.primaryDeep }]}>
+          <View style={styles.heroTopRow}>
+            <View style={styles.heroBadgeCircle}>
+              <Ionicons
+                name={isSosOpen ? 'radio' : 'shield-checkmark'}
+                size={22}
+                color="#FFFFFF"
+              />
             </View>
-            <Pressable
-              style={styles.callChip}
-              onPress={() => void Linking.openURL('tel:+6281288219000')}
-            >
-              <Text style={styles.callChipText}>📞 Hubungi</Text>
-            </Pressable>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.heroKicker}>
+                {isSosOpen ? '● SIAGA DARURAT AKTIF' : '● STATUS PERJALANAN AMAN'}
+              </Text>
+              <Text style={styles.heroTitle}>
+                {isSosOpen
+                  ? 'Siska Safitri Mengaktifkan GoSafe SOS'
+                  : 'Siska Safitri Dikonfirmasi Aman'}
+              </Text>
+              <Text style={styles.heroSub}>
+                Tautan darurat otomatis dibagikan kepada Anda sebagai Kontak Prioritas Keluarga.
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.satgasDarkBar}>
+            <View style={styles.rowGapSm}>
+              <Ionicons name="shield-checkmark" size={18} color={Colors.primaryFixed} />
+              <View>
+                <Text style={styles.satgasTicketLabel}>
+                  TIKET SATGAS #{matchedAlert?.satgasTicketId || 'GS-88219'}
+                </Text>
+                <Text style={styles.satgasStatusText}>
+                  Respons Satgas: {isSosOpen ? 'Terhubung' : 'Selesai'}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.elapsedPill}>
+              <Text style={styles.elapsedText}>● {elapsedSec} dtk lalu</Text>
+            </View>
           </View>
         </View>
 
-        <View style={styles.card}>
-          <Text style={styles.sectionLabel}>PENGEMUDI TERVERIFIKASI WAJAH</Text>
-          <Text style={styles.boldName}>
-            {activeTrip.driver.name} (★ {activeTrip.driver.rating.toFixed(1)})
-          </Text>
-          <Text style={styles.muted}>
-            {activeTrip.driver.vehicleModel} • {activeTrip.driver.vehiclePlate}
-          </Text>
-        </View>
+        <View style={styles.body}>
+          {/* Live Guardian Map Card */}
+          <RouteVectorMap
+            mode="guardian"
+            alertActive={isSosOpen}
+            topLeftBadge="GPS Akurasi Tinggi (±2m)"
+            topRightBadge={isSosOpen ? 'DEVIASI TERDETEKSI' : 'KORIDOR AMAN'}
+            driverLabel={
+              isSosOpen
+                ? `Menyimpang ${(matchedAlert?.deviationKm ?? 1.2).toFixed(1)} km • 38 km/jam`
+                : 'Rute Normal • 38 km/jam'
+            }
+            secondaryLabel="Jl. Gatot Subroto Barat"
+            bottomPill="Titik Jemput: Lobi Selatan Kota Kasablanka → Penyimpangan: Kuningan Barat"
+            height={235}
+          />
 
-        {resolvedMsg && (
-          <View style={styles.resolvedBox}>
-            <Text style={styles.resolvedText}>✓ {resolvedMsg}</Text>
+          {/* 2-Column Telemetry Cards (Aqua-Mint Audio + Lavender Battery) */}
+          <View style={styles.dualCards}>
+            <View style={styles.audioTile}>
+              <View style={styles.rowBetween}>
+                <Ionicons name="mic-outline" size={20} color={Colors.onSecondaryFixed} />
+                <View style={styles.aktifPill}>
+                  <Text style={styles.aktifText}>AKTIF</Text>
+                </View>
+              </View>
+              <Text style={styles.audioTitle}>Enkripsi Audio Kabin</Text>
+              <Text style={styles.audioDesc}>
+                Streaming langsung aman AES-256 ke pusat Satgas
+              </Text>
+            </View>
+
+            <View style={styles.batteryTile}>
+              <View style={styles.rowBetween}>
+                <Ionicons name="battery-charging-outline" size={20} color={Colors.primaryDeep} />
+                <Text style={styles.signal4G}>▲ 4G Kuat</Text>
+              </View>
+              <Text style={styles.batteryBig}>
+                68% <Text style={styles.batteryUnit}>Baterai HP Siska</Text>
+              </Text>
+              <Text style={styles.batteryDesc}>Telemetri sensor aktif normal</Text>
+            </View>
           </View>
-        )}
 
-        <Pressable
-          style={styles.satgasBtn}
-          onPress={() => void Linking.openURL('tel:1193')}
-        >
-          <Text style={styles.satgasBtnText}>🚨 Hubungi Satgas GoSafe 24/7 (1193)</Text>
-        </Pressable>
+          {/* Vehicle & Driver Card */}
+          <View style={[styles.driverCard, Shadows.card]}>
+            <View style={styles.rowBetween}>
+              <Text style={styles.driverKicker}>DATA KENDARAAN &amp; PENGEMUDI</Text>
+              <View style={styles.orderChip}>
+                <Text style={styles.orderChipText}>Order #GK-499120</Text>
+              </View>
+            </View>
 
-        {isSosOpen && matchedAlert && (
+            <View style={styles.driverMainRow}>
+              <View style={styles.driverAvatar}>
+                <Text style={styles.driverAvatarText}>{activeTrip.driver.initials}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <View style={styles.rowGapSm}>
+                  <Text style={styles.driverName}>{activeTrip.driver.name}</Text>
+                  <View style={styles.ratingChip}>
+                    <Text style={styles.ratingText}>★ {activeTrip.driver.rating.toFixed(1)}</Text>
+                  </View>
+                </View>
+                <Text style={styles.driverVehicle}>{activeTrip.driver.vehicleModel}</Text>
+                <View style={[styles.rowGapSm, { marginTop: 6 }]}>
+                  <View style={styles.plateChip}>
+                    <Text style={styles.plateText}>{activeTrip.driver.vehiclePlate}</Text>
+                  </View>
+                  <Text style={styles.speedText}>⚡ 38 km/jam</Text>
+                </View>
+              </View>
+            </View>
+          </View>
+
+          {matchedAlert && (
+            <View style={styles.hashStrip}>
+              <Text style={styles.hashLabel}>SHA-256 AUDIO EVIDENCE (UU PDP 30 HARI)</Text>
+              <Text style={styles.hashCode} numberOfLines={1}>
+                {matchedAlert.encryptedAudioHash}
+              </Text>
+            </View>
+          )}
+
+          {resolvedMsg && (
+            <View style={styles.resolvedBanner}>
+              <Text style={styles.resolvedText}>✓ {resolvedMsg}</Text>
+            </View>
+          )}
+
+          {/* 3 Stacked Quick Response CTAs */}
+          <View style={styles.rowBetween}>
+            <Text style={styles.respHeading}>Tindakan Respons Cepat</Text>
+            <Text style={styles.respSub}>Jalur Prioritas Bebas Pulsa</Text>
+          </View>
+
           <Pressable
-            style={styles.resolveBtn}
-            onPress={() => {
-              resolveSosAlert(matchedAlert.shareToken);
-              setResolvedMsg('Tiket SOS berhasil ditandai RESOLVED (Aman).');
-            }}
+            style={styles.callSiskaBtn}
+            onPress={() => void Linking.openURL('tel:+6281288219000')}
           >
-            <Text style={styles.resolveBtnText}>Tandai Penumpang Aman (Resolve)</Text>
+            <Ionicons name="call" size={18} color="#FFFFFF" />
+            <Text style={styles.callSiskaText}>Telepon Siska Langsung</Text>
           </Pressable>
-        )}
+
+          <Pressable
+            style={[styles.hotlineBtn, Shadows.card]}
+            onPress={() => void Linking.openURL('tel:021500888')}
+          >
+            <View style={styles.rowGapSm}>
+              <Ionicons name="shield-outline" size={18} color={Colors.alertRed} />
+              <Text style={styles.hotlineTitle}>Hubungi Hotline Satgas GoSafe</Text>
+            </View>
+            <View style={styles.hotlineNumPill}>
+              <Text style={styles.hotlineNumText}>021-500-888</Text>
+            </View>
+          </Pressable>
+
+          <Pressable
+            style={styles.policeBtn}
+            onPress={() => void Linking.openURL('tel:110')}
+          >
+            <Ionicons name="shield-half" size={18} color="#FFFFFF" />
+            <Text style={styles.policeBtnText}>Teruskan Titik Koordinat ke Polisi (110)</Text>
+          </Pressable>
+
+          {isSosOpen && matchedAlert && (
+            <Pressable
+              style={styles.resolveBtn}
+              onPress={() => {
+                resolveSosAlert(matchedAlert.shareToken);
+                setResolvedMsg('Tiket SOS berhasil ditandai RESOLVED.');
+              }}
+            >
+              <Text style={styles.resolveBtnText}>Tandai Penumpang Aman (Selesaikan SOS)</Text>
+            </Pressable>
+          )}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -141,85 +236,145 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    paddingHorizontal: 16,
+    height: 56,
+    backgroundColor: Colors.surfaceLowest,
   },
-  backBtn: {
+  backBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  headerTitle: { fontSize: 16, fontFamily: Fonts.headingBold, color: Colors.dark },
+  avatarCircle: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: Colors.surfaceMuted,
+    backgroundColor: Colors.primaryDeep,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  subLabel: { fontSize: 9, fontWeight: '800', color: Colors.textMuted },
-  title: { fontSize: 13, fontWeight: '900', color: Colors.dark },
-  livePill: {
-    backgroundColor: Colors.primaryTint,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 999,
+  avatarText: { color: '#FFFFFF', fontSize: 11, fontFamily: Fonts.headingBold },
+  scroll: { paddingBottom: 32 },
+  alertHero: {
+    backgroundColor: Colors.alertRed,
+    padding: 16,
+    gap: 14,
   },
-  livePillText: { fontSize: 10, fontWeight: '800', color: Colors.primaryDark },
-  scroll: { padding: 16, gap: 12, paddingBottom: 30 },
-  statusBanner: { padding: 12, borderRadius: 14, borderWidth: 1 },
-  bannerRed: { backgroundColor: Colors.alertRedTint, borderColor: Colors.alertRed },
-  bannerBlue: { backgroundColor: Colors.commuteBlueTint, borderColor: '#7DD3FC' },
-  bannerTitle: { fontSize: 12, fontWeight: '900', color: Colors.commuteBlue },
-  bannerSub: { fontSize: 11, color: Colors.textSecondary, marginTop: 2 },
-  hashCard: {
-    backgroundColor: Colors.dark,
+  heroTopRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  heroBadgeCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroKicker: { color: '#FFDAD6', fontSize: 10, fontFamily: Fonts.headingExtraBold, letterSpacing: 0.7 },
+  heroTitle: { color: '#FFFFFF', fontSize: 18, fontFamily: Fonts.headingBold, marginTop: 2 },
+  heroSub: { color: '#FEE2E2', fontSize: 12, fontFamily: Fonts.bodyRegular, marginTop: 4, lineHeight: 17 },
+  satgasDarkBar: {
+    backgroundColor: Colors.inverseSurface,
     borderRadius: 14,
     padding: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
-  hashTitle: { fontSize: 9, fontWeight: '900', color: '#4ADE80' },
-  hashValue: { fontSize: 10, color: '#E2E8F0', fontFamily: 'monospace', marginTop: 4 },
-  hashRetention: { fontSize: 10, color: '#94A3B8', marginTop: 4 },
-  card: {
-    backgroundColor: '#FFFFFF',
+  rowGapSm: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  satgasTicketLabel: { color: '#94A3B8', fontSize: 10, fontFamily: Fonts.headingBold },
+  satgasStatusText: { color: '#FFFFFF', fontSize: 13, fontFamily: Fonts.headingBold },
+  elapsedPill: { backgroundColor: Colors.primary, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
+  elapsedText: { color: '#FFFFFF', fontSize: 10, fontFamily: Fonts.headingBold },
+  body: { padding: 16, gap: 12 },
+  dualCards: { flexDirection: 'row', gap: 10 },
+  audioTile: {
+    flex: 1,
+    backgroundColor: Colors.secondaryFixed,
     borderRadius: 16,
     padding: 14,
-    borderWidth: 1,
-    borderColor: Colors.border,
+    gap: 6,
   },
-  sectionLabel: { fontSize: 9, fontWeight: '900', color: Colors.textMuted, marginBottom: 4 },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  boldName: { fontSize: 14, fontWeight: '900', color: Colors.dark },
-  muted: { fontSize: 11, color: Colors.textSecondary, marginTop: 2 },
-  callChip: {
-    backgroundColor: '#F3E8FF',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 999,
+  aktifPill: { backgroundColor: 'rgba(0,107,90,0.16)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
+  aktifText: { fontSize: 9, fontFamily: Fonts.headingExtraBold, color: Colors.onSecondaryFixed },
+  audioTitle: { fontSize: 13, fontFamily: Fonts.headingBold, color: Colors.onSecondaryFixed, marginTop: 4 },
+  audioDesc: { fontSize: 11, fontFamily: Fonts.bodyRegular, color: Colors.onSecondaryContainer, lineHeight: 15 },
+  batteryTile: {
+    flex: 1,
+    backgroundColor: Colors.surfaceLow,
+    borderRadius: 16,
+    padding: 14,
+    gap: 6,
   },
-  callChipText: { fontSize: 11, fontWeight: '800', color: '#6B21A8' },
-  resolvedBox: {
-    backgroundColor: Colors.primaryTint,
-    padding: 10,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#BBF7D0',
-  },
-  resolvedText: { fontSize: 12, fontWeight: '800', color: Colors.primaryDark },
-  satgasBtn: {
-    height: 50,
-    borderRadius: 999,
-    backgroundColor: Colors.alertRed,
+  signal4G: { fontSize: 10, fontFamily: Fonts.headingBold, color: Colors.primaryDeep },
+  batteryBig: { fontSize: 20, fontFamily: Fonts.headingExtraBold, color: Colors.dark, marginTop: 2 },
+  batteryUnit: { fontSize: 11, fontFamily: Fonts.bodyRegular, color: Colors.textSecondary },
+  batteryDesc: { fontSize: 11, fontFamily: Fonts.bodyRegular, color: Colors.textSecondary, lineHeight: 15 },
+  driverCard: { backgroundColor: Colors.surfaceLowest, borderRadius: 18, padding: 14, gap: 12 },
+  driverKicker: { fontSize: 10, fontFamily: Fonts.headingBold, color: Colors.textMuted, letterSpacing: 0.5 },
+  orderChip: { backgroundColor: Colors.surfaceContainer, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
+  orderChipText: { fontSize: 10, fontFamily: Fonts.headingBold, color: Colors.dark },
+  driverMainRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  driverAvatar: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: Colors.inverseSurface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  satgasBtnText: { color: '#FFFFFF', fontWeight: '900', fontSize: 13 },
+  driverAvatarText: { color: '#FFFFFF', fontSize: 16, fontFamily: Fonts.headingBold },
+  driverName: { fontSize: 15, fontFamily: Fonts.headingBold, color: Colors.dark },
+  ratingChip: { backgroundColor: Colors.surfaceLow, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8 },
+  ratingText: { fontSize: 11, fontFamily: Fonts.headingBold, color: Colors.primaryDeep },
+  driverVehicle: { fontSize: 12, fontFamily: Fonts.bodyRegular, color: Colors.textSecondary, marginTop: 2 },
+  plateChip: { backgroundColor: Colors.surfaceContainer, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8 },
+  plateText: { fontSize: 12, fontFamily: Fonts.headingExtraBold, color: Colors.dark },
+  speedText: { fontSize: 11, fontFamily: Fonts.headingBold, color: Colors.primaryDeep },
+  hashStrip: { backgroundColor: Colors.inverseSurface, borderRadius: 12, padding: 10, gap: 3 },
+  hashLabel: { color: Colors.primaryFixed, fontSize: 9, fontFamily: Fonts.headingBold },
+  hashCode: { color: '#E2E8F0', fontSize: 10, fontFamily: 'monospace' },
+  resolvedBanner: { backgroundColor: Colors.primaryTint, padding: 10, borderRadius: 12 },
+  resolvedText: { color: Colors.primaryDeep, fontSize: 12, fontFamily: Fonts.headingBold },
+  respHeading: { fontSize: 14, fontFamily: Fonts.headingBold, color: Colors.dark, marginTop: 4 },
+  respSub: { fontSize: 11, fontFamily: Fonts.bodyMedium, color: Colors.textSecondary, marginTop: 4 },
+  callSiskaBtn: {
+    height: 50,
+    borderRadius: 999,
+    backgroundColor: Colors.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  callSiskaText: { color: '#FFFFFF', fontSize: 14, fontFamily: Fonts.headingBold },
+  hotlineBtn: {
+    backgroundColor: Colors.surfaceLowest,
+    borderRadius: 999,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderColor: '#FEE2E2',
+  },
+  hotlineTitle: { fontSize: 13, fontFamily: Fonts.headingBold, color: Colors.alertRed },
+  hotlineNumPill: { backgroundColor: Colors.errorContainer, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
+  hotlineNumText: { fontSize: 11, fontFamily: Fonts.headingExtraBold, color: Colors.onErrorContainer },
+  policeBtn: {
+    height: 50,
+    borderRadius: 999,
+    backgroundColor: Colors.inverseSurface,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  policeBtnText: { color: '#FFFFFF', fontSize: 13, fontFamily: Fonts.headingBold },
   resolveBtn: {
     height: 44,
     borderRadius: 999,
     backgroundColor: Colors.primaryTint,
-    borderWidth: 1,
-    borderColor: Colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  resolveBtnText: { color: Colors.primaryDark, fontWeight: '800', fontSize: 12 },
+  resolveBtnText: { color: Colors.primaryDeep, fontSize: 12, fontFamily: Fonts.headingBold },
 });

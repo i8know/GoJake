@@ -4,15 +4,18 @@ import {
   SafeAreaView,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors } from '../src/theme/tokens';
+import { Colors, Fonts, Shadows } from '../src/theme/tokens';
 import { DEFAULT_WAYPOINT_WAIT_SEC } from '../src/core/domain/rules';
 import { useGojekStore } from '../src/store/useGojekStore';
+
+const WEEKDAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
 export default function CommuteConfigureScreen() {
   const subscription = useGojekStore((s) => s.subscription);
@@ -22,10 +25,19 @@ export default function CommuteConfigureScreen() {
   const [stops, setStops] = useState(
     subscription.waypoints.map((w) => w.addressLabel)
   );
+  const [activeDays, setActiveDays] = useState<string[]>(['Sen', 'Sel', 'Rab', 'Kam', 'Jum']);
+  const [h15Notify, setH15Notify] = useState(true);
+  const [favoritePriority, setFavoritePriority] = useState(Boolean(subscription.preferredDriverId));
   const [selectedDriverId, setSelectedDriverId] = useState<string | null>(
-    subscription.preferredDriverId
+    subscription.preferredDriverId || drivers[0]?.driverId || null
   );
   const [savedNotice, setSavedNotice] = useState(false);
+
+  const toggleDay = (d: string) => {
+    setActiveDays((prev) =>
+      prev.includes(d) ? (prev.length > 1 ? prev.filter((x) => x !== d) : prev) : [...prev, d]
+    );
+  };
 
   const moveStop = (index: number, delta: -1 | 1) => {
     const target = index + delta;
@@ -39,7 +51,7 @@ export default function CommuteConfigureScreen() {
 
   const handleSave = () => {
     updateSubscriptionConfig({
-      preferredDriverId: selectedDriverId,
+      preferredDriverId: favoritePriority ? selectedDriverId : null,
       waypoints: stops.map((addr, idx) => ({
         stopId: `wp-${idx + 1}`,
         subId: subscription.subId,
@@ -51,7 +63,7 @@ export default function CommuteConfigureScreen() {
       })),
     });
     setSavedNotice(true);
-    setTimeout(() => router.back(), 600);
+    setTimeout(() => router.back(), 650);
   };
 
   return (
@@ -60,106 +72,250 @@ export default function CommuteConfigureScreen() {
         <Pressable style={styles.backBtn} onPress={() => router.back()}>
           <Ionicons name="arrow-back" size={20} color={Colors.dark} />
         </Pressable>
-        <View style={{ alignItems: 'center' }}>
-          <Text style={styles.subLabel}>SCR-09 • MULTI-STOP (1–3 TITIK)</Text>
-          <Text style={styles.title}>Atur Rute &amp; Driver Favorit</Text>
+        <Text style={styles.headerTitle}>Atur Rute Multi-Stop</Text>
+        <View style={styles.avatarCircle}>
+          <Text style={styles.avatarText}>SS</Text>
         </View>
-        <View style={{ width: 36 }} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {/* Waypoints Editor with Up/Down Reorder */}
-        <View style={styles.card}>
-          <View style={styles.rowBetween}>
-            <Text style={styles.sectionTitle}>Urutan Titik Singgah ({stops.length}/3)</Text>
-            <Text style={styles.waitInfo}>Batas tunggu 5 mnt/titik</Text>
-          </View>
+      {/* Warm Amber Fixed-Fare Guarantee Top Strip */}
+      <View style={styles.amberStrip}>
+        <Ionicons name="shield-checkmark-outline" size={15} color={Colors.warningAmberDark} />
+        <Text style={styles.amberText}>
+          Garansi Tarif Terkunci aktif untuk rute komuter terjadwal &gt;
+        </Text>
+      </View>
 
-          {stops.map((addr, idx) => (
-            <View key={idx} style={styles.stopRow}>
-              <View style={styles.seqBadge}>
-                <Text style={styles.seqText}>{idx + 1}</Text>
-              </View>
-              <TextInput
-                value={addr}
-                onChangeText={(txt) =>
-                  setStops((prev) => prev.map((s, i) => (i === idx ? txt : s)))
-                }
-                style={styles.input}
-              />
-              <View style={styles.reorderCol}>
-                <Pressable onPress={() => moveStop(idx, -1)} style={styles.smallIconBtn}>
-                  <Ionicons name="chevron-up" size={14} color={Colors.dark} />
-                </Pressable>
-                <Pressable onPress={() => moveStop(idx, 1)} style={styles.smallIconBtn}>
-                  <Ionicons name="chevron-down" size={14} color={Colors.dark} />
-                </Pressable>
-              </View>
-              {stops.length > 1 && (
-                <Pressable
-                  onPress={() => setStops((prev) => prev.filter((_, i) => i !== idx))}
-                  style={styles.delBtn}
-                >
-                  <Ionicons name="trash-outline" size={14} color={Colors.alertRed} />
-                </Pressable>
-              )}
-            </View>
-          ))}
-
-          {stops.length < 3 && (
-            <Pressable
-              style={styles.addBtn}
-              onPress={() => setStops((prev) => [...prev, 'Stasiun MRT Senayan'])}
-            >
-              <Text style={styles.addBtnText}>+ Tambah Titik Singgah (Maks 3)</Text>
-            </Pressable>
-          )}
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <View style={styles.mintPill}>
+          <Text style={styles.mintPillText}>⇄ MULTI-STOP COMMUTE</Text>
         </View>
 
-        {/* Favorite Driver Selector */}
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>⭐ Prioritaskan Driver Favorit (Rating 5.0)</Text>
-          <Text style={styles.desc}>
-            Penawaran eksklusif 10 detik pertama bila driver berada dalam radius 3 km.
-          </Text>
+        <Text style={styles.headline}>Atur Rute Multi-Stop &amp; Driver</Text>
+        <Text style={styles.lead}>
+          Susun hingga 3 titik singgah berurutan untuk perjalanan komuter rutin Anda.
+        </Text>
 
-          {drivers.map((drv) => {
-            const selected = selectedDriverId === drv.driverId;
+        {/* Urutan Titik Perjalanan (1-3 Waypoints) */}
+        <View style={[styles.card, Shadows.card]}>
+          <View style={styles.rowBetween}>
+            <View>
+              <Text style={styles.cardHeading}>Urutan Titik Perjalanan</Text>
+              <Text style={styles.subMuted}>Gunakan panah untuk menukar urutan singgah</Text>
+            </View>
+            <View style={styles.countChip}>
+              <Text style={styles.countChipText}>{stops.length} / 3 Titik</Text>
+            </View>
+          </View>
+
+          {stops.map((addr, idx) => {
+            const isFirst = idx === 0;
+            const isLast = idx === stops.length - 1;
+            const badgeBg = isFirst
+              ? Colors.primary
+              : isLast
+                ? Colors.alertRed
+                : Colors.commuteBlueBright;
+            const tagText = isFirst
+              ? 'Titik Awal • 07:00 WIB'
+              : isLast
+                ? 'Tujuan Akhir • Est. 07:42 WIB'
+                : `Singgah ${idx} • +8 mnt transit`;
+
             return (
-              <Pressable
-                key={drv.driverId}
-                onPress={() => setSelectedDriverId(selected ? null : drv.driverId)}
-                style={[styles.driverCard, selected && styles.driverCardActive]}
-              >
-                <View style={styles.avatar}>
-                  <Text style={styles.avatarText}>{drv.initials}</Text>
+              <View key={idx} style={styles.stopCard}>
+                <View style={[styles.stopCircle, { backgroundColor: badgeBg }]}>
+                  <Ionicons
+                    name={isFirst ? 'radio-button-on' : isLast ? 'location' : 'people'}
+                    size={14}
+                    color="#FFFFFF"
+                  />
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.driverName}>
-                    {drv.name} {drv.vehicleType === 'EV' ? '⚡' : ''}
-                  </Text>
-                  <Text style={styles.driverSub}>
-                    ★ {drv.rating.toFixed(2)} • {drv.vehicleModel} • {drv.distanceKm} km
-                  </Text>
+
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={styles.stopTag}>{tagText}</Text>
+                  <TextInput
+                    value={addr}
+                    onChangeText={(txt) =>
+                      setStops((prev) => prev.map((s, i) => (i === idx ? txt : s)))
+                    }
+                    style={styles.stopInput}
+                  />
+                  {!isFirst && !isLast && (
+                    <View style={styles.waitHintBox}>
+                      <Text style={styles.waitHintText}>
+                        💬 &quot;Tunggu maksimal 5 menit di titik singgah (300 dtk)&quot;
+                      </Text>
+                    </View>
+                  )}
                 </View>
-                <Ionicons
-                  name={selected ? 'checkmark-circle' : 'ellipse-outline'}
-                  size={22}
-                  color={selected ? Colors.commuteBlue : '#CBD5E1'}
-                />
-              </Pressable>
+
+                <View style={styles.reorderCol}>
+                  <Pressable onPress={() => moveStop(idx, -1)} style={styles.reorderBtn}>
+                    <Ionicons name="chevron-up" size={14} color={Colors.dark} />
+                  </Pressable>
+                  <Pressable onPress={() => moveStop(idx, 1)} style={styles.reorderBtn}>
+                    <Ionicons name="chevron-down" size={14} color={Colors.dark} />
+                  </Pressable>
+                  {stops.length > 1 && (
+                    <Pressable
+                      onPress={() => setStops((prev) => prev.filter((_, i) => i !== idx))}
+                      style={[styles.reorderBtn, { backgroundColor: Colors.errorContainer }]}
+                    >
+                      <Ionicons name="trash-outline" size={12} color={Colors.alertRed} />
+                    </Pressable>
+                  )}
+                </View>
+              </View>
             );
           })}
+
+          <Pressable
+            disabled={stops.length >= 3}
+            style={[styles.addStopBtn, stops.length >= 3 && { opacity: 0.55 }]}
+            onPress={() => setStops((prev) => [...prev, 'SD Menteng 01 (Antar Anak)'])}
+          >
+            <Text style={styles.addStopText}>
+              {stops.length >= 3
+                ? '⊕ + Tambah Titik Singgah (Batas 3 Tercapai)'
+                : '⊕ + Tambah Titik Singgah (Maks. 3)'}
+            </Text>
+          </Pressable>
+        </View>
+
+        {/* Jadwal Pengambilan Rutin (7-Day Selector) */}
+        <View style={[styles.card, Shadows.card]}>
+          <View style={styles.rowBetween}>
+            <Text style={styles.cardHeading}>📅 Jadwal Pengambilan Rutin</Text>
+            <Text style={styles.greenMeta}>{activeDays.length} Hari Aktif</Text>
+          </View>
+
+          <View style={styles.daysRow}>
+            {WEEKDAYS.map((day) => {
+              const on = activeDays.includes(day);
+              return (
+                <Pressable
+                  key={day}
+                  onPress={() => toggleDay(day)}
+                  style={[styles.dayPill, on && styles.dayPillOn]}
+                >
+                  <Text style={[styles.dayText, on && styles.dayTextOn]}>{day}</Text>
+                  {on && <View style={styles.dayDot} />}
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <View style={styles.timeRowBox}>
+            <View>
+              <Text style={styles.subMuted}>Waktu Jemput Rutin</Text>
+              <Text style={styles.timeValue}>07:00 WIB</Text>
+            </View>
+            <View style={styles.changeTimePill}>
+              <Text style={styles.changeTimeText}>Ubah Waktu</Text>
+            </View>
+          </View>
+
+          <View style={styles.rowBetween}>
+            <View style={{ flex: 1, paddingRight: 10 }}>
+              <Text style={styles.stopInput}>Notifikasi Otomatis H-15 Menit</Text>
+              <Text style={styles.subMuted}>
+                Dapatkan kabar saat driver mulai berjalan menuju titik jemput
+              </Text>
+            </View>
+            <Switch
+              value={h15Notify}
+              onValueChange={setH15Notify}
+              trackColor={{ false: '#CBD5E1', true: Colors.primary }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+        </View>
+
+        {/* Prioritas Mitra Driver Favorit */}
+        <View style={[styles.card, Shadows.card]}>
+          <View style={styles.rowBetween}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.cardHeading}>⭐ Prioritas Mitra Driver Favorit</Text>
+              <Text style={styles.subMuted}>
+                Penawaran eksklusif 10 detik pertama ke mitra bintang 5 (≤ 3 km)
+              </Text>
+            </View>
+            <Switch
+              value={favoritePriority}
+              onValueChange={setFavoritePriority}
+              trackColor={{ false: '#CBD5E1', true: Colors.primary }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+
+          {favoritePriority &&
+            drivers.slice(0, 3).map((drv) => {
+              const selected = selectedDriverId === drv.driverId;
+              return (
+                <Pressable
+                  key={drv.driverId}
+                  onPress={() => setSelectedDriverId(drv.driverId)}
+                  style={[styles.driverCard, selected && styles.driverCardSelected]}
+                >
+                  <View style={styles.driverAvatar}>
+                    <Text style={styles.driverAvatarText}>{drv.initials}</Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <View style={styles.rowBetween}>
+                      <Text style={styles.driverName}>Pak {drv.name}</Text>
+                      <Text style={styles.starTag}>★ {drv.rating.toFixed(1)}</Text>
+                    </View>
+                    <Text style={styles.subMuted}>
+                      {drv.vehicleModel} • {drv.vehiclePlate}
+                    </Text>
+                    <View style={styles.driverTagsRow}>
+                      <View style={styles.goSafeTiny}>
+                        <Text style={styles.goSafeTinyText}>GoSafe Verified</Text>
+                      </View>
+                      {drv.vehicleType === 'EV' && (
+                        <View style={styles.evTiny}>
+                          <Text style={styles.evTinyText}>EV Driver</Text>
+                        </View>
+                      )}
+                    </View>
+                  </View>
+                </Pressable>
+              );
+            })}
+        </View>
+
+        {/* Jaminan Bebas Lonjakan Card */}
+        <View style={styles.guaranteeBox}>
+          <View style={styles.lockCircle}>
+            <Ionicons name="lock-closed" size={20} color="#FFFFFF" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <View style={styles.rowBetween}>
+              <Text style={styles.guaranteeKicker}>JAMINAN BEBAS LONJAKAN</Text>
+              <View style={styles.hematDarkPill}>
+                <Text style={styles.hematDarkText}>Hemat 28%</Text>
+              </View>
+            </View>
+            <Text style={styles.guaranteePrice}>
+              Rp {subscription.fixedFareCap.toLocaleString('id-ID')}{' '}
+              <Text style={styles.subMuted}>/hari</Text>
+            </Text>
+            <Text style={styles.subMuted}>
+              Termasuk {stops.length} titik singgah &amp; bebas lonjakan macet pagi (Anti-Surge).
+            </Text>
+          </View>
         </View>
 
         {savedNotice && (
           <View style={styles.savedBox}>
-            <Text style={styles.savedText}>✓ Konfigurasi Multi-Stop &amp; Driver Favorit tersimpan!</Text>
+            <Text style={styles.savedText}>✓ Pengaturan Rute &amp; Jadwal berhasil disimpan!</Text>
           </View>
         )}
 
         <Pressable style={styles.saveBtn} onPress={handleSave}>
-          <Text style={styles.saveBtnText}>💾 Simpan Konfigurasi Jadwal Komuter</Text>
+          <Ionicons name="checkmark-circle-outline" size={18} color="#FFFFFF" />
+          <Text style={styles.saveBtnText}>Simpan Pengaturan Rute &amp; Jadwal</Text>
         </Pressable>
       </ScrollView>
     </SafeAreaView>
@@ -173,120 +329,165 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    height: 56,
+    backgroundColor: Colors.surfaceLowest,
   },
-  backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: Colors.surfaceMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  subLabel: { fontSize: 10, fontWeight: '800', color: Colors.textMuted },
-  title: { fontSize: 14, fontWeight: '900', color: Colors.dark },
-  scroll: { padding: 16, gap: 14, paddingBottom: 30 },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    gap: 10,
-  },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  sectionTitle: { fontSize: 12, fontWeight: '900', color: Colors.dark },
-  waitInfo: { fontSize: 10, fontWeight: '700', color: Colors.commuteBlue },
-  desc: { fontSize: 11, color: Colors.textSecondary },
-  stopRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  seqBadge: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: Colors.commuteBlue,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  seqText: { color: '#FFFFFF', fontSize: 11, fontWeight: '900' },
-  input: {
-    flex: 1,
-    backgroundColor: Colors.surfaceMuted,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    fontSize: 12,
-    fontWeight: '700',
-    color: Colors.dark,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  reorderCol: { gap: 2 },
-  smallIconBtn: {
-    width: 24,
-    height: 20,
-    borderRadius: 6,
-    backgroundColor: Colors.surfaceMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  delBtn: {
-    width: 28,
+  backBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  headerTitle: { fontSize: 16, fontFamily: Fonts.headingBold, color: Colors.dark },
+  avatarCircle: {
+    width: 34,
     height: 34,
-    borderRadius: 8,
-    backgroundColor: Colors.alertRedTint,
+    borderRadius: 17,
+    backgroundColor: Colors.primaryDeep,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  addBtn: {
-    paddingVertical: 10,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: Colors.commuteBlue,
-    backgroundColor: Colors.commuteBlueTint,
+  avatarText: { color: '#FFFFFF', fontSize: 11, fontFamily: Fonts.headingBold },
+  amberStrip: {
+    backgroundColor: Colors.warningAmberTint,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  amberText: { fontSize: 11, fontFamily: Fonts.headingSemiBold, color: Colors.warningAmberDark },
+  scroll: { padding: 16, gap: 12, paddingBottom: 32 },
+  mintPill: {
+    alignSelf: 'flex-start',
+    backgroundColor: Colors.secondaryFixed,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  mintPillText: { fontSize: 10, fontFamily: Fonts.headingExtraBold, color: Colors.onSecondaryFixed },
+  headline: { fontSize: 21, fontFamily: Fonts.headingBold, color: Colors.dark },
+  lead: { fontSize: 12, fontFamily: Fonts.bodyRegular, color: Colors.textSecondary, lineHeight: 18 },
+  card: { backgroundColor: Colors.surfaceLowest, borderRadius: 18, padding: 15, gap: 12 },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  cardHeading: { fontSize: 14, fontFamily: Fonts.headingBold, color: Colors.dark },
+  subMuted: { fontSize: 11, fontFamily: Fonts.bodyRegular, color: Colors.textSecondary },
+  countChip: { backgroundColor: Colors.surfaceLow, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  countChipText: { fontSize: 10, fontFamily: Fonts.headingBold, color: Colors.dark },
+  stopCard: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    backgroundColor: Colors.surfaceLow,
+    borderRadius: 14,
+    padding: 11,
+  },
+  stopCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 2,
+  },
+  stopTag: { fontSize: 10, fontFamily: Fonts.headingBold, color: Colors.primaryDeep },
+  stopInput: { fontSize: 13, fontFamily: Fonts.headingBold, color: Colors.dark, paddingVertical: 2 },
+  waitHintBox: { backgroundColor: Colors.surfaceContainer, borderRadius: 8, padding: 7 },
+  waitHintText: { fontSize: 10, fontFamily: Fonts.bodyMedium, color: Colors.textSecondary },
+  reorderCol: { gap: 4 },
+  reorderBtn: {
+    width: 26,
+    height: 24,
+    borderRadius: 8,
+    backgroundColor: Colors.surfaceLowest,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addStopBtn: {
+    backgroundColor: Colors.surfaceLow,
+    borderRadius: 999,
+    paddingVertical: 11,
     alignItems: 'center',
   },
-  addBtnText: { color: Colors.commuteBlue, fontSize: 12, fontWeight: '800' },
+  addStopText: { fontSize: 12, fontFamily: Fonts.headingSemiBold, color: Colors.textSecondary },
+  greenMeta: { fontSize: 11, fontFamily: Fonts.headingBold, color: Colors.primaryDeep },
+  daysRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 4 },
+  dayPill: {
+    flex: 1,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: Colors.surfaceLow,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
+  },
+  dayPillOn: { backgroundColor: Colors.primary },
+  dayText: { fontSize: 11, fontFamily: Fonts.headingBold, color: Colors.dark },
+  dayTextOn: { color: '#FFFFFF' },
+  dayDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#FFFFFF' },
+  timeRowBox: {
+    backgroundColor: Colors.surfaceLow,
+    borderRadius: 14,
+    padding: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  timeValue: { fontSize: 18, fontFamily: Fonts.headingExtraBold, color: Colors.dark },
+  changeTimePill: { backgroundColor: Colors.surfaceLowest, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999 },
+  changeTimeText: { fontSize: 11, fontFamily: Fonts.headingBold, color: Colors.primaryDeep },
   driverCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    padding: 10,
-    borderRadius: 12,
-    backgroundColor: Colors.surfaceMuted,
-    borderWidth: 1,
-    borderColor: Colors.border,
+    backgroundColor: Colors.surfaceLow,
+    borderRadius: 14,
+    padding: 12,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
   },
-  driverCardActive: { backgroundColor: Colors.commuteBlueTint, borderColor: Colors.commuteBlue },
-  avatar: {
-    width: 36,
-    height: 36,
+  driverCardSelected: { borderColor: Colors.primary, backgroundColor: Colors.primaryTint },
+  driverAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: Colors.inverseSurface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  driverAvatarText: { color: '#FFFFFF', fontSize: 14, fontFamily: Fonts.headingBold },
+  driverName: { fontSize: 13, fontFamily: Fonts.headingBold, color: Colors.dark },
+  starTag: { fontSize: 11, fontFamily: Fonts.headingBold, color: Colors.warningAmberDark },
+  driverTagsRow: { flexDirection: 'row', gap: 6, marginTop: 5 },
+  goSafeTiny: { backgroundColor: Colors.secondaryFixed, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999 },
+  goSafeTinyText: { fontSize: 9, fontFamily: Fonts.headingBold, color: Colors.onSecondaryFixed },
+  evTiny: { backgroundColor: '#DCFCE7', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999 },
+  evTinyText: { fontSize: 9, fontFamily: Fonts.headingBold, color: Colors.primaryDeep },
+  guaranteeBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: Colors.ecoTealTint,
     borderRadius: 18,
-    backgroundColor: Colors.dark,
+    padding: 14,
+  },
+  lockCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: Colors.primaryDeep,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { color: '#FFFFFF', fontSize: 11, fontWeight: '900' },
-  driverName: { fontSize: 12, fontWeight: '900', color: Colors.dark },
-  driverSub: { fontSize: 10, color: Colors.textSecondary, marginTop: 1 },
-  savedBox: {
-    backgroundColor: Colors.primaryTint,
-    padding: 10,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#BBF7D0',
-    alignItems: 'center',
-  },
-  savedText: { color: Colors.primaryDark, fontWeight: '800', fontSize: 12 },
+  guaranteeKicker: { fontSize: 10, fontFamily: Fonts.headingExtraBold, color: Colors.primaryDeep },
+  hematDarkPill: { backgroundColor: Colors.primaryDeep, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
+  hematDarkText: { color: '#FFFFFF', fontSize: 9, fontFamily: Fonts.headingBold },
+  guaranteePrice: { fontSize: 18, fontFamily: Fonts.headingExtraBold, color: Colors.dark, marginTop: 2 },
+  savedBox: { backgroundColor: Colors.primaryTint, padding: 10, borderRadius: 12, alignItems: 'center' },
+  savedText: { fontSize: 12, fontFamily: Fonts.headingBold, color: Colors.primaryDeep },
   saveBtn: {
-    height: 50,
+    height: 52,
     borderRadius: 999,
-    backgroundColor: Colors.commuteBlue,
+    backgroundColor: Colors.primary,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 8,
   },
-  saveBtnText: { color: '#FFFFFF', fontWeight: '900', fontSize: 13 },
+  saveBtnText: { color: '#FFFFFF', fontSize: 14, fontFamily: Fonts.headingBold },
 });

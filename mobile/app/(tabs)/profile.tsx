@@ -11,9 +11,11 @@ import {
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../../src/theme/tokens';
+import { useAuth } from '../../src/core/auth/AuthContext';
 import { useGojekStore } from '../../src/store/useGojekStore';
 
 export default function ProfileSafetyTabScreen() {
+  const { user, isSupabaseReady, signOut } = useAuth();
   const supabaseMode = useGojekStore((s) => s.supabaseMode);
   const emergencyContacts = useGojekStore((s) => s.emergencyContacts);
   const safetyAlerts = useGojekStore((s) => s.safetyAlerts);
@@ -50,6 +52,35 @@ export default function ProfileSafetyTabScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll}>
+        {/* Supabase Auth Session & Sign Out */}
+        <View style={styles.card}>
+          <View style={styles.rowBetween}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.sectionTitle}>🔐 Sesi Supabase Auth</Text>
+              <Text style={styles.muted}>
+                {user?.email
+                  ? `Masuk sebagai ${user.email}`
+                  : isSupabaseReady
+                    ? 'Belum masuk akun Supabase'
+                    : 'Mode Sandbox Lokal (mobile/.env belum diisi)'}
+              </Text>
+            </View>
+            <Text style={styles.ruleBadge}>{user ? 'Verified' : 'Sandbox'}</Text>
+          </View>
+
+          <Pressable
+            style={[styles.addBtn, { backgroundColor: Colors.alertRed }]}
+            onPress={async () => {
+              await signOut();
+              router.replace('/login');
+            }}
+          >
+            <Text style={styles.addBtnText}>
+              {user ? 'Keluar Akun (Sign Out)' : 'Buka Layar Login Supabase (/login)'}
+            </Text>
+          </Pressable>
+        </View>
+
         {/* Emergency Contacts (FR-13: 1..3 Max Enforced) */}
         <View style={styles.card}>
           <View style={styles.rowBetween}>

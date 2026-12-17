@@ -160,7 +160,9 @@ class SupabaseGateway(
                 this.password = password
             }
             RemoteActionResult(ok = true)
-        }.getOrElse { RemoteActionResult(ok = false, error = it.message ?: "Gagal masuk.") }
+        }.getOrElse {
+            RemoteActionResult(ok = false, error = sanitizeSupabaseAuthError(it.message, "Gagal masuk."))
+        }
     }
 
     suspend fun signUpWithEmail(email: String, password: String, fullName: String): RemoteActionResult {
@@ -178,7 +180,9 @@ class SupabaseGateway(
                 ok = true,
                 message = if (signedIn) null else "Pendaftaran berhasil. Cek email untuk konfirmasi akun sebelum masuk.",
             )
-        }.getOrElse { RemoteActionResult(ok = false, error = it.message ?: "Gagal mendaftar.") }
+        }.getOrElse {
+            RemoteActionResult(ok = false, error = sanitizeSupabaseAuthError(it.message, "Gagal mendaftar."))
+        }
     }
 
     suspend fun sendEmailOtp(email: String): RemoteActionResult {
@@ -191,7 +195,9 @@ class SupabaseGateway(
                 ok = true,
                 message = "Kode OTP 6 digit telah dikirim ke ${email.trim()}.",
             )
-        }.getOrElse { RemoteActionResult(ok = false, error = it.message ?: "Gagal mengirim OTP.") }
+        }.getOrElse {
+            RemoteActionResult(ok = false, error = sanitizeSupabaseAuthError(it.message, "Gagal mengirim OTP."))
+        }
     }
 
     suspend fun verifyEmailOtp(email: String, token: String): RemoteActionResult {
@@ -203,7 +209,9 @@ class SupabaseGateway(
                 token = token.trim(),
             )
             RemoteActionResult(ok = true)
-        }.getOrElse { RemoteActionResult(ok = false, error = it.message ?: "Kode OTP tidak valid.") }
+        }.getOrElse {
+            RemoteActionResult(ok = false, error = sanitizeSupabaseAuthError(it.message, "Kode OTP tidak valid."))
+        }
     }
 
     suspend fun signOut() {
@@ -348,5 +356,40 @@ class SupabaseGateway(
             ok = false,
             error = "Konfigurasi SUPABASE_URL dan SUPABASE_PUBLISHABLE_KEY belum diisi di local.properties. Gunakan Mode Sandbox Lokal untuk mencoba aplikasi.",
         )
+    }
+}
+
+internal fun sanitizeSupabaseAuthError(rawMessage: String?, fallback: String): String {
+    val raw = rawMessage?.trim().orEmpty()
+    if (raw.isEmpty()) return fallback
+
+    val lower = raw.lowercase()
+    return when {
+        "invalid_credentials" in lower || "invalid login credentials" in lower ->
+            "Email atau kata sandi salah, atau akun belum terdaftar. Coba cek kembali atau gunakan tab Daftar."
+        "email_not_confirmed" in lower || "email not confirmed" in lower ->
+            "Email belum dikonfirmasi. Buka tautan konfirmasi di kotak masuk email kamu terlebih dahulu."
+        "user_already_exists" in lower || "already registered" in lower ->
+            "Email ini sudah terdaftar. Silakan masuk lewat tab Masuk atau OTP Email."
+        "weak_password" in lower || "password should be at least" in lower ->
+            "Kata sandi terlalu lemah. Gunakan minimal 6 karakter."
+        "otp_expired" in lower || "token has expired" in lower || "invalid otp" in lower ->
+            "Kode OTP salah atau sudah kedaluwarsa. Minta kode OTP baru."
+        "over_email_send_rate_limit" in lower || "rate limit" in lower ->
+            "Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi."
+        "unable to resolve host" in lower || "timeout" in lower || "failed to connect" in lower ->
+            "Koneksi internet bermasalah. Periksa jaringan atau gunakan Mode Sinyal Lemah."
+        else -> {
+            // Strip Supabase-KT HTTP debug dump (URL/Headers/Http Method) so tokens never leak to UI
+            val cleanFirstLine = raw
+                .substringBefore("\nURL:")
+                .substringBefore("URL:")
+                .substringBefore("Headers:")
+                .lineSequence()
+                .firstOrNull { it.isNotBlank() }
+                ?.trim()
+                .orEmpty()
+            cleanFirstLine.ifEmpty { fallback }
+        }
     }
 }

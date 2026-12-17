@@ -1,6 +1,7 @@
 package com.nusantara.gojekclone.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,18 +11,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material.icons.filled.EditLocationAlt
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,13 +38,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.nusantara.gojekclone.data.repository.GoJakeRepository
 import com.nusantara.gojekclone.domain.model.CommuteSubStatus
 import com.nusantara.gojekclone.domain.model.CommuteSubscriptionRecord
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
 import com.nusantara.gojekclone.ui.components.ErrorStateCard
+import com.nusantara.gojekclone.ui.components.RouteTimelineCard
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import java.text.NumberFormat
 import java.time.LocalDate
@@ -62,21 +73,49 @@ fun CommuteScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(Color(0xFFF9FAFB))
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(text = "GoCommute Langganan (FR-15)", style = MaterialTheme.typography.headlineMedium)
-        Text(
-            text = "Tarif batas tetap anti-surge, rute 1 sampai 3 titik singgah, dan prioritas 10 detik untuk mitra favorit rating 5.0.",
-            style = MaterialTheme.typography.bodySmall,
-        )
+        Text(text = "GoCommute", style = MaterialTheme.typography.headlineMedium)
+
+        // Hero Anti-Surge Banner (SCR-08)
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = NusantaraColors.PrimaryFilled,
+        ) {
+            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = Color.White.copy(alpha = 0.18f),
+                ) {
+                    Text(
+                        text = "JAMINAN TARIF ANTI-SURGE",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
+                Text(
+                    text = "Bebas Pusing Lonjakan Tarif Jam Sibuk Pagi & Sore",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = Color.White,
+                )
+                Text(
+                    text = "Kunci tarif tetap untuk perjalanan harian ke kantor dengan prioritas penjemputan mitra favorit.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.92f),
+                )
+            }
+        }
 
         if (subscription == null) {
             EmptyStateCard(
-                title = "Belum Ada Paket GoCommute",
-                description = "Atur rute komuter harian dan mitra favorit untuk mendapatkan perlindungan tarif tetap.",
-                actionLabel = "Atur Paket GoCommute",
+                title = "Belum Ada Paket Komuter",
+                description = "Atur rute harian dan mitra favorit untuk mengunci tarif tetap.",
+                actionLabel = "Buat Paket GoCommute",
                 onAction = onConfigureRoute,
             )
             return
@@ -84,199 +123,162 @@ fun CommuteScreen(
 
         val isActive = subscription.status == CommuteSubStatus.ACTIVE
         val favoriteDriver = repository.driverCatalog.firstOrNull { it.driverId == subscription.preferredDriverId }
+        val remainingQuota = (subscription.quotaTotal - subscription.quotaUsed).coerceAtLeast(0)
+        val quotaProgress = (remainingQuota.toFloat() / subscription.quotaTotal.coerceAtLeast(1)).coerceIn(0f, 1f)
+        val originLabel = subscription.waypoints.firstOrNull()?.addressLabel ?: "Stasiun MRT Fatmawati"
+        val destLabel = subscription.waypoints.lastOrNull()?.addressLabel ?: "SCBD Tower 2"
 
+        Text(text = "Langganan Sedang Berjalan", style = MaterialTheme.typography.titleMedium)
+
+        // Active Subscription Card (SCR-08)
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = NusantaraColors.SurfaceCard,
-            border = BorderStroke(1.dp, NusantaraColors.Border),
-        ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(text = subscription.packageName, style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            text = "${subscription.scheduleLabel} | Berlaku s/d ${subscription.validUntilDate}",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = if (isActive) NusantaraColors.PrimaryTint else NusantaraColors.WarningBg,
-                    ) {
-                        Text(
-                            text = subscription.status.name,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (isActive) NusantaraColors.PrimaryFilled else NusantaraColors.WarningText,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        )
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(text = "Batas Tarif Anti-Surge", style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        text = "Maks Rp ${currency.format(subscription.fixedFareCap)}",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = NusantaraColors.PrimaryFilled,
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(text = "Kuota Perjalanan", style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        text = "${subscription.quotaUsed}/${subscription.quotaTotal} terpakai",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = NusantaraColors.TextPrimary,
-                    )
-                }
-
-                Text(
-                    text = if (favoriteDriver != null) {
-                        "Mitra Favorit (prioritas 10 dtk): ${favoriteDriver.name} (${favoriteDriver.rating}, ${favoriteDriver.vehiclePlate})"
-                    } else {
-                        "Mitra Favorit: otomatis terdekat"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = NusantaraColors.TertiaryBlue,
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    OutlinedButton(
-                        onClick = onConfigureRoute,
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(999.dp),
-                        border = BorderStroke(1.5.dp, NusantaraColors.PrimaryFilled),
-                    ) {
-                        Icon(
-                            Icons.Filled.Edit,
-                            contentDescription = "Ubah rute multi-stop dan driver favorit",
-                            tint = NusantaraColors.PrimaryFilled,
-                        )
-                        Spacer(modifier = Modifier.padding(horizontal = 3.dp))
-                        Text(
-                            text = "Atur Rute",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = NusantaraColors.PrimaryFilled,
-                        )
-                    }
-
-                    OutlinedButton(
-                        onClick = { scope.launch { repository.toggleCommuteStatus() } },
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(999.dp),
-                        border = BorderStroke(1.dp, NusantaraColors.Border),
-                    ) {
-                        Text(
-                            text = if (isActive) "Jeda Paket" else "Aktifkan Paket",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = NusantaraColors.TextPrimary,
-                        )
-                    }
-                }
-            }
-        }
-
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(20.dp),
             color = NusantaraColors.Canvas,
             border = BorderStroke(1.dp, NusantaraColors.Border),
         ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Rute Multi-Stop (${subscription.waypoints.size}/3 titik)",
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                subscription.waypoints.forEach { wp ->
-                    Text(
-                        text = "${wp.sequenceOrder}. ${wp.addressLabel} (tunggu maks ${wp.waitLimitSec / 60} mnt)",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = NusantaraColors.TextPrimary,
-                    )
-                }
-            }
-        }
-
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = NusantaraColors.InfoTint,
-            border = BorderStroke(1.dp, NusantaraColors.TertiaryBlue),
-        ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Icon(
-                        Icons.Filled.Schedule,
-                        contentDescription = "Jadwal pesanan anti-surge",
-                        tint = NusantaraColors.TertiaryBlue,
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (isActive) NusantaraColors.PrimaryTint else NusantaraColors.WarningBg,
+                    ) {
+                        Text(
+                            text = if (isActive) "PAKET AKTIF • ${subscription.quotaTotal} TRIP" else "PAKET DIJEDA",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (isActive) NusantaraColors.PrimaryFilled else NusantaraColors.WarningText,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
                     Text(
-                        text = "Simulasi Dispatch Slot $todaySlotKey",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = NusantaraColors.TertiaryBlue,
+                        text = subscription.scheduleLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = NusantaraColors.TextSecondary,
                     )
                 }
-                Text(
-                    text = "Tarif jam sibuk saat ini Rp ${currency.format(simulatedLiveSurgeFare)}. Dengan GoCommute kamu hanya membayar maks Rp ${currency.format(subscription.fixedFareCap)}.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = NusantaraColors.TextPrimary,
+
+                RouteTimelineCard(
+                    originLabel = originLabel,
+                    destinationLabel = destLabel,
                 )
 
-                Button(
-                    onClick = {
-                        dispatchError = null
-                        dispatchNotice = null
-                        scope.launch {
-                            val res = repository.dispatchCommuteOrder(
-                                slotKey = todaySlotKey,
-                                liveSurgeFare = simulatedLiveSurgeFare,
-                            )
-                            if (res.dispatched) {
-                                dispatchNotice = "Pesanan terjadwal dibuat (Rp ${currency.format(res.billedFare)}, hemat surge Rp ${currency.format(res.surgeSaved)})."
-                                onTripDispatched()
-                            } else {
-                                dispatchError = res.reason ?: "Gagal membuat pesanan terjadwal."
-                            }
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(999.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = NusantaraColors.TertiaryBlue,
-                        contentColor = Color.White,
-                    ),
+                // Locked fare strip
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = NusantaraColors.SurfaceCard,
                 ) {
-                    Text(text = "Pesan Slot Komuter Anti-Surge", style = MaterialTheme.typography.labelLarge)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column {
+                            Text(
+                                text = "Tarif Terkunci: Rp ${currency.format(subscription.fixedFareCap)} / trip",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = NusantaraColors.TextPrimary,
+                            )
+                            Text(
+                                text = "Tarif jam sibuk Rp ${currency.format(simulatedLiveSurgeFare)}",
+                                style = MaterialTheme.typography.labelSmall.copy(textDecoration = TextDecoration.LineThrough),
+                                color = NusantaraColors.TextSecondary,
+                            )
+                        }
+                        Surface(shape = RoundedCornerShape(8.dp), color = NusantaraColors.PrimaryTint) {
+                            val pct = (((simulatedLiveSurgeFare - subscription.fixedFareCap).coerceAtLeast(0)) * 100) / simulatedLiveSurgeFare
+                            Text(
+                                text = "Hemat $pct%",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = NusantaraColors.PrimaryFilled,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
+                }
+
+                // Quota bar
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(text = "Sisa Kuota Langganan", style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            text = "$remainingQuota dari ${subscription.quotaTotal} Perjalanan",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = NusantaraColors.PrimaryFilled,
+                        )
+                    }
+                    LinearProgressIndicator(
+                        progress = { quotaProgress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(999.dp)),
+                        color = NusantaraColors.PrimaryAccent,
+                        trackColor = NusantaraColors.PrimaryTint,
+                    )
+                    Text(
+                        text = "Berlaku hingga ${subscription.validUntilDate}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = NusantaraColors.TextSecondary,
+                    )
+                }
+
+                // Active / Pause Toggle Row
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = if (isActive) "Penjemputan Terjadwal Aktif" else "Penjemputan Dijeda Sementara",
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    Switch(
+                        checked = isActive,
+                        onCheckedChange = { scope.launch { repository.toggleCommuteStatus() } },
+                    )
                 }
             }
         }
+
+        // 3 Benefit Pills (SCR-08)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            CommuteBenefitTile("Prioritas", "Driver 5.0", Icons.Filled.Star, Modifier.weight(1f))
+            CommuteBenefitTile("Anti-Surge", "Tarif Tetap", Icons.Filled.Shield, Modifier.weight(1f))
+            CommuteBenefitTile("Armada EV", "Hemat CO2", Icons.Filled.Eco, Modifier.weight(1f))
+        }
+
+        Text(text = "Pengaturan Rute & Rutinitas", style = MaterialTheme.typography.titleMedium)
+
+        CommuteSettingsRow(
+            title = "Atur Rute & Titik Singgah",
+            subtitle = "${subscription.waypoints.size} titik: " + subscription.waypoints.joinToString(" -> ") { it.addressLabel.substringBefore(",") },
+            icon = Icons.Filled.EditLocationAlt,
+            onClick = onConfigureRoute,
+        )
+
+        CommuteSettingsRow(
+            title = "Driver Langganan Terhubung",
+            subtitle = favoriteDriver?.let { "${it.name} (${it.rating}) • Prioritas 10 detik" } ?: "Otomatis driver rating tertinggi",
+            icon = Icons.Filled.Schedule,
+            onClick = onConfigureRoute,
+        )
 
         if (dispatchError != null) {
             ErrorStateCard(
-                title = "Dispatch Diblokir Aturan FR-15",
+                title = "Penjemputan Tidak Dapat Dibuat",
                 message = dispatchError.orEmpty(),
             )
         }
@@ -295,6 +297,100 @@ fun CommuteScreen(
                     modifier = Modifier.padding(14.dp),
                 )
             }
+        }
+
+        Button(
+            onClick = {
+                dispatchError = null
+                dispatchNotice = null
+                scope.launch {
+                    val res = repository.dispatchCommuteOrder(
+                        slotKey = todaySlotKey,
+                        liveSurgeFare = simulatedLiveSurgeFare,
+                    )
+                    if (res.dispatched) {
+                        dispatchNotice = "Driver komuter dipesan (Rp ${currency.format(res.billedFare)}, hemat surge Rp ${currency.format(res.surgeSaved)})."
+                        onTripDispatched()
+                    } else if (res.duplicatePreventedByLock) {
+                        dispatchError = "Pesanan untuk jadwal pagi ini sudah aktif agar tidak terjadi pemesanan ganda."
+                    } else {
+                        dispatchError = res.reason ?: "Gagal memesan perjalanan komuter."
+                    }
+                }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 52.dp),
+            shape = RoundedCornerShape(999.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = NusantaraColors.PrimaryFilled,
+                contentColor = Color.White,
+            ),
+        ) {
+            Text(text = "Pesan Perjalanan Komuter Sekarang", style = MaterialTheme.typography.labelLarge)
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun CommuteBenefitTile(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        color = NusantaraColors.Canvas,
+        border = BorderStroke(1.dp, NusantaraColors.Border),
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(icon, contentDescription = null, tint = NusantaraColors.PrimaryFilled, modifier = Modifier.size(20.dp))
+            Text(text = title, style = MaterialTheme.typography.labelMedium, color = NusantaraColors.TextPrimary)
+            Text(text = subtitle, style = MaterialTheme.typography.labelSmall, color = NusantaraColors.TextSecondary)
+        }
+    }
+}
+
+@Composable
+private fun CommuteSettingsRow(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = NusantaraColors.Canvas,
+        border = BorderStroke(1.dp, NusantaraColors.Border),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 60.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(icon, contentDescription = null, tint = NusantaraColors.PrimaryFilled)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = title, style = MaterialTheme.typography.labelLarge, color = NusantaraColors.TextPrimary)
+                Text(text = subtitle, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = title,
+                tint = NusantaraColors.TextSecondary,
+            )
         }
     }
 }

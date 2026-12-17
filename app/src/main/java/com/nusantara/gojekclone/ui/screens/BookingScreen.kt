@@ -1,8 +1,9 @@
 package com.nusantara.gojekclone.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,17 +13,22 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,7 +45,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.nusantara.gojekclone.data.repository.GoJakeRepository
 import com.nusantara.gojekclone.domain.model.ServiceType
@@ -48,6 +56,9 @@ import com.nusantara.gojekclone.domain.rules.MobilityFeatureRules
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
 import com.nusantara.gojekclone.ui.components.ErrorStateCard
 import com.nusantara.gojekclone.ui.components.NetworkBanner
+import com.nusantara.gojekclone.ui.components.RouteTimelineCard
+import com.nusantara.gojekclone.ui.components.RouteVectorCanvas
+import com.nusantara.gojekclone.ui.components.SheetDragHandle
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import java.text.NumberFormat
 import java.util.Locale
@@ -66,45 +77,62 @@ fun BookingScreen(
     val scope = rememberCoroutineScope()
     var origin by remember { mutableStateOf("Stasiun MRT Fatmawati") }
     var destination by remember { mutableStateOf("SCBD Tower 2, Jakarta Selatan") }
+    var editingAddresses by remember { mutableStateOf(false) }
     var selectedService by remember { mutableStateOf(initialService) }
     var evOnly by remember { mutableStateOf(initialService == ServiceType.GOGREEN_EV) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var bookingInProgress by remember { mutableStateOf(false) }
 
     val distanceKm = 7.4
-    val estimatedFare = SafetyAndOfflineRules.estimateFare(selectedService, distanceKm)
     val currency = NumberFormat.getNumberInstance(Locale("in", "ID"))
-    val availableDrivers = MobilityFeatureRules.filterDriversByEv(
-        repository.driverCatalog,
-        evOnly || selectedService == ServiceType.GOGREEN_EV,
-    )
+    val goRideFare = SafetyAndOfflineRules.estimateFare(ServiceType.GORIDE, distanceKm)
+    val goCarFare = SafetyAndOfflineRules.estimateFare(ServiceType.GOCAR, distanceKm)
+    val goGreenFare = SafetyAndOfflineRules.estimateFare(ServiceType.GOGREEN_EV, distanceKm)
+    val goBarengFare = (goCarFare * 0.65).toInt() / 1000 * 1000
+
+    val activeFare = when (selectedService) {
+        ServiceType.GORIDE -> goRideFare
+        ServiceType.GOCAR -> goCarFare
+        ServiceType.GOGREEN_EV -> goGreenFare
+        ServiceType.GOBARENG -> goBarengFare
+    }
+    val evCount = MobilityFeatureRules.filterDriversByEv(repository.driverCatalog, true).size
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
+            .background(NusantaraColors.Canvas)
             .navigationBarsPadding(),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Kembali ke Beranda",
-                    tint = NusantaraColors.TextPrimary,
-                )
-            }
-            Text(
-                text = "Pesan Layanan",
-                style = MaterialTheme.typography.headlineSmall,
+        // Map-first upper canvas (SCR-02)
+        Box(modifier = Modifier.fillMaxWidth()) {
+            RouteVectorCanvas(
+                plannedCorridor = SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR,
+                currentPosition = SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR.first(),
+                deviationKm = 0.0,
+                isSosActive = false,
+                height = 230.dp,
+                topLeftPillText = "Trafik Lancar • Est. 14 mnt",
+                showCornerRadius = false,
             )
+
+            Surface(
+                modifier = Modifier
+                    .statusBarsPadding()
+                    .padding(12.dp)
+                    .size(44.dp),
+                shape = CircleShape,
+                color = NusantaraColors.Canvas,
+                shadowElevation = 4.dp,
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Kembali ke Beranda",
+                        tint = NusantaraColors.TextPrimary,
+                    )
+                }
+            }
         }
 
         if (signalState.recommendLiteMode || !signalState.isConnected) {
@@ -115,157 +143,183 @@ fun BookingScreen(
             )
         }
 
-        Column(
+        // Rounded Bottom Sheet Content (SCR-02)
+        Surface(
             modifier = Modifier
                 .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            OutlinedTextField(
-                value = origin,
-                onValueChange = { origin = it },
-                label = { Text("Titik Jemput") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                value = destination,
-                onValueChange = { destination = it },
-                label = { Text("Tujuan Perjalanan") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Text(text = "Pilih Layanan", style = MaterialTheme.typography.titleMedium)
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                ServiceType.entries.forEach { svc ->
-                    val selected = svc == selectedService
-                    FilterChip(
-                        selected = selected,
-                        onClick = {
-                            if (svc == ServiceType.GOBARENG) {
-                                onOpenGoBareng()
-                            } else {
-                                selectedService = svc
-                                if (svc == ServiceType.GOGREEN_EV) evOnly = true
-                            }
-                        },
-                        label = {
-                            Text(
-                                text = svc.label,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (selected) NusantaraColors.PrimaryFilled else NusantaraColors.TextSecondary,
-                            )
-                        },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(999.dp),
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = NusantaraColors.PrimaryTint,
-                            containerColor = NusantaraColors.SurfaceCard,
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = selected,
-                            borderColor = NusantaraColors.Border,
-                            selectedBorderColor = NusantaraColors.PrimaryAccent,
-                        ),
-                    )
-                }
-            }
-
-            // FR-16 GoGreen EV-Only Fleet Filter
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = NusantaraColors.EcoTint,
-                border = BorderStroke(1.dp, NusantaraColors.SecondaryTeal),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Filter Armada Listrik EV (GoGreen)",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = NusantaraColors.SecondaryTeal,
-                        )
-                        Text(
-                            text = "${availableDrivers.size} mitra cocok. Armada EV menghemat ~${(distanceKm * 120).toInt()} g CO2 & menambah Eco-Points.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = NusantaraColors.TextPrimary,
-                        )
-                    }
-                    Switch(
-                        checked = evOnly || selectedService == ServiceType.GOGREEN_EV,
-                        onCheckedChange = { checked ->
-                            evOnly = checked
-                            if (!checked && selectedService == ServiceType.GOGREEN_EV) {
-                                selectedService = ServiceType.GOCAR
-                            }
-                        },
-                    )
-                }
-            }
-
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = NusantaraColors.SurfaceCard,
-                border = BorderStroke(1.dp, NusantaraColors.Border),
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(text = "Estimasi Tarif (${selectedService.label})", style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            text = "Rp ${currency.format(estimatedFare)}",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = NusantaraColors.PrimaryFilled,
-                        )
-                    }
-                    Text(
-                        text = "Estimasi jarak ${String.format("%.1f", distanceKm)} km. GoSafe SOS & deteksi deviasi rute aktif otomatis.",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    availableDrivers.firstOrNull()?.let { drv ->
-                        Text(
-                            text = "Mitra terdekat: ${drv.name} (${drv.vehicleModel}, ${drv.vehicleType}, ${drv.distanceKm} km)",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = NusantaraColors.TextPrimary,
-                        )
-                    }
-                }
-            }
-
-            if (errorMessage != null) {
-                ErrorStateCard(
-                    title = "Input Belum Lengkap",
-                    message = errorMessage.orEmpty(),
-                )
-            }
-        }
-
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
+                .fillMaxWidth(),
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
             color = NusantaraColors.Canvas,
             shadowElevation = 8.dp,
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                SheetDragHandle()
+
+                RouteTimelineCard(
+                    originLabel = origin,
+                    destinationLabel = destination,
+                    actionLabel = if (editingAddresses) "Selesai" else "Ubah",
+                    onActionClick = { editingAddresses = !editingAddresses },
+                )
+
+                if (editingAddresses) {
+                    OutlinedTextField(
+                        value = origin,
+                        onValueChange = { origin = it },
+                        label = { Text("Titik Jemput") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = destination,
+                        onValueChange = { destination = it },
+                        label = { Text("Tujuan Akhir") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                // EV Filter Pill Bar
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = NusantaraColors.EcoTint,
+                    border = BorderStroke(1.dp, NusantaraColors.SecondaryTeal),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Eco,
+                                contentDescription = null,
+                                tint = NusantaraColors.SecondaryTeal,
+                            )
+                            Column {
+                                Text(
+                                    text = "Prioritaskan Armada Listrik (EV)",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = NusantaraColors.SecondaryTeal,
+                                )
+                                Text(
+                                    text = "$evCount armada EV siap • hemat ${(distanceKm * 120).toInt()}g CO2",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = NusantaraColors.TextPrimary,
+                                )
+                            }
+                        }
+                        Switch(
+                            checked = evOnly || selectedService == ServiceType.GOGREEN_EV,
+                            onCheckedChange = { checked ->
+                                evOnly = checked
+                                if (checked && selectedService == ServiceType.GOCAR) {
+                                    selectedService = ServiceType.GOGREEN_EV
+                                }
+                            },
+                        )
+                    }
+                }
+
+                Text(text = "Pilih Layanan", style = MaterialTheme.typography.titleMedium)
+
+                RideOptionCard(
+                    title = "GoBareng Carpool",
+                    subtitle = "Berbagi rute searah • maks +6 mnt",
+                    badge = "Hemat 35%",
+                    badgeBg = NusantaraColors.InfoTint,
+                    badgeFg = NusantaraColors.TertiaryBlue,
+                    etaLabel = "18 mnt",
+                    priceText = "Rp ${currency.format(goBarengFare)}",
+                    strikePrice = "Rp ${currency.format(goCarFare)}",
+                    icon = Icons.Filled.Groups,
+                    selected = selectedService == ServiceType.GOBARENG,
+                    onClick = { selectedService = ServiceType.GOBARENG },
+                )
+
+                RideOptionCard(
+                    title = "GoGreen EV",
+                    subtitle = "Hyundai Ioniq 5 / Electrum EV • Nol Emisi",
+                    badge = "Armada Listrik",
+                    badgeBg = NusantaraColors.EcoTint,
+                    badgeFg = NusantaraColors.SecondaryTeal,
+                    etaLabel = "14 mnt",
+                    priceText = "Rp ${currency.format(goGreenFare)}",
+                    strikePrice = null,
+                    icon = Icons.Filled.Eco,
+                    selected = selectedService == ServiceType.GOGREEN_EV,
+                    onClick = {
+                        selectedService = ServiceType.GOGREEN_EV
+                        evOnly = true
+                    },
+                )
+
+                RideOptionCard(
+                    title = "GoRide",
+                    subtitle = "1 penumpang • cepat di jam sibuk",
+                    badge = null,
+                    badgeBg = NusantaraColors.SurfaceCard,
+                    badgeFg = NusantaraColors.TextSecondary,
+                    etaLabel = "11 mnt",
+                    priceText = "Rp ${currency.format(goRideFare)}",
+                    strikePrice = null,
+                    icon = Icons.Filled.TwoWheeler,
+                    selected = selectedService == ServiceType.GORIDE,
+                    onClick = { selectedService = ServiceType.GORIDE },
+                )
+
+                RideOptionCard(
+                    title = "GoCar Reguler",
+                    subtitle = "1-4 penumpang • perjalanan privat",
+                    badge = null,
+                    badgeBg = NusantaraColors.SurfaceCard,
+                    badgeFg = NusantaraColors.TextSecondary,
+                    etaLabel = "15 mnt",
+                    priceText = "Rp ${currency.format(goCarFare)}",
+                    strikePrice = null,
+                    icon = Icons.Filled.DirectionsCar,
+                    selected = selectedService == ServiceType.GOCAR,
+                    onClick = { selectedService = ServiceType.GOCAR },
+                )
+
+                if (errorMessage != null) {
+                    ErrorStateCard(
+                        title = "Alamat Belum Lengkap",
+                        message = errorMessage.orEmpty(),
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+            }
+        }
+
+        // Sticky Bottom Booking CTA
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = NusantaraColors.Canvas,
+            shadowElevation = 10.dp,
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 val degraded = !signalState.isConnected || signalState.recommendLiteMode
                 Button(
                     enabled = !bookingInProgress,
@@ -279,6 +333,10 @@ fun BookingScreen(
                             onRedirectOfflineMode()
                             return@Button
                         }
+                        if (selectedService == ServiceType.GOBARENG) {
+                            onOpenGoBareng()
+                            return@Button
+                        }
                         scope.launch {
                             bookingInProgress = true
                             repository.createTrip(
@@ -287,6 +345,7 @@ fun BookingScreen(
                                 serviceType = selectedService,
                                 evOnly = evOnly,
                                 distanceKm = distanceKm,
+                                customFare = activeFare,
                             )
                             bookingInProgress = false
                             onTripStarted()
@@ -294,7 +353,7 @@ fun BookingScreen(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 48.dp),
+                        .heightIn(min = 52.dp),
                     shape = RoundedCornerShape(999.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (degraded) NusantaraColors.WarningText else NusantaraColors.PrimaryFilled,
@@ -303,13 +362,114 @@ fun BookingScreen(
                 ) {
                     Text(
                         text = if (degraded) {
-                            "Lanjutkan via Mode Offline & SMS 3456"
+                            "Lanjutkan via Mode Hemat & SMS 3456"
                         } else {
-                            "Pesan ${selectedService.label} (Rp ${currency.format(estimatedFare)})"
+                            "Pesan ${selectedService.label} • Rp ${currency.format(activeFare)}"
                         },
                         style = MaterialTheme.typography.labelLarge,
                     )
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Shield,
+                        contentDescription = null,
+                        tint = NusantaraColors.PrimaryFilled,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Spacer(modifier = Modifier.padding(horizontal = 3.dp))
+                    Text(
+                        text = "Dilindungi pemantauan rute & GoSafe 24/7",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = NusantaraColors.TextSecondary,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RideOptionCard(
+    title: String,
+    subtitle: String,
+    badge: String?,
+    badgeBg: Color,
+    badgeFg: Color,
+    etaLabel: String,
+    priceText: String,
+    strikePrice: String?,
+    icon: ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) NusantaraColors.PrimaryTint.copy(alpha = 0.45f) else NusantaraColors.Canvas,
+        border = BorderStroke(
+            width = if (selected) 2.dp else 1.dp,
+            color = if (selected) NusantaraColors.PrimaryAccent else NusantaraColors.Border,
+        ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .background(if (selected) NusantaraColors.PrimaryTint else NusantaraColors.SurfaceCard, RoundedCornerShape(12.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (selected) NusantaraColors.PrimaryFilled else NusantaraColors.TextPrimary,
+                )
+            }
+
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(text = title, style = MaterialTheme.typography.titleMedium)
+                    if (badge != null) {
+                        Surface(shape = RoundedCornerShape(6.dp), color = badgeBg) {
+                            Text(
+                                text = badge,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = badgeFg,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
+                }
+                Text(text = subtitle, style = MaterialTheme.typography.bodySmall)
+                Text(text = "Est. $etaLabel", style = MaterialTheme.typography.labelSmall, color = NusantaraColors.TextSecondary)
+            }
+
+            Column(horizontalAlignment = Alignment.End) {
+                if (strikePrice != null) {
+                    Text(
+                        text = strikePrice,
+                        style = MaterialTheme.typography.labelSmall.copy(textDecoration = TextDecoration.LineThrough),
+                        color = NusantaraColors.TextSecondary,
+                    )
+                }
+                Text(
+                    text = priceText,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (selected) NusantaraColors.PrimaryFilled else NusantaraColors.TextPrimary,
+                )
             }
         }
     }

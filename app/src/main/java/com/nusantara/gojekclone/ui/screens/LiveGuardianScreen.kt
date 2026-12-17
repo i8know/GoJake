@@ -1,16 +1,17 @@
 package com.nusantara.gojekclone.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,6 +19,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.LocalPolice
+import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -28,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,13 +44,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.nusantara.gojekclone.data.device.NativeIntents
 import com.nusantara.gojekclone.data.repository.GoJakeRepository
+import com.nusantara.gojekclone.domain.model.DriverInfo
 import com.nusantara.gojekclone.domain.model.GuardianSnapshot
 import com.nusantara.gojekclone.domain.model.LatLng
 import com.nusantara.gojekclone.domain.model.SafetyAlertStatus
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
+import com.nusantara.gojekclone.ui.components.DriverProfileCard
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
 import com.nusantara.gojekclone.ui.components.ErrorStateCard
 import com.nusantara.gojekclone.ui.components.LoadingStateCard
+import com.nusantara.gojekclone.ui.components.RouteTimelineCard
 import com.nusantara.gojekclone.ui.components.RouteVectorCanvas
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 
@@ -58,7 +67,7 @@ fun LiveGuardianScreen(
     var loading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var snapshot by remember { mutableStateOf<GuardianSnapshot?>(null) }
-    var reloadNonce by remember { mutableStateOf(0) }
+    var reloadNonce by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(shareToken, reloadNonce) {
         loading = true
@@ -66,7 +75,7 @@ fun LiveGuardianScreen(
         val loaded = runCatching { repository.loadGuardianSnapshot(shareToken) }
         loading = false
         if (loaded.isFailure) {
-            errorMessage = loaded.exceptionOrNull()?.message ?: "Gagal memuat data Live Guardian."
+            errorMessage = loaded.exceptionOrNull()?.message ?: "Gagal memuat pemantauan Live Guardian."
         } else {
             snapshot = loaded.getOrNull()
         }
@@ -91,130 +100,251 @@ fun LiveGuardianScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(Color(0xFFF9FAFB))
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .background(NusantaraColors.Canvas)
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) {
+            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Kembali",
                     tint = NusantaraColors.TextPrimary,
                 )
             }
-            Text(text = "Live Guardian (Publik)", style = MaterialTheme.typography.headlineSmall)
+            Text(text = "Live Guardian", style = MaterialTheme.typography.headlineSmall)
         }
 
         Column(
             modifier = Modifier
                 .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             when {
-                loading -> LoadingStateCard(message = "Memuat status Live Guardian untuk token $shareToken...")
-                errorMessage != null -> ErrorStateCard(
-                    title = "Gagal Memuat Live Guardian",
-                    message = errorMessage.orEmpty(),
-                    retryLabel = "Coba Muat Ulang",
-                    onRetry = { reloadNonce++ },
-                )
-                snapshot == null -> EmptyStateCard(
-                    title = "Tautan Guardian Tidak Ditemukan",
-                    description = "Token \"$shareToken\" tidak ditemukan atau masa retensi 30 hari telah berakhir. Jika membuka tautan dari perangkat lain, pastikan SUPABASE_URL dan migrasi public.fetch_guardian_by_token sudah aktif.",
-                    actionLabel = "Muat Ulang Token",
-                    onAction = { reloadNonce++ },
-                )
+                loading -> Column(modifier = Modifier.padding(16.dp)) {
+                    LoadingStateCard(message = "Memuat lokasi dan status perjalanan langsung...")
+                }
+                errorMessage != null -> Column(modifier = Modifier.padding(16.dp)) {
+                    ErrorStateCard(
+                        title = "Gagal Memuat Live Guardian",
+                        message = errorMessage.orEmpty(),
+                        retryLabel = "Coba Muat Ulang",
+                        onRetry = { reloadNonce++ },
+                    )
+                }
+                snapshot == null -> Column(modifier = Modifier.padding(16.dp)) {
+                    EmptyStateCard(
+                        title = "Tautan Pemantauan Tidak Ditemukan",
+                        description = "Tautan ini belum memiliki laporan darurat aktif atau masa retensi 30 harinya sudah berakhir.",
+                        actionLabel = "Muat Ulang",
+                        onAction = { reloadNonce++ },
+                    )
+                }
                 else -> {
                     val data = snapshot!!
                     val isOpen = data.alertStatus == SafetyAlertStatus.OPEN
 
-                    RouteVectorCanvas(
-                        plannedCorridor = SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR,
-                        currentPosition = data.liveLocation,
-                        deviationKm = data.deviationKm,
-                        isSosActive = isOpen,
-                    )
-
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        color = if (isOpen) NusantaraColors.AlertRedContainer else NusantaraColors.PrimaryTint,
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = if (isOpen) NusantaraColors.AlertRedFilled else NusantaraColors.PrimaryAccent,
-                        ),
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                text = if (isOpen) "Status Darurat: SOS AKTIF" else "Status Perjalanan: AMAN SELESAI",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = if (isOpen) NusantaraColors.OnAlertRedContainer else NusantaraColors.PrimaryFilled,
-                            )
-                            Text(
-                                text = "Tiket Satgas: ${data.satgasTicketId} (${data.satgasStatus})",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = NusantaraColors.TextPrimary,
-                            )
-                            Text(
-                                text = "Sumber data: ${data.sourceLabel} (mode baca saja)",
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-                    }
-
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        color = NusantaraColors.SurfaceCard,
-                        border = BorderStroke(1.dp, NusantaraColors.Border),
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(text = "Detail Kendaraan & Rute", style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                text = "Mitra: ${data.driverName} (${data.vehicleModel}, ${data.vehiclePlate})",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = NusantaraColors.TextPrimary,
-                            )
-                            Text(
-                                text = "Rute: ${data.originLabel} ke ${data.destinationLabel}",
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                            Text(
-                                text = "Deviasi rute: ${String.format("%.2f", data.deviationKm)} km",
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                            Text(
-                                text = "Bukti audio terenkripsi (SHA-256): ${data.encryptedAudioHash.take(20)}...",
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                            Text(
-                                text = "Retensi UU PDP hingga: ${data.audioRetentionUntilIso.take(10)}",
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-                    }
-
-                    Button(
-                        onClick = { NativeIntents.dialSatgasEmergency(context) },
+                    // Full-width Emergency Status Header Banner (SCR-05)
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(999.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = NusantaraColors.AlertRedFilled,
-                            contentColor = Color.White,
-                        ),
+                            .background(if (isOpen) NusantaraColors.AlertRedFilled else NusantaraColors.PrimaryFilled)
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Icon(Icons.Filled.Call, contentDescription = "Hubungi Satgas 1193")
-                        Spacer(modifier = Modifier.padding(horizontal = 4.dp))
-                        Text(text = "Hubungi Hotline Satgas 1193", style = MaterialTheme.typography.labelLarge)
+                        Text(
+                            text = if (isOpen) "SIAGA DARURAT AKTIF" else "KONDISI AMAN TERKONFIRMASI",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color.White.copy(alpha = 0.9f),
+                        )
+                        Text(
+                            text = if (isOpen) {
+                                "GoSafe SOS Diaktifkan oleh Penumpang"
+                            } else {
+                                "Laporan GoSafe Telah Ditutup Aman"
+                            },
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = Color.White,
+                        )
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            color = NusantaraColors.SurfaceDark,
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Shield,
+                                        contentDescription = null,
+                                        tint = NusantaraColors.PrimaryAccent,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Column {
+                                        Text(
+                                            text = "TIKET ${data.satgasTicketId}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color.White.copy(alpha = 0.78f),
+                                        )
+                                        Text(
+                                            text = if (isOpen) "Respons Satgas: Terhubung" else "Status: Siaga 24/7",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = Color.White,
+                                        )
+                                    }
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = NusantaraColors.PrimaryFilled,
+                                ) {
+                                    Text(
+                                        text = "Live",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color.White,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        RouteVectorCanvas(
+                            plannedCorridor = SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR,
+                            currentPosition = data.liveLocation,
+                            deviationKm = data.deviationKm,
+                            isSosActive = isOpen,
+                            height = 220.dp,
+                            vehiclePlate = data.vehiclePlate,
+                            topLeftPillText = "GPS Akurasi Tinggi",
+                        )
+
+                        RouteTimelineCard(
+                            originLabel = data.originLabel,
+                            destinationLabel = data.destinationLabel,
+                        )
+
+                        // 2-Column Telemetry Status Cards (SCR-05)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Surface(
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(16.dp),
+                                color = NusantaraColors.EcoTint,
+                                border = BorderStroke(1.dp, NusantaraColors.SecondaryTeal),
+                            ) {
+                                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Icon(
+                                        imageVector = Icons.Filled.GraphicEq,
+                                        contentDescription = null,
+                                        tint = NusantaraColors.SecondaryTeal,
+                                    )
+                                    Text(
+                                        text = "Audio Kabin AES-256",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = NusantaraColors.SecondaryTeal,
+                                    )
+                                    Text(
+                                        text = "Terenkripsi aman • retensi s/d ${data.audioRetentionUntilIso.take(10)}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = NusantaraColors.TextPrimary,
+                                    )
+                                }
+                            }
+
+                            Surface(
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(16.dp),
+                                color = NusantaraColors.Canvas,
+                                border = BorderStroke(1.dp, NusantaraColors.Border),
+                            ) {
+                                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Icon(
+                                        imageVector = Icons.Filled.MyLocation,
+                                        contentDescription = null,
+                                        tint = if (data.deviationKm > 1.0) NusantaraColors.AlertRedFilled else NusantaraColors.PrimaryFilled,
+                                    )
+                                    Text(
+                                        text = "Deviasi ${String.format("%.2f", data.deviationKm)} km",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = NusantaraColors.TextPrimary,
+                                    )
+                                    Text(
+                                        text = "Pemantauan langsung (mode baca saja)",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = NusantaraColors.TextSecondary,
+                                    )
+                                }
+                            }
+                        }
+
+                        DriverProfileCard(
+                            driver = DriverInfo(
+                                driverId = data.tripId,
+                                name = data.driverName,
+                                initials = data.driverName.split(" ").take(2).mapNotNull { it.firstOrNull() }.joinToString("").uppercase().ifEmpty { "MT" },
+                                rating = 4.95,
+                                vehicleModel = data.vehicleModel,
+                                vehiclePlate = data.vehiclePlate,
+                                serviceTier = "Mitra Terverifikasi",
+                            ),
+                        )
+
+                        Text(text = "Tindakan Respons Cepat", style = MaterialTheme.typography.titleMedium)
+
+                        Button(
+                            onClick = { NativeIntents.dialSatgasEmergency(context) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 50.dp),
+                            shape = RoundedCornerShape(999.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = NusantaraColors.AlertRedFilled,
+                                contentColor = Color.White,
+                            ),
+                        ) {
+                            Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.padding(horizontal = 4.dp))
+                            Text(text = "Hubungi Hotline Satgas GoSafe (1193)", style = MaterialTheme.typography.labelLarge)
+                        }
+
+                        Button(
+                            onClick = { NativeIntents.dialPoliceEmergency(context) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 50.dp),
+                            shape = RoundedCornerShape(999.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = NusantaraColors.SurfaceDark,
+                                contentColor = Color.White,
+                            ),
+                        ) {
+                            Icon(Icons.Filled.LocalPolice, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.padding(horizontal = 4.dp))
+                            Text(text = "Hubungi Kepolisian Darurat (110)", style = MaterialTheme.typography.labelLarge)
+                        }
+
+                        Spacer(modifier = Modifier.padding(bottom = 12.dp))
                     }
                 }
             }

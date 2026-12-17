@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -21,6 +20,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -40,6 +41,7 @@ import com.nusantara.gojekclone.data.repository.GoJakeRepository
 import com.nusantara.gojekclone.domain.model.CarpoolBookingRecord
 import com.nusantara.gojekclone.domain.model.TripRecord
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
+import com.nusantara.gojekclone.ui.components.DriverProfileCard
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
 import com.nusantara.gojekclone.ui.components.RouteVectorCanvas
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
@@ -59,172 +61,281 @@ fun GoBarengTrackingScreen(
     val scope = rememberCoroutineScope()
     val currency = NumberFormat.getNumberInstance(Locale("in", "ID"))
 
+    if (booking == null) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(16.dp),
+        ) {
+            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
+            }
+            EmptyStateCard(
+                title = "Belum Ada Perjalanan GoBareng",
+                description = "Konfirmasi pencocokan rute GoBareng untuk memantau urutan penjemputan bersama.",
+                actionLabel = "Kembali ke Beranda",
+                onAction = onBack,
+            )
+        }
+        return
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
+            .background(Color(0xFFF9FAFB))
             .navigationBarsPadding(),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Kembali ke Beranda",
-                    tint = NusantaraColors.TextPrimary,
-                )
+        Box(modifier = Modifier.fillMaxWidth()) {
+            RouteVectorCanvas(
+                plannedCorridor = SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR,
+                currentPosition = activeTrip?.currentLocation ?: SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR[1],
+                deviationKm = activeTrip?.deviationKm ?: 0.0,
+                isSosActive = false,
+                height = 230.dp,
+                vehiclePlate = booking.driver.vehiclePlate,
+                topLeftPillText = "Koridor Cepat • +${booking.estimatedDetourMin} mnt",
+                showCornerRadius = false,
+            )
+            Surface(
+                modifier = Modifier
+                    .statusBarsPadding()
+                    .padding(12.dp)
+                    .size(44.dp),
+                shape = CircleShape,
+                color = NusantaraColors.Canvas,
+                shadowElevation = 4.dp,
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Kembali",
+                        tint = NusantaraColors.TextPrimary,
+                    )
+                }
             }
-            Text(text = "Pelacakan Multi-Penumpang", style = MaterialTheme.typography.headlineSmall)
         }
 
-        if (booking == null) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                EmptyStateCard(
-                    title = "Belum Ada Pool GoBareng Aktif",
-                    description = "Konfirmasi pencocokan koridor GoBareng terlebih dahulu untuk memantau urutan penjemputan multi-penumpang.",
-                    actionLabel = "Kembali ke Beranda",
-                    onAction = onBack,
-                )
+        // Green Arrival Banner (SCR-07)
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            shape = RoundedCornerShape(16.dp),
+            color = NusantaraColors.PrimaryFilled,
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Menuju ${booking.destinationLabel}",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = "Tambahan waktu +${booking.estimatedDetourMin} mnt (sesuai jaminan <= 10 mnt)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.9f),
+                    )
+                }
+                Surface(shape = RoundedCornerShape(999.dp), color = Color.White) {
+                    Text(
+                        text = "Est. ${activeTrip?.etaMinutes ?: 14} mnt",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = NusantaraColors.PrimaryFilled,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
             }
-            return
         }
 
         Column(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            RouteVectorCanvas(
-                plannedCorridor = SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR,
-                currentPosition = activeTrip?.currentLocation ?: SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR.first(),
-                deviationKm = activeTrip?.deviationKm ?: 0.0,
-                isSosActive = false,
-            )
-
+            // Shared Route Sequence Card (SCR-07)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = NusantaraColors.SurfaceCard,
+                shape = RoundedCornerShape(18.dp),
+                color = NusantaraColors.Canvas,
                 border = BorderStroke(1.dp, NusantaraColors.Border),
             ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(text = booking.driver.name, style = MaterialTheme.typography.titleMedium)
+                        Text(text = "Urutan Rute Berbagi", style = MaterialTheme.typography.titleMedium)
+                        Surface(shape = RoundedCornerShape(999.dp), color = NusantaraColors.InfoTint) {
                             Text(
-                                text = "${booking.driver.vehicleModel} | ${booking.driver.vehiclePlate}",
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (booking.isEvPool) NusantaraColors.EcoTint else NusantaraColors.InfoTint,
-                        ) {
-                            Text(
-                                text = if (booking.isEvPool) "EV Pool | -${booking.discountPct}%" else "Pool -${booking.discountPct}%",
+                                text = "Carpool ${booking.coRiders.size} Orang",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = if (booking.isEvPool) NusantaraColors.SecondaryTeal else NusantaraColors.TertiaryBlue,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                color = NusantaraColors.TertiaryBlue,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                             )
                         }
                     }
-                    Text(
-                        text = "Tarif split kamu: Rp ${currency.format(booking.splitFare)} (hemat Rp ${currency.format(booking.regularFare - booking.splitFare)})",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = NusantaraColors.PrimaryFilled,
-                    )
-                    Text(
-                        text = "Tambahan waktu detour +${booking.estimatedDetourMin} menit | Kapasitas ${booking.coRiders.size}/${booking.maxSeats} kursi",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+
+                    booking.coRiders.sortedBy { it.pickupSeq }.forEach { rider ->
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (rider.isCurrentUser) NusantaraColors.PrimaryTint.copy(alpha = 0.5f) else NusantaraColors.SurfaceCard,
+                            border = if (rider.isCurrentUser) BorderStroke(1.dp, NusantaraColors.PrimaryAccent) else null,
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(30.dp)
+                                        .background(
+                                            if (rider.isCurrentUser) NusantaraColors.PrimaryFilled else NusantaraColors.TertiaryBlue,
+                                            CircleShape,
+                                        ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = rider.pickupSeq.toString(),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = Color.White,
+                                    )
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = if (rider.isCurrentUser) "${rider.alias} (Anda)" else rider.alias,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = NusantaraColors.TextPrimary,
+                                    )
+                                    Text(
+                                        text = "${rider.pickupLabel} ke ${rider.dropoffLabel}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Lock,
+                            contentDescription = null,
+                            tint = NusantaraColors.TextSecondary,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Text(
+                            text = "Privasi terjaga: identitas dan kontak lengkap penumpang lain tidak dibagikan.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = NusantaraColors.TextSecondary,
+                        )
+                    }
                 }
             }
 
-            Text(text = "Urutan Penjemputan (Privasi Terjaga)", style = MaterialTheme.typography.titleMedium)
+            DriverProfileCard(
+                driver = booking.driver,
+                trailingBadge = "Hemat ${booking.discountPct}%",
+            )
 
-            booking.coRiders.sortedBy { it.pickupSeq }.forEach { rider ->
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    color = if (rider.isCurrentUser) NusantaraColors.PrimaryTint else NusantaraColors.SurfaceCard,
-                    border = BorderStroke(
-                        width = 1.dp,
-                        color = if (rider.isCurrentUser) NusantaraColors.PrimaryAccent else NusantaraColors.Border,
-                    ),
-                ) {
+            // Locked Split Fare & Eco Contribution Card (SCR-07)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                color = NusantaraColors.Canvas,
+                border = BorderStroke(1.dp, NusantaraColors.Border),
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
-                        modifier = Modifier.padding(14.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .background(
-                                    color = if (rider.isCurrentUser) NusantaraColors.PrimaryFilled else NusantaraColors.TertiaryBlue,
-                                    shape = CircleShape,
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) {
+                        Column {
+                            Text(text = "TARIF TERKUNCI GOBARENG", style = MaterialTheme.typography.labelSmall)
                             Text(
-                                text = rider.pickupSeq.toString(),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = Color.White,
+                                text = "Rp ${currency.format(booking.splitFare)}",
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = NusantaraColors.PrimaryFilled,
                             )
                         }
-                        Column(modifier = Modifier.weight(1f)) {
+                        Surface(shape = RoundedCornerShape(8.dp), color = NusantaraColors.PrimaryTint) {
                             Text(
-                                text = if (rider.isCurrentUser) "${rider.alias} (Kamu)" else rider.alias,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = NusantaraColors.TextPrimary,
+                                text = "Hemat Rp ${currency.format(booking.regularFare - booking.splitFare)}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = NusantaraColors.PrimaryFilled,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                             )
+                        }
+                    }
+
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        color = NusantaraColors.EcoTint,
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Filled.Eco, contentDescription = null, tint = NusantaraColors.SecondaryTeal)
                             Text(
-                                text = "${rider.pickupLabel} ke ${rider.dropoffLabel}",
+                                text = "Berbagi 1 mobil di koridor ini membantu memangkas emisi CO2 dan menambah Eco-Points saat perjalanan selesai.",
                                 style = MaterialTheme.typography.bodySmall,
+                                color = NusantaraColors.SecondaryTeal,
                             )
                         }
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.padding(bottom = 8.dp))
         }
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = NusantaraColors.Canvas,
-            shadowElevation = 8.dp,
+            shadowElevation = 10.dp,
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 OutlinedButton(
                     onClick = onOpenGoSafePanel,
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 48.dp),
+                        .heightIn(min = 50.dp),
                     shape = RoundedCornerShape(999.dp),
                     border = BorderStroke(1.5.dp, NusantaraColors.AlertRedFilled),
                 ) {
                     Icon(
                         Icons.Filled.Security,
-                        contentDescription = "Buka GoSafe SOS",
+                        contentDescription = null,
                         tint = NusantaraColors.AlertRedFilled,
+                        modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.padding(horizontal = 3.dp))
                     Text(
-                        text = "GoSafe SOS",
+                        text = "SOS 1-Ketuk",
                         style = MaterialTheme.typography.labelLarge,
                         color = NusantaraColors.AlertRedFilled,
                     )
@@ -239,7 +350,7 @@ fun GoBarengTrackingScreen(
                     },
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 48.dp),
+                        .heightIn(min = 50.dp),
                     shape = RoundedCornerShape(999.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = NusantaraColors.PrimaryFilled,

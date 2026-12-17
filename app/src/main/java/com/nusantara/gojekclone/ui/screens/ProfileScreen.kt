@@ -1,7 +1,9 @@
 package com.nusantara.gojekclone.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,14 +12,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +50,8 @@ import androidx.compose.ui.unit.dp
 import com.nusantara.gojekclone.data.repository.GoJakeRepository
 import com.nusantara.gojekclone.domain.model.AuthSessionState
 import com.nusantara.gojekclone.domain.model.EmergencyContact
+import com.nusantara.gojekclone.domain.model.NetworkQuality
+import com.nusantara.gojekclone.domain.model.SignalSnapshot
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
 import com.nusantara.gojekclone.ui.components.ErrorStateCard
@@ -50,7 +62,9 @@ import kotlinx.coroutines.launch
 fun ProfileScreen(
     repository: GoJakeRepository,
     authState: AuthSessionState,
+    signalState: SignalSnapshot,
     contacts: List<EmergencyContact>,
+    onSimulateNetwork: (NetworkQuality?) -> Unit,
     onOpenOfflineMode: () -> Unit,
     onSignedOut: () -> Unit,
 ) {
@@ -59,48 +73,58 @@ fun ProfileScreen(
     var phone by remember { mutableStateOf("") }
     var relation by remember { mutableStateOf("Keluarga") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var showNetworkSimulator by remember { mutableStateOf(false) }
+
+    val displayName = authState.fullName ?: "Pengguna GoJake"
+    val initials = displayName.split(" ").take(2).mapNotNull { it.firstOrNull() }.joinToString("").uppercase().ifEmpty { "GJ" }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(Color(0xFFF9FAFB))
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(text = "Profil & Keamanan GoSafe", style = MaterialTheme.typography.headlineMedium)
-        Spacer(modifier = Modifier.height(12.dp))
+        Text(text = "Profil & Keamanan", style = MaterialTheme.typography.headlineMedium)
 
+        // User Profile Header Card
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = NusantaraColors.SurfaceCard,
+            shape = RoundedCornerShape(20.dp),
+            color = NusantaraColors.Canvas,
             border = BorderStroke(1.dp, NusantaraColors.Border),
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = authState.fullName ?: "Pengguna GoJake",
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = authState.email ?: "Mode Sandbox Lokal",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = if (authState.isSandboxMode) NusantaraColors.WarningBg else NusantaraColors.PrimaryTint,
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(54.dp)
+                        .background(NusantaraColors.PrimaryFilled, CircleShape),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = if (authState.isSandboxMode) "Mode Sandbox Lokal" else "Sesi Supabase Aktif",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (authState.isSandboxMode) NusantaraColors.WarningText else NusantaraColors.PrimaryFilled,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    )
+                    Text(text = initials, style = MaterialTheme.typography.titleMedium, color = Color.White)
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(text = displayName, style = MaterialTheme.typography.titleMedium)
+                    Text(text = authState.email ?: "Mode Sandbox Lokal", style = MaterialTheme.typography.bodySmall)
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = if (authState.isSandboxMode) NusantaraColors.WarningBg else NusantaraColors.PrimaryTint,
+                    ) {
+                        Text(
+                            text = if (authState.isSandboxMode) "Mode Sandbox Lokal" else "Akun Terverifikasi",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (authState.isSandboxMode) NusantaraColors.WarningText else NusantaraColors.PrimaryFilled,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        )
+                    }
                 }
             }
         }
-
-        Spacer(modifier = Modifier.height(20.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -108,42 +132,49 @@ fun ProfileScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "Kontak Darurat (${contacts.size}/${SafetyAndOfflineRules.MAX_EMERGENCY_CONTACTS})",
+                text = "Kontak Darurat GoSafe (${contacts.size}/${SafetyAndOfflineRules.MAX_EMERGENCY_CONTACTS})",
                 style = MaterialTheme.typography.titleMedium,
             )
-            Text(text = "FR-13", style = MaterialTheme.typography.labelMedium, color = NusantaraColors.TextSecondary)
+            Text(text = "Prioritas Live Guardian", style = MaterialTheme.typography.labelSmall, color = NusantaraColors.PrimaryFilled)
         }
-        Spacer(modifier = Modifier.height(8.dp))
 
         if (contacts.isEmpty()) {
             EmptyStateCard(
                 title = "Belum Ada Kontak Darurat",
-                description = "Tambahkan minimal 1 kontak keluarga atau teman terpercaya (maksimal 3) untuk menerima tautan Live Guardian.",
+                description = "Tambahkan hingga 3 kontak keluarga atau teman terpercaya agar mereka menerima tautan Live Guardian saat darurat.",
             )
         } else {
             contacts.forEach { contact ->
                 Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
-                    color = NusantaraColors.SurfaceCard,
+                    color = NusantaraColors.Canvas,
                     border = BorderStroke(1.dp, NusantaraColors.Border),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .background(NusantaraColors.PrimaryTint, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = contact.name.take(1).uppercase(),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = NusantaraColors.PrimaryFilled,
+                            )
+                        }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(text = contact.name, style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                text = "${contact.phone} (${contact.relation})",
-                                style = MaterialTheme.typography.bodySmall,
-                            )
+                            Text(text = "${contact.phone} • ${contact.relation}", style = MaterialTheme.typography.bodySmall)
                         }
                         IconButton(
                             onClick = { scope.launch { repository.deleteEmergencyContact(contact.contactId) } },
-                            modifier = Modifier.heightIn(min = 48.dp),
+                            modifier = Modifier.size(48.dp),
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Delete,
@@ -156,102 +187,163 @@ fun ProfileScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        if (contacts.size < SafetyAndOfflineRules.MAX_EMERGENCY_CONTACTS) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                color = NusantaraColors.Canvas,
+                border = BorderStroke(1.dp, NusantaraColors.Border),
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(text = "Tambah Kontak Darurat", style = MaterialTheme.typography.titleMedium)
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text("Nama Kontak") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = phone,
+                        onValueChange = { phone = it },
+                        label = { Text("Nomor Telepon (+62...)") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = relation,
+                        onValueChange = { relation = it },
+                        label = { Text("Hubungan (mis. Ibu, Kakak)") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
 
+                    if (errorMessage != null) {
+                        ErrorStateCard(
+                            title = "Tidak Dapat Menyimpan",
+                            message = errorMessage.orEmpty(),
+                        )
+                    }
+
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                val res = repository.addEmergencyContact(name, phone, relation)
+                                if (res.ok) {
+                                    name = ""
+                                    phone = ""
+                                    errorMessage = null
+                                } else {
+                                    errorMessage = res.errorMessage
+                                }
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                        shape = RoundedCornerShape(999.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = NusantaraColors.PrimaryFilled,
+                            contentColor = Color.White,
+                        ),
+                    ) {
+                        Text(text = "Simpan Kontak Darurat", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+        }
+
+        // Low-Signal Mode Shortcut Row
         Surface(
+            onClick = onOpenOfflineMode,
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
             color = NusantaraColors.Canvas,
             border = BorderStroke(1.dp, NusantaraColors.Border),
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(text = "Tambah Kontak Darurat", style = MaterialTheme.typography.titleMedium)
-                Spacer(modifier = Modifier.height(10.dp))
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Nama Kontak") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = phone,
-                    onValueChange = { phone = it },
-                    label = { Text("Nomor Telepon (+62...)") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Phone,
-                        imeAction = ImeAction.Next,
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = relation,
-                    onValueChange = { relation = it },
-                    label = { Text("Hubungan") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-
-                if (errorMessage != null) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    ErrorStateCard(
-                        title = "Tidak Dapat Menambahkan Kontak",
-                        message = errorMessage.orEmpty(),
-                    )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 58.dp)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(Icons.Filled.SignalCellularAlt, contentDescription = null, tint = NusantaraColors.SecondaryTeal)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = "Mode Sinyal Lemah & SMS 3456", style = MaterialTheme.typography.labelLarge)
+                    Text(text = "Antrean pesanan hemat data saat koneksi terbatas", style = MaterialTheme.typography.bodySmall)
                 }
-
-                Spacer(modifier = Modifier.height(12.dp))
-                Button(
-                    enabled = contacts.size < SafetyAndOfflineRules.MAX_EMERGENCY_CONTACTS,
-                    onClick = {
-                        scope.launch {
-                            val res = repository.addEmergencyContact(name, phone, relation)
-                            if (res.ok) {
-                                name = ""
-                                phone = ""
-                                errorMessage = null
-                            } else {
-                                errorMessage = res.errorMessage
-                            }
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(999.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = NusantaraColors.PrimaryFilled,
-                        contentColor = Color.White,
-                    ),
-                ) {
-                    Text(text = "Simpan Kontak Darurat", style = MaterialTheme.typography.labelLarge)
-                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = "Buka Mode Sinyal Lemah",
+                    tint = NusantaraColors.TextSecondary,
+                )
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        OutlinedButton(
-            onClick = onOpenOfflineMode,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp),
-            shape = RoundedCornerShape(999.dp),
+        // Collapsible Network Simulator (hidden by default so consumer UI stays clean)
+        Surface(
+            onClick = { showNetworkSimulator = !showNetworkSimulator },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            color = NusantaraColors.SurfaceCard,
             border = BorderStroke(1.dp, NusantaraColors.Border),
         ) {
-            Text(
-                text = "Buka Mode Sinyal Lemah & SMS 3456",
-                style = MaterialTheme.typography.labelLarge,
-                color = NusantaraColors.TextPrimary,
-            )
+            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Simulasi Kondisi Jaringan (${signalState.quality.label})",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = NusantaraColors.TextSecondary,
+                    )
+                    Icon(
+                        imageVector = if (showNetworkSimulator) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                        contentDescription = "Buka simulasi jaringan",
+                        tint = NusantaraColors.TextSecondary,
+                    )
+                }
+                if (showNetworkSimulator) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        NetworkQuality.entries.forEach { q ->
+                            val selected = signalState.quality == q
+                            FilterChip(
+                                selected = selected,
+                                onClick = { onSimulateNetwork(q) },
+                                label = {
+                                    Text(
+                                        text = when (q) {
+                                            NetworkQuality.FAST_4G -> "4G"
+                                            NetworkQuality.SLOW_2G -> "2G"
+                                            NetworkQuality.OFFLINE -> "Offline"
+                                        },
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (selected) NusantaraColors.PrimaryFilled else NusantaraColors.TextSecondary,
+                                    )
+                                },
+                                modifier = Modifier.heightIn(min = 44.dp),
+                                shape = RoundedCornerShape(999.dp),
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = NusantaraColors.PrimaryTint,
+                                    containerColor = NusantaraColors.Canvas,
+                                ),
+                            )
+                        }
+                    }
+                }
+            }
         }
-
-        Spacer(modifier = Modifier.height(10.dp))
 
         OutlinedButton(
             onClick = {
@@ -262,7 +354,7 @@ fun ProfileScreen(
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 48.dp),
+                .heightIn(min = 50.dp),
             shape = RoundedCornerShape(999.dp),
             border = BorderStroke(1.5.dp, NusantaraColors.AlertRedFilled),
         ) {
@@ -272,5 +364,7 @@ fun ProfileScreen(
                 color = NusantaraColors.AlertRedFilled,
             )
         }
+
+        Spacer(modifier = Modifier.height(8.dp))
     }
 }

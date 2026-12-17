@@ -222,6 +222,13 @@ fun AppNavGraph(
                         onOpenGoBareng = { navController.navigate(Routes.GOBARENG) },
                         onOpenGoBarengTracking = { navController.navigate(Routes.GOBARENG_TRACKING) },
                         onOpenActiveTrip = { navController.navigate(Routes.ACTIVE_TRIP) },
+                        onOpenCommute = {
+                            navController.navigate(Routes.COMMUTE) {
+                                popUpTo(Routes.HOME) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
                         onOpenGoGreen = {
                             navController.navigate(Routes.GOGREEN) {
                                 popUpTo(Routes.HOME) { saveState = true }
@@ -229,8 +236,14 @@ fun AppNavGraph(
                                 restoreState = true
                             }
                         },
+                        onOpenProfile = {
+                            navController.navigate(Routes.PROFILE) {
+                                popUpTo(Routes.HOME) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
                         onOpenOfflineMode = { navController.navigate(Routes.OFFLINE) },
-                        onSimulateNetwork = { q -> repository.setSimulatedNetwork(q) },
                     )
                 }
 
@@ -314,6 +327,7 @@ fun AppNavGraph(
                         repository = repository,
                         activeTrip = activeTrip,
                         activeAlert = activeAlert,
+                        emergencyContactCount = emergencyContacts.size,
                         onBack = { navController.popBackStack() },
                         onOpenGuardianPreview = { token -> navController.navigate(Routes.guardian(token)) },
                         onTripCompleted = {
@@ -326,7 +340,9 @@ fun AppNavGraph(
 
                 composable(Routes.TRIP_SUMMARY) {
                     TripSummaryScreen(
+                        repository = repository,
                         summary = lastSummary,
+                        commuteSub = commuteSub,
                         onOpenGoGreen = {
                             navController.navigate(Routes.GOGREEN) {
                                 popUpTo(Routes.HOME) { saveState = true }
@@ -371,7 +387,9 @@ fun AppNavGraph(
                     ProfileScreen(
                         repository = repository,
                         authState = authState,
+                        signalState = signalState,
                         contacts = emergencyContacts,
+                        onSimulateNetwork = { q -> repository.setSimulatedNetwork(q) },
                         onOpenOfflineMode = { navController.navigate(Routes.OFFLINE) },
                         onSignedOut = {
                             navController.navigate(Routes.LOGIN) {

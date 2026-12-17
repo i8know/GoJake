@@ -7,6 +7,7 @@ import android.net.Uri
 object NativeIntents {
 
     const val SATGAS_EMERGENCY_NUMBER = "1193"
+    const val POLICE_EMERGENCY_NUMBER = "110"
     const val OFFLINE_SMS_SHORTCODE = "3456"
 
     fun dialSatgasEmergency(context: Context): Boolean {
@@ -14,6 +15,26 @@ object NativeIntents {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         return startSafe(context, intent)
+    }
+
+    fun dialPoliceEmergency(context: Context): Boolean {
+        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$POLICE_EMERGENCY_NUMBER")).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return startSafe(context, intent)
+    }
+
+    fun shareEcoMilestone(context: Context, co2SavedGram: Int, pointsEarned: Int): Boolean {
+        val text = "Saya baru menghemat $co2SavedGram gram CO2 dan meraih +$pointsEarned Eco-Points bersama GoJake GoGreen!"
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "Aksi Peduli Bumi GoJake")
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        val chooser = Intent.createChooser(sendIntent, "Bagikan pencapaian GoGreen").apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return startSafe(context, chooser)
     }
 
     fun openSmsFallbackComposer(context: Context, messageBody: String): Boolean {

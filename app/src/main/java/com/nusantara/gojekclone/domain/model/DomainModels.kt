@@ -19,9 +19,15 @@ enum class FallbackChannel { DATA, SMS }
 
 enum class SyncState { PEND, SYNCED, FAILED }
 
+enum class VehiclePower { EV, CARPOOL, ICE }
+
+enum class CommuteSubStatus { ACTIVE, PAUSED, EXPIRED }
+
 enum class ServiceType(val label: String, val baseFare: Int, val farePerKm: Int) {
     GORIDE("GoRide", 10_000, 2_500),
     GOCAR("GoCar", 18_000, 4_500),
+    GOBARENG("GoBareng", 18_000, 4_500),
+    GOGREEN_EV("GoGreen EV", 14_000, 3_500),
 }
 
 data class DriverInfo(
@@ -32,6 +38,9 @@ data class DriverInfo(
     val vehicleModel: String,
     val vehiclePlate: String,
     val serviceTier: String,
+    val vehicleType: String = "ICE",
+    val distanceKm: Double = 1.4,
+    val faceVerified: Boolean = true,
 )
 
 data class EmergencyContact(
@@ -47,6 +56,7 @@ data class TripRecord(
     val userId: String?,
     val driver: DriverInfo,
     val serviceType: ServiceType,
+    val vehiclePower: VehiclePower = VehiclePower.ICE,
     val originLabel: String,
     val destinationLabel: String,
     val distanceKm: Double,
@@ -132,4 +142,94 @@ data class SignalSnapshot(
     val quality: NetworkQuality,
     val latencyMs: Int,
     val recommendLiteMode: Boolean,
+)
+
+// FR-14 GoBareng Carpool
+data class CarpoolCoRider(
+    val alias: String,
+    val pickupSeq: Int,
+    val pickupLabel: String,
+    val dropoffLabel: String,
+    val isCurrentUser: Boolean = false,
+)
+
+data class CarpoolBookingRecord(
+    val bookingId: String,
+    val poolId: String,
+    val tripId: String,
+    val driver: DriverInfo,
+    val originLabel: String,
+    val destinationLabel: String,
+    val regularFare: Int,
+    val discountPct: Int,
+    val splitFare: Int,
+    val estimatedDetourMin: Int,
+    val maxSeats: Int,
+    val isEvPool: Boolean,
+    val coRiders: List<CarpoolCoRider>,
+    val status: String,
+    val createdAtIso: String,
+)
+
+// FR-15 GoCommute Subscription & Multi-Stop
+data class CommuteWaypoint(
+    val stopId: String,
+    val sequenceOrder: Int,
+    val addressLabel: String,
+    val lat: Double,
+    val lng: Double,
+    val waitLimitSec: Int = 300,
+)
+
+data class CommuteSubscriptionRecord(
+    val subId: String,
+    val packageName: String,
+    val scheduleLabel: String,
+    val scheduleCron: String,
+    val fixedFareCap: Int,
+    val preferredDriverId: String?,
+    val validUntilDate: String,
+    val status: CommuteSubStatus,
+    val quotaTotal: Int,
+    val quotaUsed: Int,
+    val autoRenew: Boolean,
+    val lastDispatchedSlot: String?,
+    val waypoints: List<CommuteWaypoint>,
+)
+
+// FR-16 GoGreen Carbon Tracker & Eco-Points
+data class EcoTripRecord(
+    val recordId: String,
+    val tripId: String,
+    val vehiclePower: VehiclePower,
+    val distanceKm: Double,
+    val co2SavedGram: Int,
+    val pointsEarned: Int,
+    val routeLabel: String,
+    val createdAtIso: String,
+)
+
+data class EcoPointWallet(
+    val pointBalance: Int,
+    val totalCo2Kg: Double,
+    val version: Int,
+    val updatedAtIso: String,
+)
+
+data class EcoRewardCatalogItem(
+    val rewardId: String,
+    val title: String,
+    val partner: String,
+    val pointsRequired: Int,
+    val description: String,
+)
+
+data class EcoRedemptionRecord(
+    val redemptionId: String,
+    val rewardId: String,
+    val rewardTitle: String,
+    val pointsSpent: Int,
+    val voucherCode: String,
+    val idempotencyKey: String,
+    val createdAtIso: String,
 )

@@ -51,6 +51,7 @@ fun ProfileScreen(
     repository: GoJakeRepository,
     authState: AuthSessionState,
     contacts: List<EmergencyContact>,
+    onOpenOfflineMode: () -> Unit,
     onSignedOut: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -233,7 +234,24 @@ fun ProfileScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(16.dp))
+
+        OutlinedButton(
+            onClick = onOpenOfflineMode,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp),
+            shape = RoundedCornerShape(999.dp),
+            border = BorderStroke(1.dp, NusantaraColors.Border),
+        ) {
+            Text(
+                text = "Buka Mode Sinyal Lemah & SMS 3456",
+                style = MaterialTheme.typography.labelLarge,
+                color = NusantaraColors.TextPrimary,
+            )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
 
         OutlinedButton(
             onClick = {

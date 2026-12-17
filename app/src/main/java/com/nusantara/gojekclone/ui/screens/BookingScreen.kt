@@ -1,6 +1,7 @@
 package com.nusantara.gojekclone.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,6 +28,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.nusantara.gojekclone.data.repository.GoJakeRepository
 import com.nusantara.gojekclone.domain.model.ServiceType
 import com.nusantara.gojekclone.domain.model.SignalSnapshot
+import com.nusantara.gojekclone.domain.rules.MobilityFeatureRules
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
 import com.nusantara.gojekclone.ui.components.ErrorStateCard
 import com.nusantara.gojekclone.ui.components.NetworkBanner
@@ -57,18 +60,24 @@ fun BookingScreen(
     signalState: SignalSnapshot,
     onBack: () -> Unit,
     onTripStarted: () -> Unit,
+    onOpenGoBareng: () -> Unit,
     onRedirectOfflineMode: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     var origin by remember { mutableStateOf("Stasiun MRT Fatmawati") }
     var destination by remember { mutableStateOf("SCBD Tower 2, Jakarta Selatan") }
     var selectedService by remember { mutableStateOf(initialService) }
+    var evOnly by remember { mutableStateOf(initialService == ServiceType.GOGREEN_EV) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var bookingInProgress by remember { mutableStateOf(false) }
 
     val distanceKm = 7.4
     val estimatedFare = SafetyAndOfflineRules.estimateFare(selectedService, distanceKm)
     val currency = NumberFormat.getNumberInstance(Locale("in", "ID"))
+    val availableDrivers = MobilityFeatureRules.filterDriversByEv(
+        repository.driverCatalog,
+        evOnly || selectedService == ServiceType.GOGREEN_EV,
+    )
 
     Column(
         modifier = Modifier
@@ -93,7 +102,7 @@ fun BookingScreen(
                 )
             }
             Text(
-                text = "Pesan Perjalanan",
+                text = "Pesan Layanan",
                 style = MaterialTheme.typography.headlineSmall,
             )
         }
@@ -111,6 +120,7 @@ fun BookingScreen(
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             OutlinedTextField(
                 value = origin,
@@ -120,7 +130,6 @@ fun BookingScreen(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(modifier = Modifier.height(12.dp))
             OutlinedTextField(
                 value = destination,
                 onValueChange = { destination = it },
@@ -130,19 +139,26 @@ fun BookingScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            Spacer(modifier = Modifier.height(18.dp))
-            Text(text = "Pilih Armada", style = MaterialTheme.typography.titleMedium)
-            Spacer(modifier = Modifier.height(10.dp))
+            Text(text = "Pilih Layanan", style = MaterialTheme.typography.titleMedium)
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 ServiceType.entries.forEach { svc ->
                     val selected = svc == selectedService
                     FilterChip(
                         selected = selected,
-                        onClick = { selectedService = svc },
+                        onClick = {
+                            if (svc == ServiceType.GOBARENG) {
+                                onOpenGoBareng()
+                            } else {
+                                selectedService = svc
+                                if (svc == ServiceType.GOGREEN_EV) evOnly = true
+                            }
+                        },
                         label = {
                             Text(
                                 text = svc.label,
@@ -166,7 +182,43 @@ fun BookingScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            // FR-16 GoGreen EV-Only Fleet Filter
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = NusantaraColors.EcoTint,
+                border = BorderStroke(1.dp, NusantaraColors.SecondaryTeal),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Filter Armada Listrik EV (GoGreen)",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = NusantaraColors.SecondaryTeal,
+                        )
+                        Text(
+                            text = "${availableDrivers.size} mitra cocok. Armada EV menghemat ~${(distanceKm * 120).toInt()} g CO2 & menambah Eco-Points.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = NusantaraColors.TextPrimary,
+                        )
+                    }
+                    Switch(
+                        checked = evOnly || selectedService == ServiceType.GOGREEN_EV,
+                        onCheckedChange = { checked ->
+                            evOnly = checked
+                            if (!checked && selectedService == ServiceType.GOGREEN_EV) {
+                                selectedService = ServiceType.GOCAR
+                            }
+                        },
+                    )
+                }
+            }
 
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -174,7 +226,7 @@ fun BookingScreen(
                 color = NusantaraColors.SurfaceCard,
                 border = BorderStroke(1.dp, NusantaraColors.Border),
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -186,16 +238,21 @@ fun BookingScreen(
                             color = NusantaraColors.PrimaryFilled,
                         )
                     }
-                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Estimasi jarak ${String.format("%.1f", distanceKm)} km. Perlindungan GoSafe SOS dan deteksi deviasi rute aktif otomatis selama perjalanan.",
+                        text = "Estimasi jarak ${String.format("%.1f", distanceKm)} km. GoSafe SOS & deteksi deviasi rute aktif otomatis.",
                         style = MaterialTheme.typography.bodySmall,
                     )
+                    availableDrivers.firstOrNull()?.let { drv ->
+                        Text(
+                            text = "Mitra terdekat: ${drv.name} (${drv.vehicleModel}, ${drv.vehicleType}, ${drv.distanceKm} km)",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = NusantaraColors.TextPrimary,
+                        )
+                    }
                 }
             }
 
             if (errorMessage != null) {
-                Spacer(modifier = Modifier.height(12.dp))
                 ErrorStateCard(
                     title = "Input Belum Lengkap",
                     message = errorMessage.orEmpty(),
@@ -228,6 +285,7 @@ fun BookingScreen(
                                 origin = origin,
                                 destination = destination,
                                 serviceType = selectedService,
+                                evOnly = evOnly,
                                 distanceKm = distanceKm,
                             )
                             bookingInProgress = false

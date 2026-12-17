@@ -9,12 +9,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.Button
@@ -22,6 +25,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -57,6 +61,7 @@ fun OfflineModeScreen(
     repository: GoJakeRepository,
     signalState: SignalSnapshot,
     queueItems: List<OfflineOrderItem>,
+    onBack: () -> Unit,
     onRequireLoginForSync: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -72,6 +77,8 @@ fun OfflineModeScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -81,8 +88,15 @@ fun OfflineModeScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            IconButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Kembali",
+                    tint = NusantaraColors.TextPrimary,
+                )
+            }
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = "Mode Sinyal Lemah & Offline", style = MaterialTheme.typography.headlineMedium)
+                Text(text = "Mode Sinyal Lemah & Offline", style = MaterialTheme.typography.headlineSmall)
                 Text(
                     text = "Payload ringkas < 50 KB tersimpan di Room SQLite dengan cadangan SMS 3456.",
                     style = MaterialTheme.typography.bodySmall,

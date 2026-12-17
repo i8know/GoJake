@@ -44,6 +44,9 @@ interface LocalTripDao {
     @Query("SELECT * FROM local_trips WHERE status = 'ON_TRIP' ORDER BY createdAtEpochMs DESC LIMIT 1")
     fun observeActiveTrip(): Flow<LocalTripEntity?>
 
+    @Query("SELECT * FROM local_trips WHERE status = 'COMPLETED' ORDER BY createdAtEpochMs DESC LIMIT 1")
+    fun observeLatestCompletedTrip(): Flow<LocalTripEntity?>
+
     @Query("SELECT * FROM local_trips WHERE tripId = :tripId LIMIT 1")
     suspend fun getById(tripId: String): LocalTripEntity?
 
@@ -73,4 +76,70 @@ interface SafetyAlertDao {
 
     @Query("UPDATE safety_alerts SET currentLat = :lat, currentLng = :lng, deviationKm = :deviationKm WHERE alertId = :alertId")
     suspend fun updateLocation(alertId: String, lat: Double, lng: Double, deviationKm: Double)
+}
+
+@Dao
+interface CarpoolBookingDao {
+    @Query("SELECT * FROM carpool_bookings WHERE status = 'ACTIVE' ORDER BY createdAtIso DESC LIMIT 1")
+    fun observeActiveBooking(): Flow<CarpoolBookingEntity?>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(booking: CarpoolBookingEntity)
+
+    @Query("UPDATE carpool_bookings SET status = :status WHERE bookingId = :bookingId")
+    suspend fun updateStatus(bookingId: String, status: String)
+}
+
+@Dao
+interface CommuteDao {
+    @Query("SELECT * FROM commute_subscriptions LIMIT 1")
+    fun observeSubscription(): Flow<CommuteSubscriptionEntity?>
+
+    @Query("SELECT * FROM commute_subscriptions LIMIT 1")
+    suspend fun getSubscription(): CommuteSubscriptionEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertSubscription(sub: CommuteSubscriptionEntity)
+
+    @Query("SELECT * FROM commute_waypoints WHERE subId = :subId ORDER BY sequenceOrder ASC")
+    fun observeWaypoints(subId: String): Flow<List<CommuteWaypointEntity>>
+
+    @Query("SELECT * FROM commute_waypoints WHERE subId = :subId ORDER BY sequenceOrder ASC")
+    suspend fun getWaypoints(subId: String): List<CommuteWaypointEntity>
+
+    @Query("DELETE FROM commute_waypoints WHERE subId = :subId")
+    suspend fun clearWaypoints(subId: String)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertWaypoints(waypoints: List<CommuteWaypointEntity>)
+}
+
+@Dao
+interface EcoDao {
+    @Query("SELECT * FROM eco_wallets LIMIT 1")
+    fun observeWallet(): Flow<EcoWalletEntity?>
+
+    @Query("SELECT * FROM eco_wallets LIMIT 1")
+    suspend fun getWallet(): EcoWalletEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertWallet(wallet: EcoWalletEntity)
+
+    @Query("SELECT * FROM eco_trip_records ORDER BY createdAtIso DESC")
+    fun observeTripRecords(): Flow<List<EcoTripRecordEntity>>
+
+    @Query("SELECT * FROM eco_trip_records ORDER BY createdAtIso DESC")
+    suspend fun getTripRecords(): List<EcoTripRecordEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertTripRecordIgnore(record: EcoTripRecordEntity): Long
+
+    @Query("SELECT * FROM eco_redemptions ORDER BY createdAtIso DESC")
+    fun observeRedemptions(): Flow<List<EcoRedemptionEntity>>
+
+    @Query("SELECT * FROM eco_redemptions WHERE idempotencyKey = :key LIMIT 1")
+    suspend fun getRedemptionByKey(key: String): EcoRedemptionEntity?
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertRedemptionIgnore(redemption: EcoRedemptionEntity): Long
 }

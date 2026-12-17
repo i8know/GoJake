@@ -12,9 +12,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Commute
+import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -41,21 +42,33 @@ import com.nusantara.gojekclone.domain.model.ServiceType
 import com.nusantara.gojekclone.domain.model.SyncState
 import com.nusantara.gojekclone.ui.screens.ActiveTripScreen
 import com.nusantara.gojekclone.ui.screens.BookingScreen
+import com.nusantara.gojekclone.ui.screens.CommuteConfigureScreen
+import com.nusantara.gojekclone.ui.screens.CommuteScreen
+import com.nusantara.gojekclone.ui.screens.GoBarengMatchScreen
+import com.nusantara.gojekclone.ui.screens.GoBarengTrackingScreen
+import com.nusantara.gojekclone.ui.screens.GoGreenScreen
 import com.nusantara.gojekclone.ui.screens.HomeScreen
 import com.nusantara.gojekclone.ui.screens.LiveGuardianScreen
 import com.nusantara.gojekclone.ui.screens.LoginScreen
 import com.nusantara.gojekclone.ui.screens.OfflineModeScreen
 import com.nusantara.gojekclone.ui.screens.ProfileScreen
+import com.nusantara.gojekclone.ui.screens.TripSummaryScreen
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 
 object Routes {
     const val LOGIN = "login"
     const val HOME = "home"
-    const val OFFLINE = "offline-mode"
+    const val COMMUTE = "commute"
+    const val COMMUTE_CONFIGURE = "commute-configure"
+    const val GOGREEN = "gogreen"
     const val PROFILE = "profile"
     const val BOOKING = "booking/{service}"
     const val ACTIVE_TRIP = "trip"
+    const val TRIP_SUMMARY = "trip-summary"
+    const val GOBARENG = "gobareng"
+    const val GOBARENG_TRACKING = "gobareng-tracking"
     const val GUARDIAN = "guardian/{shareToken}"
+    const val OFFLINE = "offline-mode"
 
     fun booking(serviceType: ServiceType) = "booking/${serviceType.name}"
     fun guardian(shareToken: String) = "guardian/$shareToken"
@@ -72,9 +85,11 @@ private data class BottomTab(
     val icon: ImageVector,
 )
 
-private val CORE_TABS = listOf(
+// Fixed 4-slot Nusantara bottom bar (DESIGN.md): Beranda, GoCommute, GoGreen, Profil
+private val MAIN_TABS = listOf(
     BottomTab(Routes.HOME, "Beranda", Icons.Filled.Home),
-    BottomTab(Routes.OFFLINE, "Offline", Icons.Filled.SignalCellularAlt),
+    BottomTab(Routes.COMMUTE, "GoCommute", Icons.Filled.Commute),
+    BottomTab(Routes.GOGREEN, "GoGreen", Icons.Filled.Eco),
     BottomTab(Routes.PROFILE, "Profil", Icons.Filled.Person),
 )
 
@@ -89,12 +104,18 @@ fun AppNavGraph(
     val signalState by repository.signalState.collectAsState()
     val activeTrip by repository.activeTrip.collectAsState()
     val activeAlert by repository.activeAlert.collectAsState()
+    val activeCarpool by repository.activeCarpoolBooking.collectAsState()
+    val commuteSub by repository.commuteSubscription.collectAsState()
+    val ecoWallet by repository.ecoWallet.collectAsState()
+    val ecoTrips by repository.ecoTripRecords.collectAsState()
+    val ecoRedemptions by repository.ecoRedemptions.collectAsState()
+    val lastSummary by repository.lastCompletedSummary.collectAsState()
     val offlineOrders by repository.offlineOrders.collectAsState()
     val emergencyContacts by repository.emergencyContacts.collectAsState()
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val showBottomBar = currentRoute in setOf(Routes.HOME, Routes.OFFLINE, Routes.PROFILE)
+    val showBottomBar = currentRoute in setOf(Routes.HOME, Routes.COMMUTE, Routes.GOGREEN, Routes.PROFILE)
 
     LaunchedEffect(incomingGuardianToken) {
         val token = incomingGuardianToken?.trim().orEmpty()
@@ -123,29 +144,22 @@ fun AppNavGraph(
                     containerColor = NusantaraColors.Canvas,
                     tonalElevation = 0.dp,
                 ) {
-                    CORE_TABS.forEach { tab ->
+                    MAIN_TABS.forEach { tab ->
                         val selected = currentRoute == tab.route
                         NavigationBarItem(
                             selected = selected,
                             onClick = {
                                 if (!selected) {
-                                    if (tab.route != Routes.OFFLINE && !authState.isAuthenticated) {
-                                        navController.navigate(Routes.LOGIN)
-                                    } else {
-                                        navController.navigate(tab.route) {
-                                            popUpTo(Routes.HOME) { saveState = true }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
+                                    navController.navigate(tab.route) {
+                                        popUpTo(Routes.HOME) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
                                     }
                                 }
                             },
                             icon = {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(
-                                        imageVector = tab.icon,
-                                        contentDescription = tab.label,
-                                    )
+                                    Icon(imageVector = tab.icon, contentDescription = tab.label)
                                     if (selected) {
                                         Spacer(modifier = Modifier.height(2.dp))
                                         Box(
@@ -157,7 +171,7 @@ fun AppNavGraph(
                                 }
                             },
                             label = {
-                                Text(text = tab.label, style = MaterialTheme.typography.labelMedium)
+                                Text(text = tab.label, style = MaterialTheme.typography.labelSmall)
                             },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = NusantaraColors.PrimaryFilled,
@@ -201,11 +215,48 @@ fun AppNavGraph(
                         signalState = signalState,
                         activeTrip = activeTrip,
                         activeAlert = activeAlert,
+                        activeCarpool = activeCarpool,
+                        ecoWallet = ecoWallet,
                         pendingOfflineCount = offlineOrders.count { it.syncState == SyncState.PEND },
                         onSelectService = { svc -> navController.navigate(Routes.booking(svc)) },
+                        onOpenGoBareng = { navController.navigate(Routes.GOBARENG) },
+                        onOpenGoBarengTracking = { navController.navigate(Routes.GOBARENG_TRACKING) },
                         onOpenActiveTrip = { navController.navigate(Routes.ACTIVE_TRIP) },
+                        onOpenGoGreen = {
+                            navController.navigate(Routes.GOGREEN) {
+                                popUpTo(Routes.HOME) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
                         onOpenOfflineMode = { navController.navigate(Routes.OFFLINE) },
                         onSimulateNetwork = { q -> repository.setSimulatedNetwork(q) },
+                    )
+                }
+
+                composable(Routes.COMMUTE) {
+                    CommuteScreen(
+                        repository = repository,
+                        subscription = commuteSub,
+                        onConfigureRoute = { navController.navigate(Routes.COMMUTE_CONFIGURE) },
+                        onTripDispatched = { navController.navigate(Routes.ACTIVE_TRIP) },
+                    )
+                }
+
+                composable(Routes.COMMUTE_CONFIGURE) {
+                    CommuteConfigureScreen(
+                        repository = repository,
+                        subscription = commuteSub,
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+
+                composable(Routes.GOGREEN) {
+                    GoGreenScreen(
+                        repository = repository,
+                        wallet = ecoWallet,
+                        ecoTrips = ecoTrips,
+                        redemptions = ecoRedemptions,
                     )
                 }
 
@@ -226,7 +277,35 @@ fun AppNavGraph(
                                 popUpTo(Routes.HOME)
                             }
                         },
+                        onOpenGoBareng = { navController.navigate(Routes.GOBARENG) },
                         onRedirectOfflineMode = { navController.navigate(Routes.OFFLINE) },
+                    )
+                }
+
+                composable(Routes.GOBARENG) {
+                    GoBarengMatchScreen(
+                        repository = repository,
+                        onBack = { navController.popBackStack() },
+                        onMatchConfirmed = {
+                            navController.navigate(Routes.GOBARENG_TRACKING) {
+                                popUpTo(Routes.HOME)
+                            }
+                        },
+                    )
+                }
+
+                composable(Routes.GOBARENG_TRACKING) {
+                    GoBarengTrackingScreen(
+                        repository = repository,
+                        booking = activeCarpool,
+                        activeTrip = activeTrip,
+                        onBack = { navController.popBackStack() },
+                        onOpenGoSafePanel = { navController.navigate(Routes.ACTIVE_TRIP) },
+                        onTripCompleted = {
+                            navController.navigate(Routes.TRIP_SUMMARY) {
+                                popUpTo(Routes.HOME)
+                            }
+                        },
                     )
                 }
 
@@ -238,6 +317,23 @@ fun AppNavGraph(
                         onBack = { navController.popBackStack() },
                         onOpenGuardianPreview = { token -> navController.navigate(Routes.guardian(token)) },
                         onTripCompleted = {
+                            navController.navigate(Routes.TRIP_SUMMARY) {
+                                popUpTo(Routes.HOME)
+                            }
+                        },
+                    )
+                }
+
+                composable(Routes.TRIP_SUMMARY) {
+                    TripSummaryScreen(
+                        summary = lastSummary,
+                        onOpenGoGreen = {
+                            navController.navigate(Routes.GOGREEN) {
+                                popUpTo(Routes.HOME) { saveState = true }
+                                launchSingleTop = true
+                            }
+                        },
+                        onBackHome = {
                             navController.navigate(Routes.HOME) {
                                 popUpTo(Routes.HOME) { inclusive = true }
                             }
@@ -266,6 +362,7 @@ fun AppNavGraph(
                         repository = repository,
                         signalState = signalState,
                         queueItems = offlineOrders,
+                        onBack = { navController.popBackStack() },
                         onRequireLoginForSync = { navController.navigate(Routes.LOGIN) },
                     )
                 }
@@ -275,6 +372,7 @@ fun AppNavGraph(
                         repository = repository,
                         authState = authState,
                         contacts = emergencyContacts,
+                        onOpenOfflineMode = { navController.navigate(Routes.OFFLINE) },
                         onSignedOut = {
                             navController.navigate(Routes.LOGIN) {
                                 popUpTo(0) { inclusive = true }

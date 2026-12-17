@@ -3,6 +3,15 @@ package com.nusantara.gojekclone.data.repository
 import com.nusantara.gojekclone.data.device.CabinAudioRecorder
 import com.nusantara.gojekclone.data.device.LocationTracker
 import com.nusantara.gojekclone.data.device.NetworkMonitor
+import com.nusantara.gojekclone.data.local.CarpoolBookingDao
+import com.nusantara.gojekclone.data.local.CarpoolBookingEntity
+import com.nusantara.gojekclone.data.local.CommuteDao
+import com.nusantara.gojekclone.data.local.CommuteSubscriptionEntity
+import com.nusantara.gojekclone.data.local.CommuteWaypointEntity
+import com.nusantara.gojekclone.data.local.EcoDao
+import com.nusantara.gojekclone.data.local.EcoRedemptionEntity
+import com.nusantara.gojekclone.data.local.EcoTripRecordEntity
+import com.nusantara.gojekclone.data.local.EcoWalletEntity
 import com.nusantara.gojekclone.data.local.EmergencyContactDao
 import com.nusantara.gojekclone.data.local.EmergencyContactEntity
 import com.nusantara.gojekclone.data.local.LocalTripDao
@@ -17,7 +26,16 @@ import com.nusantara.gojekclone.data.remote.RemoteSyncGateway
 import com.nusantara.gojekclone.data.remote.SupabaseGateway
 import com.nusantara.gojekclone.data.security.AudioEncryptor
 import com.nusantara.gojekclone.domain.model.AuthSessionState
+import com.nusantara.gojekclone.domain.model.CarpoolBookingRecord
+import com.nusantara.gojekclone.domain.model.CarpoolCoRider
+import com.nusantara.gojekclone.domain.model.CommuteSubStatus
+import com.nusantara.gojekclone.domain.model.CommuteSubscriptionRecord
+import com.nusantara.gojekclone.domain.model.CommuteWaypoint
 import com.nusantara.gojekclone.domain.model.DriverInfo
+import com.nusantara.gojekclone.domain.model.EcoPointWallet
+import com.nusantara.gojekclone.domain.model.EcoRedemptionRecord
+import com.nusantara.gojekclone.domain.model.EcoRewardCatalogItem
+import com.nusantara.gojekclone.domain.model.EcoTripRecord
 import com.nusantara.gojekclone.domain.model.EmergencyContact
 import com.nusantara.gojekclone.domain.model.FallbackChannel
 import com.nusantara.gojekclone.domain.model.GuardianSnapshot
@@ -31,6 +49,9 @@ import com.nusantara.gojekclone.domain.model.ServiceType
 import com.nusantara.gojekclone.domain.model.SignalSnapshot
 import com.nusantara.gojekclone.domain.model.SyncState
 import com.nusantara.gojekclone.domain.model.TripRecord
+import com.nusantara.gojekclone.domain.model.VehiclePower
+import com.nusantara.gojekclone.domain.rules.CommuteDispatchResult
+import com.nusantara.gojekclone.domain.rules.MobilityFeatureRules
 import com.nusantara.gojekclone.domain.rules.OfflineEnqueueResult
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
 import com.nusantara.gojekclone.domain.rules.ValidationResult
@@ -55,6 +76,19 @@ data class OfflineSyncSummary(
     val syncedCount: Int,
     val requiresLogin: Boolean = false,
     val message: String,
+)
+
+data class EcoRedeemOutcome(
+    val ok: Boolean,
+    val voucherCode: String? = null,
+    val message: String,
+)
+
+data class CompletedTripSummary(
+    val trip: TripRecord,
+    val co2SavedGram: Int,
+    val pointsEarned: Int,
+    val alreadyCredited: Boolean,
 )
 
 class OfflineSyncCoordinator(
@@ -114,6 +148,9 @@ class GoJakeRepository(
     private val emergencyContactDao: EmergencyContactDao,
     private val localTripDao: LocalTripDao,
     private val safetyAlertDao: SafetyAlertDao,
+    private val carpoolBookingDao: CarpoolBookingDao,
+    private val commuteDao: CommuteDao,
+    private val ecoDao: EcoDao,
     private val supabaseGateway: SupabaseGateway,
     private val audioEncryptor: AudioEncryptor,
     private val cabinAudioRecorder: CabinAudioRecorder,
@@ -122,6 +159,84 @@ class GoJakeRepository(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val syncCoordinator = OfflineSyncCoordinator(offlineOrderDao, supabaseGateway)
+
+    val driverCatalog: List<DriverInfo> = listOf(
+        DriverInfo(
+            driverId = "11111111-1111-4111-8111-111111111101",
+            name = "Bambang Prasetyo",
+            initials = "BP",
+            rating = 5.0,
+            vehicleModel = "Toyota Avanza Putih",
+            vehiclePlate = "B 1294 KRO",
+            serviceTier = "GoCar",
+            vehicleType = "ICE",
+            distanceKm = 1.4,
+        ),
+        DriverInfo(
+            driverId = "11111111-1111-4111-8111-111111111102",
+            name = "Dewi Kartika",
+            initials = "DK",
+            rating = 5.0,
+            vehicleModel = "Hyundai Ioniq 5 EV",
+            vehiclePlate = "B 2025 EVG",
+            serviceTier = "GoCar EV",
+            vehicleType = "EV",
+            distanceKm = 1.8,
+        ),
+        DriverInfo(
+            driverId = "11111111-1111-4111-8111-111111111103",
+            name = "Bagus Pratama",
+            initials = "BG",
+            rating = 4.95,
+            vehicleModel = "Electrum H5 Hijau EV",
+            vehiclePlate = "B 4108 EVR",
+            serviceTier = "GoRide EV",
+            vehicleType = "EV",
+            distanceKm = 0.9,
+        ),
+        DriverInfo(
+            driverId = "11111111-1111-4111-8111-111111111104",
+            name = "Hendra Gunawan",
+            initials = "HG",
+            rating = 4.92,
+            vehicleModel = "Honda Mobilio Abu",
+            vehiclePlate = "B 2041 TZA",
+            serviceTier = "GoCar",
+            vehicleType = "ICE",
+            distanceKm = 2.3,
+        ),
+    )
+
+    val ecoRewardsCatalog: List<EcoRewardCatalogItem> = listOf(
+        EcoRewardCatalogItem(
+            rewardId = "rwd-ev-voucher",
+            title = "Voucher Diskon 50% GoCar & GoRide EV",
+            partner = "GoJake EV Eco-Fleet",
+            pointsRequired = 300,
+            description = "Potongan hingga Rp 15.000 untuk 3 perjalanan armada listrik.",
+        ),
+        EcoRewardCatalogItem(
+            rewardId = "rwd-coffee-tumbler",
+            title = "Voucher Kopi Keliling Ramah Lingkungan",
+            partner = "Kopi Keliling Nusantara",
+            pointsRequired = 400,
+            description = "Gratis Cold Brew dengan membawa tumbler pribadi.",
+        ),
+        EcoRewardCatalogItem(
+            rewardId = "rwd-mangrove-adopt",
+            title = "Donasi 1 Bibit Pohon Mangrove",
+            partner = "Yayasan LindungiHutan",
+            pointsRequired = 500,
+            description = "Adopsi 1 bibit mangrove Muara Gembong dengan koordinat tanam.",
+        ),
+        EcoRewardCatalogItem(
+            rewardId = "rwd-zerowaste-mart",
+            title = "Diskon 30% Belanja Eco-Refill Organik",
+            partner = "ZeroWaste Mart ID",
+            pointsRequired = 600,
+            description = "Belanja kebutuhan harian tanpa kemasan plastik sekali pakai.",
+        ),
+    )
 
     private val _authState = MutableStateFlow(
         AuthSessionState(
@@ -136,6 +251,8 @@ class GoJakeRepository(
     val authState: StateFlow<AuthSessionState> = _authState.asStateFlow()
 
     private val _manualNetworkOverride = MutableStateFlow<SignalSnapshot?>(null)
+    private val _lastCompletedSummary = MutableStateFlow<CompletedTripSummary?>(null)
+    val lastCompletedSummary: StateFlow<CompletedTripSummary?> = _lastCompletedSummary.asStateFlow()
 
     val signalState: StateFlow<SignalSnapshot> = combine(
         networkMonitor.observeSignal(),
@@ -172,9 +289,49 @@ class GoJakeRepository(
         }
         .stateIn(scope, SharingStarted.Eagerly, null)
 
+    val activeCarpoolBooking: StateFlow<CarpoolBookingRecord?> = carpoolBookingDao.observeActiveBooking()
+        .map { it?.toDomain() }
+        .stateIn(scope, SharingStarted.Eagerly, null)
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val commuteSubscription: StateFlow<CommuteSubscriptionRecord?> = commuteDao.observeSubscription()
+        .flatMapLatest { sub ->
+            if (sub == null) {
+                flowOf(null)
+            } else {
+                commuteDao.observeWaypoints(sub.subId).map { wps ->
+                    sub.toDomain(wps.map { it.toDomain() })
+                }
+            }
+        }
+        .stateIn(scope, SharingStarted.Eagerly, null)
+
+    val ecoWallet: StateFlow<EcoPointWallet> = ecoDao.observeWallet()
+        .map { entity ->
+            entity?.toDomain() ?: EcoPointWallet(
+                pointBalance = 420,
+                totalCo2Kg = 4.8,
+                version = 1,
+                updatedAtIso = Instant.now().toString(),
+            )
+        }
+        .stateIn(
+            scope,
+            SharingStarted.Eagerly,
+            EcoPointWallet(420, 4.8, 1, Instant.now().toString()),
+        )
+
+    val ecoTripRecords: StateFlow<List<EcoTripRecord>> = ecoDao.observeTripRecords()
+        .map { rows -> rows.map { it.toDomain() } }
+        .stateIn(scope, SharingStarted.Eagerly, emptyList())
+
+    val ecoRedemptions: StateFlow<List<EcoRedemptionRecord>> = ecoDao.observeRedemptions()
+        .map { rows -> rows.map { it.toDomain() } }
+        .stateIn(scope, SharingStarted.Eagerly, emptyList())
+
     init {
         scope.launch {
-            seedInitialContactsIfEmpty()
+            seedInitialDataIfEmpty()
         }
     }
 
@@ -199,9 +356,7 @@ class GoJakeRepository(
         return result
     }
 
-    suspend fun sendEmailOtp(email: String): RemoteActionResult {
-        return supabaseGateway.sendEmailOtp(email)
-    }
+    suspend fun sendEmailOtp(email: String): RemoteActionResult = supabaseGateway.sendEmailOtp(email)
 
     suspend fun verifyEmailOtp(email: String, code: String): RemoteActionResult {
         val result = supabaseGateway.verifyEmailOtp(email, code)
@@ -248,18 +403,35 @@ class GoJakeRepository(
         origin: String,
         destination: String,
         serviceType: ServiceType,
+        evOnly: Boolean = false,
         distanceKm: Double = 7.4,
+        customFare: Int? = null,
+        preferredDriver: DriverInfo? = null,
     ): TripRecord {
-        val driver = selectDefaultDriver(serviceType)
-        val fare = SafetyAndOfflineRules.estimateFare(serviceType, distanceKm)
+        val useEv = evOnly || serviceType == ServiceType.GOGREEN_EV
+        val candidates = MobilityFeatureRules.filterDriversByEv(driverCatalog, useEv)
+        val driver = preferredDriver ?: when {
+            useEv && serviceType == ServiceType.GORIDE -> candidates.firstOrNull { it.serviceTier.contains("Ride") } ?: candidates.first()
+            useEv -> candidates.firstOrNull { it.serviceTier.contains("Car") } ?: candidates.first()
+            serviceType == ServiceType.GORIDE -> driverCatalog.first { it.serviceTier.contains("Ride") }
+            else -> driverCatalog.first { it.serviceTier.contains("Car") }
+        }
+        val power = when {
+            useEv || driver.vehicleType == "EV" -> VehiclePower.EV
+            serviceType == ServiceType.GOBARENG -> VehiclePower.CARPOOL
+            else -> VehiclePower.ICE
+        }
+        val fare = customFare ?: SafetyAndOfflineRules.estimateFare(serviceType, distanceKm)
         val tripId = UUID.randomUUID().toString()
         val token = "guardian-${tripId.take(12)}"
         val startCoord = SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR.first()
+
         val trip = TripRecord(
             tripId = tripId,
             userId = _authState.value.userId,
             driver = driver,
             serviceType = serviceType,
+            vehiclePower = power,
             originLabel = origin.trim(),
             destinationLabel = destination.trim(),
             distanceKm = distanceKm,
@@ -276,11 +448,7 @@ class GoJakeRepository(
         return trip
     }
 
-    suspend fun updateTripTelemetry(
-        coords: LatLng,
-        speedKmh: Int,
-        deviationKm: Double,
-    ) {
+    suspend fun updateTripTelemetry(coords: LatLng, speedKmh: Int, deviationKm: Double) {
         val current = activeTrip.value ?: return
         val updated = current.copy(
             currentLocation = coords,
@@ -305,9 +473,328 @@ class GoJakeRepository(
         }
     }
 
-    suspend fun completeActiveTrip() {
-        val current = activeTrip.value ?: return
+    suspend fun completeActiveTrip(): CompletedTripSummary? {
+        val current = activeTrip.value ?: return null
         localTripDao.updateStatus(current.tripId, "COMPLETED")
+        activeCarpoolBooking.value?.takeIf { it.tripId == current.tripId }?.let { booking ->
+            carpoolBookingDao.updateStatus(booking.bookingId, "COMPLETED")
+        }
+
+        val existingRecords = ecoDao.getTripRecords().map { it.toDomain() }
+        val credit = MobilityFeatureRules.calculateEcoTripCredit(
+            tripId = current.tripId,
+            distanceKm = current.distanceKm,
+            vehiclePower = current.vehiclePower,
+            existingRecords = existingRecords,
+        )
+
+        if (!credit.alreadyCredited && credit.pointsEarned > 0) {
+            val nowIso = Instant.now().toString()
+            val inserted = ecoDao.insertTripRecordIgnore(
+                EcoTripRecordEntity(
+                    recordId = UUID.randomUUID().toString(),
+                    tripId = current.tripId,
+                    vehiclePower = current.vehiclePower.name,
+                    distanceKm = current.distanceKm,
+                    co2SavedGram = credit.co2SavedGram,
+                    pointsEarned = credit.pointsEarned,
+                    routeLabel = "${current.originLabel} ke ${current.destinationLabel}",
+                    createdAtIso = nowIso,
+                ),
+            )
+            if (inserted != -1L) {
+                val currentWallet = ecoDao.getWallet()?.toDomain()
+                    ?: EcoPointWallet(420, 4.8, 1, nowIso)
+                ecoDao.upsertWallet(
+                    EcoWalletEntity(
+                        walletId = "wallet-primary",
+                        pointBalance = currentWallet.pointBalance + credit.pointsEarned,
+                        totalCo2Kg = ((currentWallet.totalCo2Kg + credit.co2SavedGram / 1000.0) * 1000.0).toInt() / 1000.0,
+                        version = currentWallet.version + 1,
+                        updatedAtIso = nowIso,
+                    ),
+                )
+            }
+        }
+
+        val summary = CompletedTripSummary(
+            trip = current.copy(status = "COMPLETED"),
+            co2SavedGram = credit.co2SavedGram,
+            pointsEarned = credit.pointsEarned,
+            alreadyCredited = credit.alreadyCredited,
+        )
+        _lastCompletedSummary.value = summary
+        return summary
+    }
+
+    // FR-14 GoBareng Carpool
+    suspend fun confirmGoBarengMatch(
+        origin: String,
+        destination: String,
+        regularFare: Int,
+        requestedDiscountPct: Int,
+        estimatedDetourMin: Int,
+        maxSeats: Int,
+        isEvPool: Boolean,
+    ): Result<CarpoolBookingRecord> {
+        val quote = MobilityFeatureRules.calculateCarpoolQuote(
+            regularFare = regularFare,
+            requestedDiscountPct = requestedDiscountPct,
+            estimatedDetourMin = estimatedDetourMin,
+            currentSeatsFilled = 1,
+            maxSeats = maxSeats,
+        )
+        if (!quote.eligible) {
+            return Result.failure(IllegalArgumentException(quote.reason ?: "Pool tidak tersedia."))
+        }
+
+        val driver = if (isEvPool) {
+            driverCatalog.first { it.vehicleType == "EV" && it.serviceTier.contains("Car") }
+        } else {
+            driverCatalog.first { it.serviceTier == "GoCar" }
+        }
+
+        val trip = createTrip(
+            origin = origin,
+            destination = destination,
+            serviceType = ServiceType.GOBARENG,
+            evOnly = isEvPool,
+            distanceKm = 8.4,
+            customFare = quote.splitFare,
+            preferredDriver = driver,
+        )
+
+        val currentUserAlias = MobilityFeatureRules.maskCoRiderName(_authState.value.fullName ?: "Kamu")
+        val coRiders = buildList {
+            add(
+                CarpoolCoRider(
+                    alias = currentUserAlias,
+                    pickupSeq = 1,
+                    pickupLabel = origin.trim(),
+                    dropoffLabel = destination.trim(),
+                    isCurrentUser = true,
+                ),
+            )
+            add(
+                CarpoolCoRider(
+                    alias = MobilityFeatureRules.maskCoRiderName("Rina Wijaya"),
+                    pickupSeq = 2,
+                    pickupLabel = "Cipete Raya",
+                    dropoffLabel = "Pacific Place SCBD",
+                ),
+            )
+            if (maxSeats >= 3) {
+                add(
+                    CarpoolCoRider(
+                        alias = MobilityFeatureRules.maskCoRiderName("Andi Pratama"),
+                        pickupSeq = 3,
+                        pickupLabel = "Blok M Plaza",
+                        dropoffLabel = "Senayan City",
+                    ),
+                )
+            }
+        }
+
+        val booking = CarpoolBookingRecord(
+            bookingId = UUID.randomUUID().toString(),
+            poolId = if (isEvPool) "22222222-2222-4222-8222-222222222202" else "22222222-2222-4222-8222-222222222201",
+            tripId = trip.tripId,
+            driver = driver,
+            originLabel = origin.trim(),
+            destinationLabel = destination.trim(),
+            regularFare = regularFare,
+            discountPct = quote.discountPct,
+            splitFare = quote.splitFare,
+            estimatedDetourMin = quote.estimatedDetourMin,
+            maxSeats = maxSeats,
+            isEvPool = isEvPool,
+            coRiders = coRiders,
+            status = "ACTIVE",
+            createdAtIso = Instant.now().toString(),
+        )
+        carpoolBookingDao.upsert(booking.toEntity())
+        return Result.success(booking)
+    }
+
+    // FR-15 GoCommute
+    suspend fun toggleCommuteStatus() {
+        val current = commuteDao.getSubscription() ?: return
+        val next = if (current.status == CommuteSubStatus.ACTIVE.name) {
+            CommuteSubStatus.PAUSED.name
+        } else {
+            CommuteSubStatus.ACTIVE.name
+        }
+        commuteDao.upsertSubscription(current.copy(status = next))
+    }
+
+    suspend fun saveCommuteConfiguration(
+        packageName: String,
+        scheduleLabel: String,
+        fixedFareCap: Int,
+        preferredDriverId: String?,
+        waypoints: List<CommuteWaypoint>,
+    ): ValidationResult {
+        if (waypoints.isEmpty() || waypoints.size > MobilityFeatureRules.MAX_MULTI_STOP_WAYPOINTS) {
+            return ValidationResult(
+                ok = false,
+                errorMessage = "Jumlah titik singgah wajib 1 hingga ${MobilityFeatureRules.MAX_MULTI_STOP_WAYPOINTS} titik.",
+            )
+        }
+        val existing = commuteDao.getSubscription()
+        val subId = existing?.subId ?: "sub-commute-scbd"
+        commuteDao.upsertSubscription(
+            CommuteSubscriptionEntity(
+                subId = subId,
+                packageName = packageName.trim().ifEmpty { "Paket Komuter Prioritas SCBD" },
+                scheduleLabel = scheduleLabel.trim().ifEmpty { "Sen-Jum 07:30 WIB" },
+                scheduleCron = existing?.scheduleCron ?: "30 7 * * 1-5",
+                fixedFareCap = fixedFareCap.coerceAtLeast(15_000),
+                preferredDriverId = preferredDriverId,
+                validUntilDate = existing?.validUntilDate ?: "2027-01-17",
+                status = existing?.status ?: CommuteSubStatus.ACTIVE.name,
+                quotaTotal = existing?.quotaTotal ?: 20,
+                quotaUsed = existing?.quotaUsed ?: 4,
+                autoRenew = existing?.autoRenew ?: true,
+                lastDispatchedSlot = existing?.lastDispatchedSlot,
+            ),
+        )
+        commuteDao.clearWaypoints(subId)
+        commuteDao.insertWaypoints(
+            waypoints.mapIndexed { idx, wp ->
+                CommuteWaypointEntity(
+                    stopId = wp.stopId.ifBlank { UUID.randomUUID().toString() },
+                    subId = subId,
+                    sequenceOrder = idx + 1,
+                    addressLabel = wp.addressLabel.trim(),
+                    lat = wp.lat,
+                    lng = wp.lng,
+                    waitLimitSec = wp.waitLimitSec.coerceAtLeast(60),
+                )
+            },
+        )
+        return ValidationResult(ok = true)
+    }
+
+    suspend fun dispatchCommuteOrder(slotKey: String, liveSurgeFare: Int): CommuteDispatchResult {
+        val subEntity = commuteDao.getSubscription()
+            ?: return CommuteDispatchResult(dispatched = false, reason = "Langganan GoCommute belum dikonfigurasi.")
+        val wps = commuteDao.getWaypoints(subEntity.subId).map { it.toDomain() }
+        val sub = subEntity.toDomain(wps)
+
+        val verdict = MobilityFeatureRules.evaluateCommuteDispatch(
+            subscription = sub,
+            slotKey = slotKey,
+            liveSurgeFare = liveSurgeFare,
+            drivers = driverCatalog,
+        )
+        if (!verdict.dispatched) return verdict
+
+        commuteDao.upsertSubscription(
+            subEntity.copy(
+                quotaUsed = (subEntity.quotaUsed + 1).coerceAtMost(subEntity.quotaTotal),
+                lastDispatchedSlot = slotKey,
+            ),
+        )
+        val origin = wps.firstOrNull()?.addressLabel ?: "Stasiun MRT Fatmawati"
+        val destination = wps.lastOrNull()?.addressLabel ?: "SCBD Tower 2"
+        createTrip(
+            origin = origin,
+            destination = destination,
+            serviceType = ServiceType.GOCAR,
+            evOnly = verdict.priorityDriver?.vehicleType == "EV",
+            distanceKm = 8.4,
+            customFare = verdict.billedFare,
+            preferredDriver = verdict.priorityDriver,
+        )
+        return verdict
+    }
+
+    // FR-16 GoGreen Atomic Eco-Points Redemption
+    suspend fun redeemEcoReward(reward: EcoRewardCatalogItem, idempotencyKey: String): EcoRedeemOutcome {
+        val existing = ecoDao.getRedemptionByKey(idempotencyKey)
+        if (existing != null) {
+            return EcoRedeemOutcome(
+                ok = true,
+                voucherCode = existing.voucherCode,
+                message = "Penukaran sudah tercatat sebelumnya (${existing.voucherCode}).",
+            )
+        }
+
+        val currentWallet = ecoDao.getWallet()?.toDomain()
+            ?: EcoPointWallet(420, 4.8, 1, Instant.now().toString())
+
+        val remote = supabaseGateway.redeemEcoPointsAtomic(
+            rewardId = reward.rewardId,
+            rewardTitle = reward.title,
+            pointsRequired = reward.pointsRequired,
+            expectedVersion = currentWallet.version,
+            idempotencyKey = idempotencyKey,
+        )
+        if (remote != null) {
+            val nowIso = Instant.now().toString()
+            ecoDao.upsertWallet(
+                EcoWalletEntity(
+                    walletId = "wallet-primary",
+                    pointBalance = remote.remainingPoints,
+                    totalCo2Kg = currentWallet.totalCo2Kg,
+                    version = remote.newVersion,
+                    updatedAtIso = nowIso,
+                ),
+            )
+            ecoDao.insertRedemptionIgnore(
+                EcoRedemptionEntity(
+                    redemptionId = UUID.randomUUID().toString(),
+                    rewardId = reward.rewardId,
+                    rewardTitle = reward.title,
+                    pointsSpent = reward.pointsRequired,
+                    voucherCode = remote.voucherCode,
+                    idempotencyKey = idempotencyKey,
+                    createdAtIso = nowIso,
+                ),
+            )
+            return EcoRedeemOutcome(
+                ok = true,
+                voucherCode = remote.voucherCode,
+                message = "Voucher ${remote.voucherCode} berhasil ditukar via Supabase RPC.",
+            )
+        }
+
+        val localCheck = MobilityFeatureRules.applyAtomicEcoRedemption(
+            wallet = currentWallet,
+            expectedVersion = currentWallet.version,
+            pointsRequired = reward.pointsRequired,
+        )
+        if (!localCheck.ok || localCheck.nextWallet == null) {
+            return EcoRedeemOutcome(ok = false, message = localCheck.errorMessage ?: "Gagal menukar Eco-Points.")
+        }
+
+        val voucherCode = "GOGREEN-${UUID.randomUUID().toString().take(6).uppercase()}"
+        val nowIso = Instant.now().toString()
+        ecoDao.upsertWallet(
+            EcoWalletEntity(
+                walletId = "wallet-primary",
+                pointBalance = localCheck.nextWallet.pointBalance,
+                totalCo2Kg = localCheck.nextWallet.totalCo2Kg,
+                version = localCheck.nextWallet.version,
+                updatedAtIso = nowIso,
+            ),
+        )
+        ecoDao.insertRedemptionIgnore(
+            EcoRedemptionEntity(
+                redemptionId = UUID.randomUUID().toString(),
+                rewardId = reward.rewardId,
+                rewardTitle = reward.title,
+                pointsSpent = reward.pointsRequired,
+                voucherCode = voucherCode,
+                idempotencyKey = idempotencyKey,
+                createdAtIso = nowIso,
+            ),
+        )
+        return EcoRedeemOutcome(
+            ok = true,
+            voucherCode = voucherCode,
+            message = "Voucher $voucherCode berhasil diterbitkan (optimistic lock v${localCheck.nextWallet.version}).",
+        )
     }
 
     suspend fun triggerGoSafeSos(
@@ -464,11 +951,7 @@ class GoJakeRepository(
         )
     }
 
-    suspend fun addEmergencyContact(
-        name: String,
-        phone: String,
-        relation: String,
-    ): ValidationResult {
+    suspend fun addEmergencyContact(name: String, phone: String, relation: String): ValidationResult {
         val existing = emergencyContactDao.getAll().map { it.toDomain() }
         val check = SafetyAndOfflineRules.validateEmergencyContactAdd(existing, name, phone)
         if (!check.ok) return check
@@ -491,39 +974,53 @@ class GoJakeRepository(
         emergencyContactDao.deleteById(contactId)
     }
 
-    private suspend fun seedInitialContactsIfEmpty() {
+    private suspend fun seedInitialDataIfEmpty() {
         if (emergencyContactDao.getAll().isEmpty()) {
             emergencyContactDao.upsert(
                 EmergencyContactEntity(
                     contactId = "contact-sandbox-1",
-                    name = "Ibu Ratna (Sandbox)",
+                    name = "Ibu Ratna",
                     phone = "+6281200001193",
                     relation = "Keluarga",
                     isVerified = true,
                 ),
             )
         }
-    }
-
-    private fun selectDefaultDriver(serviceType: ServiceType): DriverInfo {
-        return when (serviceType) {
-            ServiceType.GORIDE -> DriverInfo(
-                driverId = "drv-bagus-001",
-                name = "Bagus Pratama",
-                initials = "BP",
-                rating = 4.95,
-                vehicleModel = "Honda Vario 160 Hitam",
-                vehiclePlate = "B 4108 EVR",
-                serviceTier = "GoRide",
+        if (commuteDao.getSubscription() == null) {
+            val subId = "sub-commute-scbd"
+            commuteDao.upsertSubscription(
+                CommuteSubscriptionEntity(
+                    subId = subId,
+                    packageName = "Paket Komuter Prioritas SCBD",
+                    scheduleLabel = "Sen-Jum 07:30 WIB",
+                    scheduleCron = "30 7 * * 1-5",
+                    fixedFareCap = 32_000,
+                    preferredDriverId = "11111111-1111-4111-8111-111111111102",
+                    validUntilDate = "2027-01-17",
+                    status = CommuteSubStatus.ACTIVE.name,
+                    quotaTotal = 20,
+                    quotaUsed = 4,
+                    autoRenew = true,
+                    lastDispatchedSlot = null,
+                ),
             )
-            ServiceType.GOCAR -> DriverInfo(
-                driverId = "drv-bambang-001",
-                name = "Bambang Prasetyo",
-                initials = "BP",
-                rating = 5.0,
-                vehicleModel = "Toyota Avanza Putih",
-                vehiclePlate = "B 1294 KRO",
-                serviceTier = "GoCar",
+            commuteDao.insertWaypoints(
+                listOf(
+                    CommuteWaypointEntity("wp-1", subId, 1, "Stasiun MRT Fatmawati", -6.2889, 106.7972, 300),
+                    CommuteWaypointEntity("wp-2", subId, 2, "Cipete Raya (Jemput Rekan)", -6.2665, 106.7988, 300),
+                    CommuteWaypointEntity("wp-3", subId, 3, "SCBD Tower 2, Jakarta Selatan", -6.2255, 106.8087, 300),
+                ),
+            )
+        }
+        if (ecoDao.getWallet() == null) {
+            ecoDao.upsertWallet(
+                EcoWalletEntity(
+                    walletId = "wallet-primary",
+                    pointBalance = 420,
+                    totalCo2Kg = 4.82,
+                    version = 1,
+                    updatedAtIso = Instant.now().toString(),
+                ),
             )
         }
     }
@@ -590,8 +1087,10 @@ private fun LocalTripEntity.toDomain(): TripRecord = TripRecord(
         vehicleModel = vehicleModel,
         vehiclePlate = vehiclePlate,
         serviceTier = serviceTier,
+        vehicleType = vehicleType,
     ),
     serviceType = runCatching { ServiceType.valueOf(serviceType) }.getOrDefault(ServiceType.GORIDE),
+    vehiclePower = runCatching { VehiclePower.valueOf(vehiclePower) }.getOrDefault(VehiclePower.ICE),
     originLabel = originLabel,
     destinationLabel = destinationLabel,
     distanceKm = distanceKm,
@@ -615,7 +1114,9 @@ private fun TripRecord.toEntity(): LocalTripEntity = LocalTripEntity(
     vehicleModel = driver.vehicleModel,
     vehiclePlate = driver.vehiclePlate,
     serviceTier = driver.serviceTier,
+    vehicleType = driver.vehicleType,
     serviceType = serviceType.name,
+    vehiclePower = vehiclePower.name,
     originLabel = originLabel,
     destinationLabel = destinationLabel,
     distanceKm = distanceKm,
@@ -661,5 +1162,133 @@ private fun SafetyAlertRecord.toEntity(): SafetyAlertEntity = SafetyAlertEntity(
     currentLat = currentLocation.lat,
     currentLng = currentLocation.lng,
     deviationKm = deviationKm,
+    createdAtIso = createdAtIso,
+)
+
+private fun CarpoolBookingEntity.toDomain(): CarpoolBookingRecord {
+    val riders = coRidersSerialized
+        .split("\n")
+        .filter { it.isNotBlank() }
+        .mapNotNull { line ->
+            val p = line.split("|")
+            if (p.size < 5) return@mapNotNull null
+            CarpoolCoRider(
+                alias = p[0],
+                pickupSeq = p[1].toIntOrNull() ?: 1,
+                pickupLabel = p[2],
+                dropoffLabel = p[3],
+                isCurrentUser = p[4] == "1",
+            )
+        }
+    return CarpoolBookingRecord(
+        bookingId = bookingId,
+        poolId = poolId,
+        tripId = tripId,
+        driver = DriverInfo(
+            driverId = driverId,
+            name = driverName,
+            initials = driverInitials,
+            rating = driverRating,
+            vehicleModel = vehicleModel,
+            vehiclePlate = vehiclePlate,
+            serviceTier = serviceTier,
+            vehicleType = vehicleType,
+        ),
+        originLabel = originLabel,
+        destinationLabel = destinationLabel,
+        regularFare = regularFare,
+        discountPct = discountPct,
+        splitFare = splitFare,
+        estimatedDetourMin = estimatedDetourMin,
+        maxSeats = maxSeats,
+        isEvPool = isEvPool,
+        coRiders = riders,
+        status = status,
+        createdAtIso = createdAtIso,
+    )
+}
+
+private fun CarpoolBookingRecord.toEntity(): CarpoolBookingEntity {
+    val serialized = coRiders.joinToString("\n") { r ->
+        "${r.alias}|${r.pickupSeq}|${r.pickupLabel}|${r.dropoffLabel}|${if (r.isCurrentUser) "1" else "0"}"
+    }
+    return CarpoolBookingEntity(
+        bookingId = bookingId,
+        poolId = poolId,
+        tripId = tripId,
+        driverId = driver.driverId,
+        driverName = driver.name,
+        driverInitials = driver.initials,
+        driverRating = driver.rating,
+        vehicleModel = driver.vehicleModel,
+        vehiclePlate = driver.vehiclePlate,
+        serviceTier = driver.serviceTier,
+        vehicleType = driver.vehicleType,
+        originLabel = originLabel,
+        destinationLabel = destinationLabel,
+        regularFare = regularFare,
+        discountPct = discountPct,
+        splitFare = splitFare,
+        estimatedDetourMin = estimatedDetourMin,
+        maxSeats = maxSeats,
+        isEvPool = isEvPool,
+        coRidersSerialized = serialized,
+        status = status,
+        createdAtIso = createdAtIso,
+    )
+}
+
+private fun CommuteSubscriptionEntity.toDomain(waypoints: List<CommuteWaypoint>): CommuteSubscriptionRecord {
+    return CommuteSubscriptionRecord(
+        subId = subId,
+        packageName = packageName,
+        scheduleLabel = scheduleLabel,
+        scheduleCron = scheduleCron,
+        fixedFareCap = fixedFareCap,
+        preferredDriverId = preferredDriverId,
+        validUntilDate = validUntilDate,
+        status = runCatching { CommuteSubStatus.valueOf(status) }.getOrDefault(CommuteSubStatus.ACTIVE),
+        quotaTotal = quotaTotal,
+        quotaUsed = quotaUsed,
+        autoRenew = autoRenew,
+        lastDispatchedSlot = lastDispatchedSlot,
+        waypoints = waypoints,
+    )
+}
+
+private fun CommuteWaypointEntity.toDomain(): CommuteWaypoint = CommuteWaypoint(
+    stopId = stopId,
+    sequenceOrder = sequenceOrder,
+    addressLabel = addressLabel,
+    lat = lat,
+    lng = lng,
+    waitLimitSec = waitLimitSec,
+)
+
+private fun EcoWalletEntity.toDomain(): EcoPointWallet = EcoPointWallet(
+    pointBalance = pointBalance,
+    totalCo2Kg = totalCo2Kg,
+    version = version,
+    updatedAtIso = updatedAtIso,
+)
+
+private fun EcoTripRecordEntity.toDomain(): EcoTripRecord = EcoTripRecord(
+    recordId = recordId,
+    tripId = tripId,
+    vehiclePower = runCatching { VehiclePower.valueOf(vehiclePower) }.getOrDefault(VehiclePower.EV),
+    distanceKm = distanceKm,
+    co2SavedGram = co2SavedGram,
+    pointsEarned = pointsEarned,
+    routeLabel = routeLabel,
+    createdAtIso = createdAtIso,
+)
+
+private fun EcoRedemptionEntity.toDomain(): EcoRedemptionRecord = EcoRedemptionRecord(
+    redemptionId = redemptionId,
+    rewardId = rewardId,
+    rewardTitle = rewardTitle,
+    pointsSpent = pointsSpent,
+    voucherCode = voucherCode,
+    idempotencyKey = idempotencyKey,
     createdAtIso = createdAtIso,
 )

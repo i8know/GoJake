@@ -45,7 +45,9 @@ data class LocalTripEntity(
     val vehicleModel: String,
     val vehiclePlate: String,
     val serviceTier: String,
+    val vehicleType: String,
     val serviceType: String,
+    val vehiclePower: String,
     val originLabel: String,
     val destinationLabel: String,
     val distanceKm: Double,
@@ -79,5 +81,96 @@ data class SafetyAlertEntity(
     val currentLat: Double,
     val currentLng: Double,
     val deviationKm: Double,
+    val createdAtIso: String,
+)
+
+@Entity(tableName = "carpool_bookings")
+data class CarpoolBookingEntity(
+    @PrimaryKey val bookingId: String,
+    val poolId: String,
+    val tripId: String,
+    val driverId: String,
+    val driverName: String,
+    val driverInitials: String,
+    val driverRating: Double,
+    val vehicleModel: String,
+    val vehiclePlate: String,
+    val serviceTier: String,
+    val vehicleType: String,
+    val originLabel: String,
+    val destinationLabel: String,
+    val regularFare: Int,
+    val discountPct: Int,
+    val splitFare: Int,
+    val estimatedDetourMin: Int,
+    val maxSeats: Int,
+    val isEvPool: Boolean,
+    val coRidersSerialized: String,
+    val status: String,
+    val createdAtIso: String,
+)
+
+@Entity(tableName = "commute_subscriptions")
+data class CommuteSubscriptionEntity(
+    @PrimaryKey val subId: String,
+    val packageName: String,
+    val scheduleLabel: String,
+    val scheduleCron: String,
+    val fixedFareCap: Int,
+    val preferredDriverId: String?,
+    val validUntilDate: String,
+    val status: String,
+    val quotaTotal: Int,
+    val quotaUsed: Int,
+    val autoRenew: Boolean,
+    val lastDispatchedSlot: String?,
+)
+
+@Entity(tableName = "commute_waypoints")
+data class CommuteWaypointEntity(
+    @PrimaryKey val stopId: String,
+    val subId: String,
+    val sequenceOrder: Int,
+    val addressLabel: String,
+    val lat: Double,
+    val lng: Double,
+    val waitLimitSec: Int,
+)
+
+@Entity(tableName = "eco_wallets")
+data class EcoWalletEntity(
+    @PrimaryKey val walletId: String,
+    val pointBalance: Int,
+    val totalCo2Kg: Double,
+    val version: Int,
+    val updatedAtIso: String,
+)
+
+@Entity(
+    tableName = "eco_trip_records",
+    indices = [Index(value = ["tripId"], unique = true)],
+)
+data class EcoTripRecordEntity(
+    @PrimaryKey val recordId: String,
+    val tripId: String,
+    val vehiclePower: String,
+    val distanceKm: Double,
+    val co2SavedGram: Int,
+    val pointsEarned: Int,
+    val routeLabel: String,
+    val createdAtIso: String,
+)
+
+@Entity(
+    tableName = "eco_redemptions",
+    indices = [Index(value = ["idempotencyKey"], unique = true)],
+)
+data class EcoRedemptionEntity(
+    @PrimaryKey val redemptionId: String,
+    val rewardId: String,
+    val rewardTitle: String,
+    val pointsSpent: Int,
+    val voucherCode: String,
+    val idempotencyKey: String,
     val createdAtIso: String,
 )

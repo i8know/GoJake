@@ -11,8 +11,14 @@ import androidx.room.RoomDatabase
         EmergencyContactEntity::class,
         LocalTripEntity::class,
         SafetyAlertEntity::class,
+        CarpoolBookingEntity::class,
+        CommuteSubscriptionEntity::class,
+        CommuteWaypointEntity::class,
+        EcoWalletEntity::class,
+        EcoTripRecordEntity::class,
+        EcoRedemptionEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class GoJakeDatabase : RoomDatabase() {
@@ -20,6 +26,9 @@ abstract class GoJakeDatabase : RoomDatabase() {
     abstract fun emergencyContactDao(): EmergencyContactDao
     abstract fun localTripDao(): LocalTripDao
     abstract fun safetyAlertDao(): SafetyAlertDao
+    abstract fun carpoolBookingDao(): CarpoolBookingDao
+    abstract fun commuteDao(): CommuteDao
+    abstract fun ecoDao(): EcoDao
 
     companion object {
         fun build(context: Context): GoJakeDatabase {

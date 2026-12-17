@@ -15,6 +15,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material3.Button
@@ -30,15 +33,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.nusantara.gojekclone.domain.model.AuthSessionState
+import com.nusantara.gojekclone.domain.model.CarpoolBookingRecord
+import com.nusantara.gojekclone.domain.model.EcoPointWallet
 import com.nusantara.gojekclone.domain.model.NetworkQuality
 import com.nusantara.gojekclone.domain.model.SafetyAlertRecord
 import com.nusantara.gojekclone.domain.model.SafetyAlertStatus
 import com.nusantara.gojekclone.domain.model.ServiceType
 import com.nusantara.gojekclone.domain.model.SignalSnapshot
 import com.nusantara.gojekclone.domain.model.TripRecord
-import com.nusantara.gojekclone.ui.components.EmptyStateCard
 import com.nusantara.gojekclone.ui.components.NetworkBanner
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 
@@ -48,9 +53,14 @@ fun HomeScreen(
     signalState: SignalSnapshot,
     activeTrip: TripRecord?,
     activeAlert: SafetyAlertRecord?,
+    activeCarpool: CarpoolBookingRecord?,
+    ecoWallet: EcoPointWallet,
     pendingOfflineCount: Int,
     onSelectService: (ServiceType) -> Unit,
+    onOpenGoBareng: () -> Unit,
+    onOpenGoBarengTracking: () -> Unit,
     onOpenActiveTrip: () -> Unit,
+    onOpenGoGreen: () -> Unit,
     onOpenOfflineMode: () -> Unit,
     onSimulateNetwork: (NetworkQuality?) -> Unit,
 ) {
@@ -80,7 +90,7 @@ fun HomeScreen(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = if (authState.isSandboxMode) "Mode Sandbox Lokal (Room SQLite)" else "Terhubung ke Supabase",
+                        text = if (authState.isSandboxMode) "Mode Sandbox Lokal" else "Terhubung ke Supabase",
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -94,6 +104,37 @@ fun HomeScreen(
                         style = MaterialTheme.typography.labelMedium,
                         color = if (signalState.recommendLiteMode) NusantaraColors.WarningText else NusantaraColors.PrimaryFilled,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Floating Destination Search Pill (DESIGN.md 52dp pill)
+            Surface(
+                onClick = { onSelectService(ServiceType.GORIDE) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp),
+                shape = RoundedCornerShape(999.dp),
+                color = NusantaraColors.Canvas,
+                shadowElevation = 4.dp,
+                border = BorderStroke(1.dp, NusantaraColors.Border),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Search,
+                        contentDescription = "Cari tujuan perjalanan",
+                        tint = NusantaraColors.PrimaryFilled,
+                    )
+                    Text(
+                        text = "Mau pergi ke mana hari ini?",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = NusantaraColors.TextSecondary,
                     )
                 }
             }
@@ -136,39 +177,51 @@ fun HomeScreen(
                         Text(
                             text = "Mitra: ${activeTrip.driver.name} (${activeTrip.driver.vehiclePlate})",
                             style = MaterialTheme.typography.bodySmall,
-                            color = NusantaraColors.TextSecondary,
                         )
                         Spacer(modifier = Modifier.height(12.dp))
-                        Button(
-                            onClick = onOpenActiveTrip,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(999.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (sosOpen) NusantaraColors.AlertRedFilled else NusantaraColors.PrimaryFilled,
-                                contentColor = Color.White,
-                            ),
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Text(
-                                text = if (sosOpen) "Buka Panel Darurat GoSafe" else "Lacak Perjalanan Aktif",
-                                style = MaterialTheme.typography.labelLarge,
-                            )
+                            Button(
+                                onClick = onOpenActiveTrip,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp),
+                                shape = RoundedCornerShape(999.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (sosOpen) NusantaraColors.AlertRedFilled else NusantaraColors.PrimaryFilled,
+                                    contentColor = Color.White,
+                                ),
+                            ) {
+                                Text(
+                                    text = if (sosOpen) "Panel GoSafe" else "Lacak Trip",
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                            }
+                            if (activeCarpool != null && activeCarpool.tripId == activeTrip.tripId) {
+                                OutlinedButton(
+                                    onClick = onOpenGoBarengTracking,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 48.dp),
+                                    shape = RoundedCornerShape(999.dp),
+                                    border = BorderStroke(1.5.dp, NusantaraColors.TertiaryBlue),
+                                ) {
+                                    Text(
+                                        text = "Rute Pool",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = NusantaraColors.TertiaryBlue,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
                 Spacer(modifier = Modifier.height(16.dp))
-            } else {
-                EmptyStateCard(
-                    title = "Siap Berangkat?",
-                    description = "Pilih GoRide atau GoCar untuk mulai memesan perjalanan dengan perlindungan GoSafe aktif.",
-                    actionLabel = "Pesan Perjalanan Sekarang",
-                    onAction = { onSelectService(ServiceType.GORIDE) },
-                )
-                Spacer(modifier = Modifier.height(16.dp))
             }
 
-            Text(text = "Pesan Layanan Inti", style = MaterialTheme.typography.titleMedium)
+            Text(text = "Layanan Mobilitas", style = MaterialTheme.typography.titleMedium)
             Spacer(modifier = Modifier.height(10.dp))
 
             Row(
@@ -179,6 +232,7 @@ fun HomeScreen(
                     title = "GoRide",
                     subtitle = "Motor cepat",
                     icon = Icons.Filled.TwoWheeler,
+                    iconTint = NusantaraColors.PrimaryAccent,
                     onClick = { onSelectService(ServiceType.GORIDE) },
                     modifier = Modifier.weight(1f),
                 )
@@ -186,12 +240,72 @@ fun HomeScreen(
                     title = "GoCar",
                     subtitle = "Mobil nyaman",
                     icon = Icons.Filled.DirectionsCar,
+                    iconTint = NusantaraColors.PrimaryAccent,
                     onClick = { onSelectService(ServiceType.GOCAR) },
                     modifier = Modifier.weight(1f),
                 )
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                ServiceTileCard(
+                    title = "GoBareng",
+                    subtitle = "Carpool hemat 40%",
+                    icon = Icons.Filled.Groups,
+                    iconTint = NusantaraColors.TertiaryBlue,
+                    onClick = onOpenGoBareng,
+                    modifier = Modifier.weight(1f),
+                )
+                ServiceTileCard(
+                    title = "GoGreen EV",
+                    subtitle = "Armada listrik",
+                    icon = Icons.Filled.Eco,
+                    iconTint = NusantaraColors.EcoAccent,
+                    onClick = { onSelectService(ServiceType.GOGREEN_EV) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Eco-Points summary banner
+            Surface(
+                onClick = onOpenGoGreen,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = NusantaraColors.EcoTint,
+                border = BorderStroke(1.dp, NusantaraColors.SecondaryTeal),
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "GoGreen: ${ecoWallet.pointBalance} Eco-Points",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = NusantaraColors.SecondaryTeal,
+                        )
+                        Text(
+                            text = "Total ${String.format("%.2f", ecoWallet.totalCo2Kg)} kg CO2 dihemat. Ketuk untuk tukar voucher.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = NusantaraColors.TextPrimary,
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Filled.Eco,
+                        contentDescription = "Buka GoGreen",
+                        tint = NusantaraColors.SecondaryTeal,
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
 
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -201,12 +315,12 @@ fun HomeScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Antrean Mode Offline ($pendingOfflineCount tertunda)",
+                        text = "Mode Sinyal Lemah & Offline ($pendingOfflineCount antrean)",
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Simulasikan kondisi jaringan untuk menguji deteksi sinyal lemah (> 1500 ms) dan antrean SMS 3456.",
+                        text = "Uji kondisi jaringan (> 1500 ms) atau buka antrean SMS 3456.",
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Spacer(modifier = Modifier.height(10.dp))
@@ -249,7 +363,7 @@ fun HomeScreen(
                         border = BorderStroke(1.5.dp, NusantaraColors.Border),
                     ) {
                         Text(
-                            text = "Buka Mode Sinyal Lemah & Antrean",
+                            text = "Buka Antrean Offline & SMS 3456",
                             style = MaterialTheme.typography.labelLarge,
                             color = NusantaraColors.TextPrimary,
                         )
@@ -264,25 +378,26 @@ fun HomeScreen(
 private fun ServiceTileCard(
     title: String,
     subtitle: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
+    iconTint: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 108.dp),
+        modifier = modifier.heightIn(min = 104.dp),
         shape = RoundedCornerShape(16.dp),
         color = NusantaraColors.SurfaceCard,
         border = BorderStroke(1.dp, NusantaraColors.Border),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = "Layanan $title",
-                tint = NusantaraColors.PrimaryAccent,
+                tint = iconTint,
             )
             Text(text = title, style = MaterialTheme.typography.titleMedium)
             Text(text = subtitle, style = MaterialTheme.typography.bodySmall)

@@ -99,6 +99,21 @@ private data class EmergencyContactInsertRow(
 )
 
 @Serializable
+private data class RedeemEcoRpcRow(
+    @SerialName("voucher_code") val voucherCode: String,
+    @SerialName("remaining_points") val remainingPoints: Int,
+    @SerialName("new_version") val newVersion: Int,
+    val deduplicated: Boolean = false,
+)
+
+data class RemoteRedeemResult(
+    val voucherCode: String,
+    val remainingPoints: Int,
+    val newVersion: Int,
+    val deduplicated: Boolean,
+)
+
+@Serializable
 private data class SafetyAlertInsertRow(
     @SerialName("user_id") val userId: String,
     @SerialName("trip_id") val tripId: String,
@@ -349,6 +364,36 @@ class SupabaseGateway(
             ch.subscribe()
             flow.map { it }
         }.getOrDefault(emptyFlow())
+    }
+
+    suspend fun redeemEcoPointsAtomic(
+        rewardId: String,
+        rewardTitle: String,
+        pointsRequired: Int,
+        expectedVersion: Int,
+        idempotencyKey: String,
+    ): RemoteRedeemResult? {
+        val sb = client ?: return null
+        if (sb.auth.currentUserOrNull() == null) return null
+        return runCatching {
+            val rows = sb.postgrest.rpc(
+                function = "redeem_eco_points",
+                parameters = buildJsonObject {
+                    put("p_reward_id", rewardId)
+                    put("p_reward_title", rewardTitle)
+                    put("p_points_required", pointsRequired)
+                    put("p_expected_version", expectedVersion)
+                    put("p_idempotency_key", idempotencyKey)
+                },
+            ).decodeList<RedeemEcoRpcRow>()
+            val row = rows.firstOrNull() ?: return null
+            RemoteRedeemResult(
+                voucherCode = row.voucherCode,
+                remainingPoints = row.remainingPoints,
+                newVersion = row.newVersion,
+                deduplicated = row.deduplicated,
+            )
+        }.getOrNull()
     }
 
     private fun unconfiguredError(): RemoteActionResult {

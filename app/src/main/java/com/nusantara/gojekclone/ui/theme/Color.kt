@@ -2,15 +2,22 @@ package com.nusantara.gojekclone.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Nusantara Urban Mobility palette (verified >= 4.5:1 WCAG AA for all normal text pairings)
+// Nusantara Urban Mobility palette (all normal text pairings verified >= 4.5:1 WCAG AA via contrast-check.py)
 object NusantaraColors {
     val PrimaryFilled = Color(0xFF006E08)      // 6.49:1 with white text
     val PrimaryDark = Color(0xFF00880C)        // 4.64:1 with white text
     val PrimaryAccent = Color(0xFF00AA13)      // Brand signature accent (icons, polyline, active indicator)
     val PrimaryTint = Color(0xFFE8F7EA)        // Container tint; pair with PrimaryFilled (5.85:1)
 
-    val SecondaryTeal = Color(0xFF006B5A)
-    val TertiaryBlue = Color(0xFF006780)
+    // GoGreen sustainability semantic palette
+    val SecondaryTeal = Color(0xFF006B5A)      // 6.46:1 with white, 5.80:1 on EcoTint
+    val EcoAccent = Color(0xFF00A88F)          // Brand eco icon/stroke accent
+    val EcoTint = Color(0xFFE6F6F4)            // Container tint; pair with SecondaryTeal (5.80:1)
+
+    // GoBareng / GoCommute shared transit semantic palette
+    val TertiaryBlue = Color(0xFF006780)       // 6.46:1 with white, 5.63:1 on InfoTint
+    val InfoBlue = Color(0xFF0081A0)           // 4.52:1 with white
+    val InfoTint = Color(0xFFE0F2FE)           // Container tint; pair with TertiaryBlue (5.63:1)
 
     val AlertRedFilled = Color(0xFFBA1A1A)     // 6.46:1 with white text
     val AlertRedAccent = Color(0xFFEE2737)     // SOS accent border & single-element focus glow
@@ -23,7 +30,7 @@ object NusantaraColors {
 
     val Canvas = Color(0xFFFFFFFF)
     val SurfaceCard = Color(0xFFF7F9FA)
-    val SurfaceDark = Color(0xFF1E293B)
+    val SurfaceDark = Color(0xFF1E293B)        // 14.63:1 with white text
     val Border = Color(0xFFE5E7EB)
     val DragHandle = Color(0xFFD1D5DB)
 

@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.SignalCellularConnectedNoInternet0Bar
@@ -32,10 +31,11 @@ import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,7 +48,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -59,11 +61,11 @@ import com.nusantara.gojekclone.domain.model.ServiceType
 import com.nusantara.gojekclone.domain.model.SignalSnapshot
 import com.nusantara.gojekclone.domain.model.SyncState
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
+import com.nusantara.gojekclone.ui.components.AppTopBar
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
 import com.nusantara.gojekclone.ui.components.ErrorStateCard
+import com.nusantara.gojekclone.ui.components.Formatters
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
-import java.text.NumberFormat
-import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.launch
 
@@ -76,14 +78,14 @@ fun OfflineModeScreen(
     onRequireLoginForSync: () -> Unit,
 ) {
     val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
-    val currency = NumberFormat.getNumberInstance(Locale("in", "ID"))
+    val snackbarHostState = remember { SnackbarHostState() }
 
     var origin by remember { mutableStateOf("Stasiun Sudirman Gate Barat") }
     var destination by remember { mutableStateOf("Kantor SCBD Tower 2") }
     var selectedService by remember { mutableStateOf(ServiceType.GORIDE) }
     var activeToken by remember { mutableStateOf("OFF-${UUID.randomUUID().toString().take(8).uppercase()}") }
-    var statusNotice by remember { mutableStateOf<String?>(null) }
     var errorNotice by remember { mutableStateOf<String?>(null) }
 
     val goRideFare = SafetyAndOfflineRules.estimateFare(ServiceType.GORIDE, 5.2)
@@ -96,6 +98,7 @@ fun OfflineModeScreen(
         idempotencyToken = activeToken,
     )
 
+    Box(modifier = Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -103,22 +106,7 @@ fun OfflineModeScreen(
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(NusantaraColors.Canvas)
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Kembali",
-                    tint = NusantaraColors.TextPrimary,
-                )
-            }
-            Text(text = "Mode Sinyal Lemah", style = MaterialTheme.typography.headlineSmall)
-        }
+        AppTopBar(title = "Mode Sinyal Lemah", onBack = onBack)
 
         // Amber Low-Signal Info Banner (SCR-12)
         Row(
@@ -231,20 +219,26 @@ fun OfflineModeScreen(
             ) {
                 OfflineServiceOption(
                     title = "GoRide",
-                    price = "Rp ${currency.format(goRideFare)}",
+                    price = Formatters.rupiah(goRideFare),
                     eta = "Est. 4 mnt",
                     icon = Icons.Filled.TwoWheeler,
                     selected = selectedService == ServiceType.GORIDE,
-                    onClick = { selectedService = ServiceType.GORIDE },
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        selectedService = ServiceType.GORIDE
+                    },
                     modifier = Modifier.weight(1f),
                 )
                 OfflineServiceOption(
                     title = "GoCar",
-                    price = "Rp ${currency.format(goCarFare)}",
+                    price = Formatters.rupiah(goCarFare),
                     eta = "Est. 6 mnt",
                     icon = Icons.Filled.DirectionsCar,
                     selected = selectedService == ServiceType.GOCAR,
-                    onClick = { selectedService = ServiceType.GOCAR },
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        selectedService = ServiceType.GOCAR
+                    },
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -295,22 +289,6 @@ fun OfflineModeScreen(
                 ErrorStateCard(title = "Gagal Menyimpan Pesanan", message = errorNotice.orEmpty())
             }
 
-            if (statusNotice != null) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    color = NusantaraColors.PrimaryTint,
-                    border = BorderStroke(1.dp, NusantaraColors.PrimaryAccent),
-                ) {
-                    Text(
-                        text = statusNotice.orEmpty(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = NusantaraColors.PrimaryFilled,
-                        modifier = Modifier.padding(14.dp),
-                    )
-                }
-            }
-
             // Local Queue Section
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -320,13 +298,12 @@ fun OfflineModeScreen(
                 Text(text = "Antrean Tersimpan (${queueItems.size})", style = MaterialTheme.typography.titleMedium)
                 OutlinedButton(
                     onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         scope.launch {
                             val summary = repository.syncPendingOfflineOrders()
+                            snackbarHostState.showSnackbar(summary.message)
                             if (summary.requiresLogin) {
-                                statusNotice = summary.message
                                 onRequireLoginForSync()
-                            } else {
-                                statusNotice = summary.message
                             }
                         }
                     },
@@ -413,8 +390,8 @@ fun OfflineModeScreen(
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Button(
                     onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         errorNotice = null
-                        statusNotice = null
                         scope.launch {
                             val res = repository.enqueueOfflineOrder(
                                 origin = origin,
@@ -427,8 +404,10 @@ fun OfflineModeScreen(
                             } else {
                                 val savedItem = res.item
                                 val smsBody = savedItem?.smsSummary ?: previewSms
-                                statusNotice = "Pesanan ${savedItem?.orderId.orEmpty()} tersimpan (${savedItem?.payloadBytes ?: 0} byte). Membuka SMS 3456..."
                                 activeToken = "OFF-${UUID.randomUUID().toString().take(8).uppercase()}"
+                                snackbarHostState.showSnackbar(
+                                    "Pesanan ${savedItem?.orderId.orEmpty()} tersimpan (${savedItem?.payloadBytes ?: 0} byte). Membuka SMS 3456...",
+                                )
                                 NativeIntents.openSmsFallbackComposer(context, smsBody)
                             }
                         }
@@ -448,6 +427,15 @@ fun OfflineModeScreen(
                 }
             }
         }
+    }
+
+    SnackbarHost(
+        hostState = snackbarHostState,
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 84.dp),
+    )
     }
 }
 

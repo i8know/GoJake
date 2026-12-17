@@ -2,7 +2,6 @@ package com.nusantara.gojekclone.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,9 +46,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -58,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import com.nusantara.gojekclone.data.repository.GoJakeRepository
 import com.nusantara.gojekclone.domain.model.AuthSessionState
 import com.nusantara.gojekclone.ui.components.ErrorStateCard
+import com.nusantara.gojekclone.ui.components.SegmentedPillBar
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import kotlinx.coroutines.launch
 
@@ -186,43 +184,15 @@ fun LoginScreen(
         }
 
         // Tactile Segmented Pill Tabs
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(999.dp),
-            color = NusantaraColors.SurfaceCard,
-            border = BorderStroke(1.dp, NusantaraColors.Border),
-        ) {
-            Row(
-                modifier = Modifier.padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                AuthTab.entries.forEach { tab ->
-                    val selected = activeTab == tab
-                    Surface(
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 44.dp)
-                            .clip(RoundedCornerShape(999.dp))
-                            .clickable(role = Role.Tab) {
-                                activeTab = tab
-                                errorMessage = null
-                                infoMessage = null
-                            },
-                        shape = RoundedCornerShape(999.dp),
-                        color = if (selected) NusantaraColors.Canvas else Color.Transparent,
-                        shadowElevation = if (selected) 2.dp else 0.dp,
-                    ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 10.dp)) {
-                            Text(
-                                text = tab.label,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (selected) NusantaraColors.PrimaryFilled else NusantaraColors.TextSecondary,
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        SegmentedPillBar(
+            labels = AuthTab.entries.map { it.label },
+            selectedIndex = activeTab.ordinal,
+            onSelect = { idx ->
+                activeTab = AuthTab.entries[idx]
+                errorMessage = null
+                infoMessage = null
+            },
+        )
 
         Spacer(modifier = Modifier.height(18.dp))
 

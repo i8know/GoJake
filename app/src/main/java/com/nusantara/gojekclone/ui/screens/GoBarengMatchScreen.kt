@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Shield
@@ -30,7 +29,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -46,18 +44,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.nusantara.gojekclone.data.repository.GoJakeRepository
 import com.nusantara.gojekclone.domain.rules.MobilityFeatureRules
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
+import com.nusantara.gojekclone.ui.components.AppTopBar
 import com.nusantara.gojekclone.ui.components.DriverProfileCard
 import com.nusantara.gojekclone.ui.components.ErrorStateCard
+import com.nusantara.gojekclone.ui.components.Formatters
 import com.nusantara.gojekclone.ui.components.RouteTimelineCard
 import com.nusantara.gojekclone.ui.components.RouteVectorCanvas
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
-import java.text.NumberFormat
-import java.util.Locale
 import kotlinx.coroutines.launch
 
 @Composable
@@ -67,7 +67,7 @@ fun GoBarengMatchScreen(
     onMatchConfirmed: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val currency = NumberFormat.getNumberInstance(Locale("in", "ID"))
+    val haptics = LocalHapticFeedback.current
 
     var origin by remember { mutableStateOf("Stasiun MRT Fatmawati") }
     var destination by remember { mutableStateOf("SCBD Tower 2, Jakarta Selatan") }
@@ -100,22 +100,7 @@ fun GoBarengMatchScreen(
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(NusantaraColors.Canvas)
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Kembali",
-                    tint = NusantaraColors.TextPrimary,
-                )
-            }
-            Text(text = "Konfirmasi GoBareng", style = MaterialTheme.typography.headlineSmall)
-        }
+        AppTopBar(title = "Konfirmasi GoBareng", onBack = onBack)
 
         Column(
             modifier = Modifier
@@ -163,6 +148,12 @@ fun GoBarengMatchScreen(
                 destinationLabel = destination,
                 actionLabel = if (editingRoute) "Selesai" else "Ubah",
                 onActionClick = { editingRoute = !editingRoute },
+                onSwapClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    val prev = origin
+                    origin = destination
+                    destination = prev
+                },
             )
 
             if (editingRoute) {
@@ -213,7 +204,10 @@ fun GoBarengMatchScreen(
                             val selected = maxSeats == seats
                             FilterChip(
                                 selected = selected,
-                                onClick = { maxSeats = seats },
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    maxSeats = seats
+                                },
                                 label = {
                                     Text(
                                         text = label,
@@ -307,7 +301,13 @@ fun GoBarengMatchScreen(
                             )
                         }
                     }
-                    Switch(checked = isEvPool, onCheckedChange = { isEvPool = it })
+                    Switch(
+                        checked = isEvPool,
+                        onCheckedChange = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            isEvPool = it
+                        },
+                    )
                 }
             }
 
@@ -339,14 +339,14 @@ fun GoBarengMatchScreen(
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(text = "Tarif Normal GoCar", style = MaterialTheme.typography.bodyMedium)
                             Text(
-                                text = "Rp ${currency.format(regularFare)}",
+                                text = Formatters.rupiah(regularFare),
                                 style = MaterialTheme.typography.bodyMedium.copy(textDecoration = TextDecoration.LineThrough),
                             )
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(text = "Diskon Berbagi Rute (-${quote.discountPct}%)", style = MaterialTheme.typography.bodyMedium, color = NusantaraColors.PrimaryFilled)
                             Text(
-                                text = "- Rp ${currency.format(quote.savingsAmount)}",
+                                text = "- ${Formatters.rupiah(quote.savingsAmount)}",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = NusantaraColors.PrimaryFilled,
                             )
@@ -362,7 +362,7 @@ fun GoBarengMatchScreen(
                                 Text(text = "Termasuk perlindungan GoSafe", style = MaterialTheme.typography.labelSmall)
                             }
                             Text(
-                                text = "Rp ${currency.format(quote.splitFare)}",
+                                text = Formatters.rupiah(quote.splitFare),
                                 style = MaterialTheme.typography.headlineMedium,
                                 color = NusantaraColors.PrimaryFilled,
                             )
@@ -425,6 +425,7 @@ fun GoBarengMatchScreen(
                 Button(
                     enabled = quote.eligible && !submitting,
                     onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         if (origin.trim().isEmpty() || destination.trim().isEmpty()) {
                             errorMessage = "Titik jemput dan tujuan wajib diisi."
                             return@Button
@@ -459,7 +460,7 @@ fun GoBarengMatchScreen(
                     ),
                 ) {
                     Text(
-                        text = "Konfirmasi & Gabung Perjalanan • Rp ${currency.format(quote.splitFare)}",
+                        text = "Konfirmasi & Gabung • ${Formatters.rupiah(quote.splitFare)}",
                         style = MaterialTheme.typography.labelLarge,
                     )
                 }

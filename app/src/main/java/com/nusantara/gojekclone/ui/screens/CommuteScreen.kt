@@ -3,6 +3,7 @@ package com.nusantara.gojekclone.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,6 +28,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -41,6 +44,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.nusantara.gojekclone.data.repository.GoJakeRepository
@@ -48,11 +53,10 @@ import com.nusantara.gojekclone.domain.model.CommuteSubStatus
 import com.nusantara.gojekclone.domain.model.CommuteSubscriptionRecord
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
 import com.nusantara.gojekclone.ui.components.ErrorStateCard
+import com.nusantara.gojekclone.ui.components.Formatters
 import com.nusantara.gojekclone.ui.components.RouteTimelineCard
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
-import java.text.NumberFormat
 import java.time.LocalDate
-import java.util.Locale
 import kotlinx.coroutines.launch
 
 @Composable
@@ -63,13 +67,14 @@ fun CommuteScreen(
     onTripDispatched: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val currency = NumberFormat.getNumberInstance(Locale("in", "ID"))
+    val haptics = LocalHapticFeedback.current
+    val snackbarHostState = remember { SnackbarHostState() }
 
-    var dispatchNotice by remember { mutableStateOf<String?>(null) }
     var dispatchError by remember { mutableStateOf<String?>(null) }
     val todaySlotKey = "${LocalDate.now()}-0730"
     val simulatedLiveSurgeFare = 48_000
 
+    Box(modifier = Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -118,8 +123,7 @@ fun CommuteScreen(
                 actionLabel = "Buat Paket GoCommute",
                 onAction = onConfigureRoute,
             )
-            return
-        }
+        } else {
 
         val isActive = subscription.status == CommuteSubStatus.ACTIVE
         val favoriteDriver = repository.driverCatalog.firstOrNull { it.driverId == subscription.preferredDriverId }
@@ -181,12 +185,12 @@ fun CommuteScreen(
                     ) {
                         Column {
                             Text(
-                                text = "Tarif Terkunci: Rp ${currency.format(subscription.fixedFareCap)} / trip",
+                                text = "Tarif Terkunci: ${Formatters.rupiah(subscription.fixedFareCap)} / trip",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = NusantaraColors.TextPrimary,
                             )
                             Text(
-                                text = "Tarif jam sibuk Rp ${currency.format(simulatedLiveSurgeFare)}",
+                                text = "Tarif jam sibuk ${Formatters.rupiah(simulatedLiveSurgeFare)}",
                                 style = MaterialTheme.typography.labelSmall.copy(textDecoration = TextDecoration.LineThrough),
                                 color = NusantaraColors.TextSecondary,
                             )
@@ -244,7 +248,15 @@ fun CommuteScreen(
                     )
                     Switch(
                         checked = isActive,
-                        onCheckedChange = { scope.launch { repository.toggleCommuteStatus() } },
+                        onCheckedChange = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            scope.launch {
+                                repository.toggleCommuteStatus()
+                                snackbarHostState.showSnackbar(
+                                    if (isActive) "Penjemputan terjadwal dijeda sementara." else "Penjemputan terjadwal diaktifkan kembali.",
+                                )
+                            }
+                        },
                     )
                 }
             }
@@ -283,33 +295,19 @@ fun CommuteScreen(
             )
         }
 
-        if (dispatchNotice != null) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = NusantaraColors.PrimaryTint,
-                border = BorderStroke(1.dp, NusantaraColors.PrimaryAccent),
-            ) {
-                Text(
-                    text = dispatchNotice.orEmpty(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = NusantaraColors.PrimaryFilled,
-                    modifier = Modifier.padding(14.dp),
-                )
-            }
-        }
-
         Button(
             onClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 dispatchError = null
-                dispatchNotice = null
                 scope.launch {
                     val res = repository.dispatchCommuteOrder(
                         slotKey = todaySlotKey,
                         liveSurgeFare = simulatedLiveSurgeFare,
                     )
                     if (res.dispatched) {
-                        dispatchNotice = "Driver komuter dipesan (Rp ${currency.format(res.billedFare)}, hemat surge Rp ${currency.format(res.surgeSaved)})."
+                        snackbarHostState.showSnackbar(
+                            "Driver komuter dipesan (${Formatters.rupiah(res.billedFare)}, hemat ${Formatters.rupiah(res.surgeSaved)}).",
+                        )
                         onTripDispatched()
                     } else if (res.duplicatePreventedByLock) {
                         dispatchError = "Pesanan untuk jadwal pagi ini sudah aktif agar tidak terjadi pemesanan ganda."
@@ -331,6 +329,15 @@ fun CommuteScreen(
         }
 
         Spacer(modifier = Modifier.height(8.dp))
+        }
+    }
+
+    SnackbarHost(
+        hostState = snackbarHostState,
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    )
     }
 }
 

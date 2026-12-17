@@ -49,7 +49,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import com.nusantara.gojekclone.data.device.NativeIntents
 import com.nusantara.gojekclone.data.repository.CompletedTripSummary
@@ -58,9 +60,8 @@ import com.nusantara.gojekclone.domain.model.CommuteSubscriptionRecord
 import com.nusantara.gojekclone.domain.model.VehiclePower
 import com.nusantara.gojekclone.ui.components.DriverProfileCard
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
+import com.nusantara.gojekclone.ui.components.Formatters
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
-import java.text.NumberFormat
-import java.util.Locale
 import kotlinx.coroutines.launch
 
 @Composable
@@ -72,8 +73,8 @@ fun TripSummaryScreen(
     onBackHome: () -> Unit,
 ) {
     val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
-    val currency = NumberFormat.getNumberInstance(Locale("in", "ID"))
 
     var rating by remember { mutableIntStateOf(5) }
     val selectedPraises = remember { mutableStateListOf("Pelayanan Ramah", "Armada Bersih") }
@@ -173,7 +174,7 @@ fun TripSummaryScreen(
                 Text(text = "Rincian Pembayaran", style = MaterialTheme.typography.titleMedium)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(text = "${trip.serviceType.label} (${String.format("%.1f", trip.distanceKm)} km)", style = MaterialTheme.typography.bodyMedium)
-                    Text(text = "Rp ${currency.format(trip.finalFare)}", style = MaterialTheme.typography.labelLarge)
+                    Text(text = Formatters.rupiah(trip.finalFare), style = MaterialTheme.typography.labelLarge)
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(text = "Perlindungan GoSafe", style = MaterialTheme.typography.bodyMedium)
@@ -187,7 +188,7 @@ fun TripSummaryScreen(
                 ) {
                     Text(text = "Total Dibayar", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        text = "Rp ${currency.format(trip.finalFare)}",
+                        text = Formatters.rupiah(trip.finalFare),
                         style = MaterialTheme.typography.headlineSmall,
                         color = NusantaraColors.PrimaryFilled,
                     )
@@ -214,7 +215,10 @@ fun TripSummaryScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         for (star in 1..5) {
                             IconButton(
-                                onClick = { rating = star },
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    rating = star
+                                },
                                 modifier = Modifier.size(44.dp),
                             ) {
                                 Icon(
@@ -245,6 +249,7 @@ fun TripSummaryScreen(
                         FilterChip(
                             selected = active,
                             onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 if (active) selectedPraises.remove(tag) else selectedPraises.add(tag)
                             },
                             label = {
@@ -287,6 +292,7 @@ fun TripSummaryScreen(
                         Switch(
                             checked = saveFavoriteDriver,
                             onCheckedChange = { checked ->
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 saveFavoriteDriver = checked
                                 val sub = commuteSub ?: return@Switch
                                 scope.launch {

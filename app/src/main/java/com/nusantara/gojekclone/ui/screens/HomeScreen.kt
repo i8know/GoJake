@@ -70,7 +70,7 @@ fun HomeScreen(
     activeCarpool: CarpoolBookingRecord?,
     ecoWallet: EcoPointWallet,
     pendingOfflineCount: Int,
-    onSelectService: (ServiceType) -> Unit,
+    onSelectService: (ServiceType, String?) -> Unit,
     onOpenGoBareng: () -> Unit,
     onOpenGoBarengTracking: () -> Unit,
     onOpenActiveTrip: () -> Unit,
@@ -176,7 +176,7 @@ fun HomeScreen(
             ) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Surface(
-                        onClick = { onSelectService(ServiceType.GORIDE) },
+                        onClick = { onSelectService(ServiceType.GORIDE, null) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 50.dp),
@@ -222,9 +222,15 @@ fun HomeScreen(
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        QuickDestinationPill("Kantor (SCBD)", Icons.Filled.Apartment) { onSelectService(ServiceType.GOCAR) }
-                        QuickDestinationPill("Rumah", Icons.Filled.Home) { onSelectService(ServiceType.GORIDE) }
-                        QuickDestinationPill("MRT Fatmawati", Icons.Filled.Train) { onSelectService(ServiceType.GOGREEN_EV) }
+                        QuickDestinationPill("Kantor (SCBD)", Icons.Filled.Apartment) {
+                            onSelectService(ServiceType.GOCAR, "SCBD Tower 2, Jakarta Selatan")
+                        }
+                        QuickDestinationPill("Rumah", Icons.Filled.Home) {
+                            onSelectService(ServiceType.GORIDE, "Rumah (Fatmawati)")
+                        }
+                        QuickDestinationPill("MRT Fatmawati", Icons.Filled.Train) {
+                            onSelectService(ServiceType.GOGREEN_EV, "Stasiun MRT Fatmawati")
+                        }
                     }
                 }
             }
@@ -461,7 +467,7 @@ fun HomeScreen(
                     icon = Icons.Filled.TwoWheeler,
                     tileTint = NusantaraColors.PrimaryTint,
                     iconColor = NusantaraColors.PrimaryFilled,
-                    onClick = { onSelectService(ServiceType.GORIDE) },
+                    onClick = { onSelectService(ServiceType.GORIDE, null) },
                     modifier = Modifier.weight(1f),
                 )
                 SuperAppServiceTile(
@@ -469,7 +475,7 @@ fun HomeScreen(
                     icon = Icons.Filled.DirectionsCar,
                     tileTint = NusantaraColors.PrimaryTint,
                     iconColor = NusantaraColors.PrimaryFilled,
-                    onClick = { onSelectService(ServiceType.GOCAR) },
+                    onClick = { onSelectService(ServiceType.GOCAR, null) },
                     modifier = Modifier.weight(1f),
                 )
                 SuperAppServiceTile(
@@ -537,7 +543,7 @@ fun HomeScreen(
                 badgeText = "+50 Eco-Pts",
                 badgeBg = NusantaraColors.EcoTint,
                 badgeFg = NusantaraColors.SecondaryTeal,
-                onClick = { onSelectService(ServiceType.GOGREEN_EV) },
+                onClick = { onSelectService(ServiceType.GOGREEN_EV, "Stasiun MRT Fatmawati") },
             )
 
             // Low-Signal Mode Quick Banner

@@ -46,6 +46,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -55,19 +57,19 @@ import com.nusantara.gojekclone.domain.model.SignalSnapshot
 import com.nusantara.gojekclone.domain.rules.MobilityFeatureRules
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
 import com.nusantara.gojekclone.ui.components.ErrorStateCard
+import com.nusantara.gojekclone.ui.components.Formatters
 import com.nusantara.gojekclone.ui.components.NetworkBanner
 import com.nusantara.gojekclone.ui.components.RouteTimelineCard
 import com.nusantara.gojekclone.ui.components.RouteVectorCanvas
 import com.nusantara.gojekclone.ui.components.SheetDragHandle
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
-import java.text.NumberFormat
-import java.util.Locale
 import kotlinx.coroutines.launch
 
 @Composable
 fun BookingScreen(
     repository: GoJakeRepository,
     initialService: ServiceType,
+    initialDestination: String? = null,
     signalState: SignalSnapshot,
     onBack: () -> Unit,
     onTripStarted: () -> Unit,
@@ -75,16 +77,25 @@ fun BookingScreen(
     onRedirectOfflineMode: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
     var origin by remember { mutableStateOf("Stasiun MRT Fatmawati") }
-    var destination by remember { mutableStateOf("SCBD Tower 2, Jakarta Selatan") }
+    var destination by remember(initialDestination) {
+        mutableStateOf(initialDestination?.takeIf { it.isNotBlank() } ?: "SCBD Tower 2, Jakarta Selatan")
+    }
     var editingAddresses by remember { mutableStateOf(false) }
     var selectedService by remember { mutableStateOf(initialService) }
     var evOnly by remember { mutableStateOf(initialService == ServiceType.GOGREEN_EV) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var bookingInProgress by remember { mutableStateOf(false) }
 
-    val distanceKm = 7.4
-    val currency = NumberFormat.getNumberInstance(Locale("in", "ID"))
+    val distanceKm = remember(origin, destination) {
+        when {
+            destination.contains("MRT", ignoreCase = true) -> 4.2
+            destination.contains("Rumah", ignoreCase = true) -> 6.1
+            destination.contains("SCBD", ignoreCase = true) -> 7.4
+            else -> 6.8
+        }
+    }
     val goRideFare = SafetyAndOfflineRules.estimateFare(ServiceType.GORIDE, distanceKm)
     val goCarFare = SafetyAndOfflineRules.estimateFare(ServiceType.GOCAR, distanceKm)
     val goGreenFare = SafetyAndOfflineRules.estimateFare(ServiceType.GOGREEN_EV, distanceKm)
@@ -111,8 +122,8 @@ fun BookingScreen(
                 currentPosition = SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR.first(),
                 deviationKm = 0.0,
                 isSosActive = false,
-                height = 230.dp,
-                topLeftPillText = "Trafik Lancar • Est. 14 mnt",
+                height = 200.dp,
+                topLeftPillText = "Trafik Lancar • ${String.format("%.1f", distanceKm)} km",
                 showCornerRadius = false,
             )
 
@@ -166,6 +177,12 @@ fun BookingScreen(
                     destinationLabel = destination,
                     actionLabel = if (editingAddresses) "Selesai" else "Ubah",
                     onActionClick = { editingAddresses = !editingAddresses },
+                    onSwapClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        val prevOrigin = origin
+                        origin = destination
+                        destination = prevOrigin
+                    },
                 )
 
                 if (editingAddresses) {
@@ -247,11 +264,14 @@ fun BookingScreen(
                     badgeBg = NusantaraColors.InfoTint,
                     badgeFg = NusantaraColors.TertiaryBlue,
                     etaLabel = "18 mnt",
-                    priceText = "Rp ${currency.format(goBarengFare)}",
-                    strikePrice = "Rp ${currency.format(goCarFare)}",
+                    priceText = Formatters.rupiah(goBarengFare),
+                    strikePrice = Formatters.rupiah(goCarFare),
                     icon = Icons.Filled.Groups,
                     selected = selectedService == ServiceType.GOBARENG,
-                    onClick = { selectedService = ServiceType.GOBARENG },
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        selectedService = ServiceType.GOBARENG
+                    },
                 )
 
                 RideOptionCard(
@@ -261,11 +281,12 @@ fun BookingScreen(
                     badgeBg = NusantaraColors.EcoTint,
                     badgeFg = NusantaraColors.SecondaryTeal,
                     etaLabel = "14 mnt",
-                    priceText = "Rp ${currency.format(goGreenFare)}",
+                    priceText = Formatters.rupiah(goGreenFare),
                     strikePrice = null,
                     icon = Icons.Filled.Eco,
                     selected = selectedService == ServiceType.GOGREEN_EV,
                     onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         selectedService = ServiceType.GOGREEN_EV
                         evOnly = true
                     },
@@ -278,11 +299,14 @@ fun BookingScreen(
                     badgeBg = NusantaraColors.SurfaceCard,
                     badgeFg = NusantaraColors.TextSecondary,
                     etaLabel = "11 mnt",
-                    priceText = "Rp ${currency.format(goRideFare)}",
+                    priceText = Formatters.rupiah(goRideFare),
                     strikePrice = null,
                     icon = Icons.Filled.TwoWheeler,
                     selected = selectedService == ServiceType.GORIDE,
-                    onClick = { selectedService = ServiceType.GORIDE },
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        selectedService = ServiceType.GORIDE
+                    },
                 )
 
                 RideOptionCard(
@@ -292,11 +316,14 @@ fun BookingScreen(
                     badgeBg = NusantaraColors.SurfaceCard,
                     badgeFg = NusantaraColors.TextSecondary,
                     etaLabel = "15 mnt",
-                    priceText = "Rp ${currency.format(goCarFare)}",
+                    priceText = Formatters.rupiah(goCarFare),
                     strikePrice = null,
                     icon = Icons.Filled.DirectionsCar,
                     selected = selectedService == ServiceType.GOCAR,
-                    onClick = { selectedService = ServiceType.GOCAR },
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        selectedService = ServiceType.GOCAR
+                    },
                 )
 
                 if (errorMessage != null) {
@@ -324,6 +351,7 @@ fun BookingScreen(
                 Button(
                     enabled = !bookingInProgress,
                     onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         if (origin.trim().isEmpty() || destination.trim().isEmpty()) {
                             errorMessage = "Titik jemput dan tujuan wajib diisi."
                             return@Button
@@ -364,7 +392,7 @@ fun BookingScreen(
                         text = if (degraded) {
                             "Lanjutkan via Mode Hemat & SMS 3456"
                         } else {
-                            "Pesan ${selectedService.label} • Rp ${currency.format(activeFare)}"
+                            "Pesan ${selectedService.label} • ${Formatters.rupiah(activeFare)}"
                         },
                         style = MaterialTheme.typography.labelLarge,
                     )

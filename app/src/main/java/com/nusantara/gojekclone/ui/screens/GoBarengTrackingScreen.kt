@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -27,6 +28,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -35,18 +37,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import com.nusantara.gojekclone.data.repository.GoJakeRepository
 import com.nusantara.gojekclone.domain.model.CarpoolBookingRecord
 import com.nusantara.gojekclone.domain.model.TripRecord
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
+import com.nusantara.gojekclone.ui.components.AppTopBar
 import com.nusantara.gojekclone.ui.components.DriverProfileCard
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
+import com.nusantara.gojekclone.ui.components.Formatters
 import com.nusantara.gojekclone.ui.components.RouteVectorCanvas
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
-import java.text.NumberFormat
-import java.util.Locale
 import kotlinx.coroutines.launch
 
 @Composable
@@ -59,24 +65,24 @@ fun GoBarengTrackingScreen(
     onTripCompleted: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val currency = NumberFormat.getNumberInstance(Locale("in", "ID"))
+    val haptics = LocalHapticFeedback.current
 
     if (booking == null) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
-                .padding(16.dp),
+                .background(NusantaraColors.Canvas)
+                .statusBarsPadding(),
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
+            AppTopBar(title = "Pelacakan GoBareng", onBack = onBack)
+            Column(modifier = Modifier.padding(16.dp)) {
+                EmptyStateCard(
+                    title = "Belum Ada Perjalanan GoBareng",
+                    description = "Konfirmasi pencocokan rute GoBareng untuk memantau urutan penjemputan bersama.",
+                    actionLabel = "Kembali ke Beranda",
+                    onAction = onBack,
+                )
             }
-            EmptyStateCard(
-                title = "Belum Ada Perjalanan GoBareng",
-                description = "Konfirmasi pencocokan rute GoBareng untuk memantau urutan penjemputan bersama.",
-                actionLabel = "Kembali ke Beranda",
-                onAction = onBack,
-            )
         }
         return
     }
@@ -117,7 +123,9 @@ fun GoBarengTrackingScreen(
             }
         }
 
-        // Green Arrival Banner (SCR-07)
+        // Green Arrival Banner with Progress (SCR-07)
+        val etaMin = activeTrip?.etaMinutes ?: 14
+        val progress = ((24 - etaMin).coerceIn(4, 22) / 24f)
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -125,34 +133,49 @@ fun GoBarengTrackingScreen(
             shape = RoundedCornerShape(16.dp),
             color = NusantaraColors.PrimaryFilled,
         ) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Menuju ${booking.destinationLabel}",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color.White,
-                        maxLines = 1,
-                    )
-                    Text(
-                        text = "Tambahan waktu +${booking.estimatedDetourMin} mnt (sesuai jaminan <= 10 mnt)",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.9f),
-                    )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Menuju ${booking.destinationLabel}",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Color.White,
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = "Tambahan waktu +${booking.estimatedDetourMin} mnt (sesuai jaminan <= 10 mnt)",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White.copy(alpha = 0.9f),
+                        )
+                    }
+                    Surface(shape = RoundedCornerShape(999.dp), color = Color.White) {
+                        Text(
+                            text = "Est. $etaMin mnt",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = NusantaraColors.PrimaryFilled,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
                 }
-                Surface(shape = RoundedCornerShape(999.dp), color = Color.White) {
-                    Text(
-                        text = "Est. ${activeTrip?.etaMinutes ?: 14} mnt",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = NusantaraColors.PrimaryFilled,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    )
-                }
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(5.dp)
+                        .clip(RoundedCornerShape(999.dp)),
+                    color = Color.White,
+                    trackColor = Color.White.copy(alpha = 0.28f),
+                    strokeCap = StrokeCap.Round,
+                )
             }
         }
 
@@ -269,14 +292,14 @@ fun GoBarengTrackingScreen(
                         Column {
                             Text(text = "TARIF TERKUNCI GOBARENG", style = MaterialTheme.typography.labelSmall)
                             Text(
-                                text = "Rp ${currency.format(booking.splitFare)}",
+                                text = Formatters.rupiah(booking.splitFare),
                                 style = MaterialTheme.typography.headlineMedium,
                                 color = NusantaraColors.PrimaryFilled,
                             )
                         }
                         Surface(shape = RoundedCornerShape(8.dp), color = NusantaraColors.PrimaryTint) {
                             Text(
-                                text = "Hemat Rp ${currency.format(booking.regularFare - booking.splitFare)}",
+                                text = "Hemat ${Formatters.rupiah(booking.regularFare - booking.splitFare)}",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = NusantaraColors.PrimaryFilled,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -320,7 +343,10 @@ fun GoBarengTrackingScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 OutlinedButton(
-                    onClick = onOpenGoSafePanel,
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onOpenGoSafePanel()
+                    },
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 50.dp),
@@ -343,6 +369,7 @@ fun GoBarengTrackingScreen(
 
                 Button(
                     onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         scope.launch {
                             repository.completeActiveTrip()
                             onTripCompleted()

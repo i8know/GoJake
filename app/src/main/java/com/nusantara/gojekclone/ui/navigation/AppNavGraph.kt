@@ -1,5 +1,11 @@
 package com.nusantara.gojekclone.ui.navigation
 
+import android.net.Uri
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +22,7 @@ import androidx.compose.material.icons.filled.Commute
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -30,6 +37,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -62,7 +71,7 @@ object Routes {
     const val COMMUTE_CONFIGURE = "commute-configure"
     const val GOGREEN = "gogreen"
     const val PROFILE = "profile"
-    const val BOOKING = "booking/{service}"
+    const val BOOKING = "booking/{service}?dest={dest}"
     const val ACTIVE_TRIP = "trip"
     const val TRIP_SUMMARY = "trip-summary"
     const val GOBARENG = "gobareng"
@@ -70,7 +79,14 @@ object Routes {
     const val GUARDIAN = "guardian/{shareToken}"
     const val OFFLINE = "offline-mode"
 
-    fun booking(serviceType: ServiceType) = "booking/${serviceType.name}"
+    fun booking(serviceType: ServiceType, destination: String? = null): String {
+        val cleanDest = destination?.trim().orEmpty()
+        return if (cleanDest.isEmpty()) {
+            "booking/${serviceType.name}"
+        } else {
+            "booking/${serviceType.name}?dest=${Uri.encode(cleanDest)}"
+        }
+    }
     fun guardian(shareToken: String) = "guardian/$shareToken"
 
     fun isPublicRoute(route: String?): Boolean {
@@ -100,6 +116,7 @@ fun AppNavGraph(
     onConsumedGuardianToken: () -> Unit,
 ) {
     val navController = rememberNavController()
+    val haptics = LocalHapticFeedback.current
     val authState by repository.authState.collectAsState()
     val signalState by repository.signalState.collectAsState()
     val activeTrip by repository.activeTrip.collectAsState()
@@ -139,48 +156,52 @@ fun AppNavGraph(
         containerColor = NusantaraColors.Canvas,
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar(
-                    modifier = Modifier.navigationBarsPadding(),
-                    containerColor = NusantaraColors.Canvas,
-                    tonalElevation = 0.dp,
-                ) {
-                    MAIN_TABS.forEach { tab ->
-                        val selected = currentRoute == tab.route
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = {
-                                if (!selected) {
-                                    navController.navigate(tab.route) {
-                                        popUpTo(Routes.HOME) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
+                Column(modifier = Modifier.background(NusantaraColors.Canvas)) {
+                    HorizontalDivider(thickness = 1.dp, color = NusantaraColors.Border)
+                    NavigationBar(
+                        modifier = Modifier.navigationBarsPadding(),
+                        containerColor = NusantaraColors.Canvas,
+                        tonalElevation = 0.dp,
+                    ) {
+                        MAIN_TABS.forEach { tab ->
+                            val selected = currentRoute == tab.route
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = {
+                                    if (!selected) {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        navController.navigate(tab.route) {
+                                            popUpTo(Routes.HOME) { saveState = true }
+                                            launchSingleTop = true
+                                            restoreState = true
+                                        }
                                     }
-                                }
-                            },
-                            icon = {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(imageVector = tab.icon, contentDescription = tab.label)
-                                    if (selected) {
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        Box(
-                                            modifier = Modifier
-                                                .size(4.dp)
-                                                .background(NusantaraColors.PrimaryAccent, CircleShape),
-                                        )
+                                },
+                                icon = {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Icon(imageVector = tab.icon, contentDescription = tab.label)
+                                        if (selected) {
+                                            Spacer(modifier = Modifier.height(2.dp))
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(4.dp)
+                                                    .background(NusantaraColors.PrimaryAccent, CircleShape),
+                                            )
+                                        }
                                     }
-                                }
-                            },
-                            label = {
-                                Text(text = tab.label, style = MaterialTheme.typography.labelSmall)
-                            },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = NusantaraColors.PrimaryFilled,
-                                selectedTextColor = NusantaraColors.PrimaryFilled,
-                                unselectedIconColor = NusantaraColors.TextSecondary,
-                                unselectedTextColor = NusantaraColors.TextSecondary,
-                                indicatorColor = NusantaraColors.PrimaryTint,
-                            ),
-                        )
+                                },
+                                label = {
+                                    Text(text = tab.label, style = MaterialTheme.typography.labelSmall)
+                                },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = NusantaraColors.PrimaryFilled,
+                                    selectedTextColor = NusantaraColors.PrimaryFilled,
+                                    unselectedIconColor = NusantaraColors.TextSecondary,
+                                    unselectedTextColor = NusantaraColors.TextSecondary,
+                                    indicatorColor = NusantaraColors.PrimaryTint,
+                                ),
+                            )
+                        }
                     }
                 }
             }
@@ -195,6 +216,10 @@ fun AppNavGraph(
             NavHost(
                 navController = navController,
                 startDestination = startDestination,
+                enterTransition = { fadeIn(tween(200)) + slideInHorizontally(tween(220)) { it / 12 } },
+                exitTransition = { fadeOut(tween(160)) },
+                popEnterTransition = { fadeIn(tween(200)) },
+                popExitTransition = { fadeOut(tween(180)) + slideOutHorizontally(tween(200)) { it / 12 } },
             ) {
                 composable(Routes.LOGIN) {
                     LoginScreen(
@@ -218,7 +243,7 @@ fun AppNavGraph(
                         activeCarpool = activeCarpool,
                         ecoWallet = ecoWallet,
                         pendingOfflineCount = offlineOrders.count { it.syncState == SyncState.PEND },
-                        onSelectService = { svc -> navController.navigate(Routes.booking(svc)) },
+                        onSelectService = { svc, dest -> navController.navigate(Routes.booking(svc, dest)) },
                         onOpenGoBareng = { navController.navigate(Routes.GOBARENG) },
                         onOpenGoBarengTracking = { navController.navigate(Routes.GOBARENG_TRACKING) },
                         onOpenActiveTrip = { navController.navigate(Routes.ACTIVE_TRIP) },
@@ -275,14 +300,23 @@ fun AppNavGraph(
 
                 composable(
                     route = Routes.BOOKING,
-                    arguments = listOf(navArgument("service") { type = NavType.StringType }),
+                    arguments = listOf(
+                        navArgument("service") { type = NavType.StringType },
+                        navArgument("dest") {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                    ),
                 ) { entry ->
                     val raw = entry.arguments?.getString("service")
                     val initialSvc = runCatching { ServiceType.valueOf(raw.orEmpty()) }
                         .getOrDefault(ServiceType.GORIDE)
+                    val initialDest = entry.arguments?.getString("dest")
                     BookingScreen(
                         repository = repository,
                         initialService = initialSvc,
+                        initialDestination = initialDest,
                         signalState = signalState,
                         onBack = { navController.popBackStack() },
                         onTripStarted = {

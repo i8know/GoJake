@@ -17,7 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.LocalPolice
@@ -26,7 +25,6 @@ import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -40,7 +38,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import com.nusantara.gojekclone.data.device.NativeIntents
 import com.nusantara.gojekclone.data.repository.GoJakeRepository
@@ -49,6 +49,7 @@ import com.nusantara.gojekclone.domain.model.GuardianSnapshot
 import com.nusantara.gojekclone.domain.model.LatLng
 import com.nusantara.gojekclone.domain.model.SafetyAlertStatus
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
+import com.nusantara.gojekclone.ui.components.AppTopBar
 import com.nusantara.gojekclone.ui.components.DriverProfileCard
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
 import com.nusantara.gojekclone.ui.components.ErrorStateCard
@@ -64,6 +65,7 @@ fun LiveGuardianScreen(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
     var loading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var snapshot by remember { mutableStateOf<GuardianSnapshot?>(null) }
@@ -104,22 +106,7 @@ fun LiveGuardianScreen(
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(NusantaraColors.Canvas)
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Kembali",
-                    tint = NusantaraColors.TextPrimary,
-                )
-            }
-            Text(text = "Live Guardian", style = MaterialTheme.typography.headlineSmall)
-        }
+        AppTopBar(title = "Live Guardian", onBack = onBack)
 
         Column(
             modifier = Modifier
@@ -313,7 +300,10 @@ fun LiveGuardianScreen(
                         Text(text = "Tindakan Respons Cepat", style = MaterialTheme.typography.titleMedium)
 
                         Button(
-                            onClick = { NativeIntents.dialSatgasEmergency(context) },
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                NativeIntents.dialSatgasEmergency(context)
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 50.dp),
@@ -329,7 +319,10 @@ fun LiveGuardianScreen(
                         }
 
                         Button(
-                            onClick = { NativeIntents.dialPoliceEmergency(context) },
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                NativeIntents.dialPoliceEmergency(context)
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 50.dp),

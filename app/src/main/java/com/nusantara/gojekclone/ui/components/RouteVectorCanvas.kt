@@ -20,8 +20,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -312,6 +314,7 @@ fun RouteTimelineCard(
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
     onActionClick: (() -> Unit)? = null,
+    onSwapClick: (() -> Unit)? = null,
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -320,7 +323,7 @@ fun RouteTimelineCard(
         border = BorderStroke(1.dp, NusantaraColors.Border),
     ) {
         Row(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
@@ -329,23 +332,23 @@ fun RouteTimelineCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(12.dp)
+                        .size(11.dp)
                         .background(NusantaraColors.PrimaryAccent, CircleShape),
                 )
                 Box(
                     modifier = Modifier
                         .width(2.dp)
-                        .height(26.dp)
+                        .height(24.dp)
                         .background(NusantaraColors.Border),
                 )
                 Box(
                     modifier = Modifier
-                        .size(12.dp)
+                        .size(11.dp)
                         .background(NusantaraColors.AlertRedFilled, CircleShape),
                 )
             }
             Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column {
                     Text(
                         text = "TITIK JEMPUT",
@@ -354,7 +357,7 @@ fun RouteTimelineCard(
                     )
                     Text(
                         text = originLabel,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.labelLarge,
                         color = NusantaraColors.TextPrimary,
                         maxLines = 1,
                     )
@@ -367,9 +370,21 @@ fun RouteTimelineCard(
                     )
                     Text(
                         text = destinationLabel,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.labelLarge,
                         color = NusantaraColors.TextPrimary,
                         maxLines = 1,
+                    )
+                }
+            }
+            if (onSwapClick != null) {
+                IconButton(
+                    onClick = onSwapClick,
+                    modifier = Modifier.size(44.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.SwapVert,
+                        contentDescription = "Tukar titik jemput dan tujuan",
+                        tint = NusantaraColors.PrimaryFilled,
                     )
                 }
             }

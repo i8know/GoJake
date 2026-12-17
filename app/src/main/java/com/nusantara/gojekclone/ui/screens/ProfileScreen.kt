@@ -33,6 +33,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +46,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -69,6 +73,8 @@ fun ProfileScreen(
     onSignedOut: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
+    val snackbarHostState = remember { SnackbarHostState() }
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var relation by remember { mutableStateOf("Keluarga") }
@@ -78,6 +84,7 @@ fun ProfileScreen(
     val displayName = authState.fullName ?: "Pengguna GoJake"
     val initials = displayName.split(" ").take(2).mapNotNull { it.firstOrNull() }.joinToString("").uppercase().ifEmpty { "GJ" }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -173,7 +180,13 @@ fun ProfileScreen(
                             Text(text = "${contact.phone} • ${contact.relation}", style = MaterialTheme.typography.bodySmall)
                         }
                         IconButton(
-                            onClick = { scope.launch { repository.deleteEmergencyContact(contact.contactId) } },
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                scope.launch {
+                                    repository.deleteEmergencyContact(contact.contactId)
+                                    snackbarHostState.showSnackbar("Kontak ${contact.name} dihapus.")
+                                }
+                            },
                             modifier = Modifier.size(48.dp),
                         ) {
                             Icon(
@@ -233,12 +246,15 @@ fun ProfileScreen(
 
                     Button(
                         onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            val savedName = name.trim()
                             scope.launch {
                                 val res = repository.addEmergencyContact(name, phone, relation)
                                 if (res.ok) {
                                     name = ""
                                     phone = ""
                                     errorMessage = null
+                                    snackbarHostState.showSnackbar("Kontak darurat $savedName tersimpan.")
                                 } else {
                                     errorMessage = res.errorMessage
                                 }
@@ -320,7 +336,11 @@ fun ProfileScreen(
                             val selected = signalState.quality == q
                             FilterChip(
                                 selected = selected,
-                                onClick = { onSimulateNetwork(q) },
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onSimulateNetwork(q)
+                                    scope.launch { snackbarHostState.showSnackbar("Simulasi jaringan: ${q.label}") }
+                                },
                                 label = {
                                     Text(
                                         text = when (q) {
@@ -366,5 +386,13 @@ fun ProfileScreen(
         }
 
         Spacer(modifier = Modifier.height(8.dp))
+    }
+
+    SnackbarHost(
+        hostState = snackbarHostState,
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    )
     }
 }

@@ -253,3 +253,12 @@ data class EcoRedemptionRecord(
     val idempotencyKey: String,
     val createdAtIso: String,
 )
+
+data class DriverChatMessage(
+    val messageId: String,
+    val tripId: String,
+    val fromDriver: Boolean,
+    val text: String,
+    val sentAtEpochMs: Long,
+    val isRead: Boolean = true,
+)

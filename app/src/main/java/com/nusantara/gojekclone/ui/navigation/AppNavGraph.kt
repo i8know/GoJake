@@ -53,6 +53,7 @@ import com.nusantara.gojekclone.ui.screens.ActivityScreen
 import com.nusantara.gojekclone.ui.screens.BookingScreen
 import com.nusantara.gojekclone.ui.screens.CommuteConfigureScreen
 import com.nusantara.gojekclone.ui.screens.CommuteScreen
+import com.nusantara.gojekclone.ui.screens.DriverChatScreen
 import com.nusantara.gojekclone.ui.screens.GoBarengMatchScreen
 import com.nusantara.gojekclone.ui.screens.GoBarengTrackingScreen
 import com.nusantara.gojekclone.ui.screens.GoGreenScreen
@@ -73,6 +74,7 @@ object Routes {
     const val PROFILE = "profile"
     const val BOOKING = "booking/{service}?dest={dest}"
     const val ACTIVE_TRIP = "trip"
+    const val DRIVER_CHAT = "driver-chat"
     const val ACTIVITY = "activity"
     const val TRIP_SUMMARY = "trip-summary"
     const val GOBARENG = "gobareng"
@@ -132,6 +134,10 @@ fun AppNavGraph(
     val lastSummary by repository.lastCompletedSummary.collectAsState()
     val offlineOrders by repository.offlineOrders.collectAsState()
     val emergencyContacts by repository.emergencyContacts.collectAsState()
+    val chatByTrip by repository.chatByTrip.collectAsState()
+    val driverTypingTripId by repository.driverTypingTripId.collectAsState()
+    val activeTripMessages = activeTrip?.let { chatByTrip[it.tripId].orEmpty() }.orEmpty()
+    val unreadChatCount = activeTripMessages.count { it.fromDriver && !it.isRead }
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -344,7 +350,9 @@ fun AppNavGraph(
                         repository = repository,
                         booking = activeCarpool,
                         activeTrip = activeTrip,
+                        unreadChatCount = unreadChatCount,
                         onBack = { navController.popBackStack() },
+                        onOpenDriverChat = { navController.navigate(Routes.DRIVER_CHAT) },
                         onOpenGoSafePanel = { navController.navigate(Routes.ACTIVE_TRIP) },
                         onTripCompleted = {
                             navController.navigate(Routes.TRIP_SUMMARY) {
@@ -360,13 +368,25 @@ fun AppNavGraph(
                         activeTrip = activeTrip,
                         activeAlert = activeAlert,
                         emergencyContactCount = emergencyContacts.size,
+                        unreadChatCount = unreadChatCount,
                         onBack = { navController.popBackStack() },
+                        onOpenDriverChat = { navController.navigate(Routes.DRIVER_CHAT) },
                         onOpenGuardianPreview = { token -> navController.navigate(Routes.guardian(token)) },
                         onTripCompleted = {
                             navController.navigate(Routes.TRIP_SUMMARY) {
                                 popUpTo(Routes.HOME)
                             }
                         },
+                    )
+                }
+
+                composable(Routes.DRIVER_CHAT) {
+                    DriverChatScreen(
+                        repository = repository,
+                        activeTrip = activeTrip,
+                        messages = activeTripMessages,
+                        isDriverTyping = activeTrip != null && driverTypingTripId == activeTrip?.tripId,
+                        onBack = { navController.popBackStack() },
                     )
                 }
 

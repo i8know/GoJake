@@ -32,6 +32,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.MyLocation
@@ -97,7 +98,9 @@ fun ActiveTripScreen(
     activeTrip: TripRecord?,
     activeAlert: SafetyAlertRecord?,
     emergencyContactCount: Int,
+    unreadChatCount: Int = 0,
     onBack: () -> Unit,
+    onOpenDriverChat: () -> Unit,
     onOpenGuardianPreview: (String) -> Unit,
     onTripCompleted: () -> Unit,
 ) {
@@ -392,14 +395,27 @@ fun ActiveTripScreen(
                 trailingBadge = activeTrip.serviceType.label,
             )
 
-            // 3 Tactile Quick Action Cards (SCR-03)
+            // 4 Tactile Quick Action Tiles: Chat, Hotline, Bagikan, Guardian (SCR-03)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 TripQuickActionTile(
-                    title = "Hotline 1193",
-                    subtitle = "Satgas 24/7",
+                    title = "Chat",
+                    subtitle = if (unreadChatCount > 0) "$unreadChatCount baru" else "Mitra",
+                    icon = Icons.Filled.ChatBubble,
+                    tint = NusantaraColors.PrimaryFilled,
+                    bg = NusantaraColors.PrimaryTint,
+                    badgeCount = unreadChatCount,
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onOpenDriverChat()
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+                TripQuickActionTile(
+                    title = "Hotline",
+                    subtitle = "1193",
                     icon = Icons.Filled.Call,
                     tint = NusantaraColors.AlertRedFilled,
                     bg = NusantaraColors.AlertRedContainer,
@@ -410,8 +426,8 @@ fun ActiveTripScreen(
                     title = "Bagikan",
                     subtitle = "Keluarga",
                     icon = Icons.Filled.Share,
-                    tint = NusantaraColors.PrimaryFilled,
-                    bg = NusantaraColors.PrimaryTint,
+                    tint = NusantaraColors.SecondaryTeal,
+                    bg = NusantaraColors.EcoTint,
                     onClick = {
                         NativeIntents.shareLiveGuardianLink(
                             context = context,
@@ -424,7 +440,7 @@ fun ActiveTripScreen(
                 )
                 TripQuickActionTile(
                     title = "Guardian",
-                    subtitle = "Pantau Live",
+                    subtitle = "Live",
                     icon = Icons.Filled.Visibility,
                     tint = NusantaraColors.TertiaryBlue,
                     bg = NusantaraColors.InfoTint,
@@ -746,34 +762,57 @@ private fun TripQuickActionTile(
     bg: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    badgeCount: Int = 0,
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 86.dp),
+        modifier = modifier.heightIn(min = 84.dp),
         shape = RoundedCornerShape(16.dp),
         color = NusantaraColors.SurfaceCard,
         border = BorderStroke(1.dp, NusantaraColors.Border),
     ) {
-        Column(
-            modifier = Modifier.padding(10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .background(bg, CircleShape),
-                contentAlignment = Alignment.Center,
+        Box(modifier = Modifier.padding(8.dp)) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = title,
-                    tint = tint,
-                    modifier = Modifier.size(18.dp),
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .background(bg, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = title,
+                        tint = tint,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                Text(text = title, style = MaterialTheme.typography.labelMedium, color = NusantaraColors.TextPrimary, maxLines = 1)
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (badgeCount > 0) NusantaraColors.PrimaryFilled else NusantaraColors.TextSecondary,
+                    maxLines = 1,
                 )
             }
-            Text(text = title, style = MaterialTheme.typography.labelMedium, color = NusantaraColors.TextPrimary)
-            Text(text = subtitle, style = MaterialTheme.typography.labelSmall, color = NusantaraColors.TextSecondary)
+            if (badgeCount > 0) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(18.dp)
+                        .background(NusantaraColors.AlertRedFilled, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = badgeCount.coerceAtMost(9).toString(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White,
+                    )
+                }
+            }
         }
     }
 }

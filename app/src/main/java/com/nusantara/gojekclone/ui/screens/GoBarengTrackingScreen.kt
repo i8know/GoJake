@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Security
@@ -62,7 +63,9 @@ fun GoBarengTrackingScreen(
     repository: GoJakeRepository,
     booking: CarpoolBookingRecord?,
     activeTrip: TripRecord?,
+    unreadChatCount: Int = 0,
     onBack: () -> Unit,
+    onOpenDriverChat: () -> Unit,
     onOpenGoSafePanel: () -> Unit,
     onTripCompleted: () -> Unit,
 ) {
@@ -280,6 +283,31 @@ fun GoBarengTrackingScreen(
                 driver = booking.driver,
                 trailingBadge = "Hemat ${booking.discountPct}%",
             )
+
+            OutlinedButton(
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onOpenDriverChat()
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+                shape = RoundedCornerShape(999.dp),
+                border = BorderStroke(1.dp, NusantaraColors.PrimaryFilled),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.ChatBubble,
+                    contentDescription = null,
+                    tint = NusantaraColors.PrimaryFilled,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.padding(horizontal = 4.dp))
+                Text(
+                    text = if (unreadChatCount > 0) "Chat Mitra Driver ($unreadChatCount pesan baru)" else "Chat Mitra Driver",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = NusantaraColors.PrimaryFilled,
+                )
+            }
 
             // Locked Split Fare & Eco Contribution Card (SCR-07)
             Surface(

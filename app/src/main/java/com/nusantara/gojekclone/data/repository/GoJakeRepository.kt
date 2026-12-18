@@ -31,6 +31,7 @@ import com.nusantara.gojekclone.domain.model.CarpoolCoRider
 import com.nusantara.gojekclone.domain.model.CommuteSubStatus
 import com.nusantara.gojekclone.domain.model.CommuteSubscriptionRecord
 import com.nusantara.gojekclone.domain.model.CommuteWaypoint
+import com.nusantara.gojekclone.domain.model.DriverChatMessage
 import com.nusantara.gojekclone.domain.model.DriverInfo
 import com.nusantara.gojekclone.domain.model.EcoPointWallet
 import com.nusantara.gojekclone.domain.model.EcoRedemptionRecord
@@ -52,6 +53,7 @@ import com.nusantara.gojekclone.domain.model.SyncState
 import com.nusantara.gojekclone.domain.model.TripRecord
 import com.nusantara.gojekclone.domain.model.VehiclePower
 import com.nusantara.gojekclone.domain.rules.CommuteDispatchResult
+import com.nusantara.gojekclone.domain.rules.DriverChatRules
 import com.nusantara.gojekclone.domain.rules.MobilityFeatureRules
 import com.nusantara.gojekclone.domain.rules.OfflineEnqueueResult
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
@@ -255,6 +257,12 @@ class GoJakeRepository(
     private val _lastCompletedSummary = MutableStateFlow<CompletedTripSummary?>(null)
     val lastCompletedSummary: StateFlow<CompletedTripSummary?> = _lastCompletedSummary.asStateFlow()
 
+    private val _chatByTrip = MutableStateFlow<Map<String, List<DriverChatMessage>>>(emptyMap())
+    val chatByTrip: StateFlow<Map<String, List<DriverChatMessage>>> = _chatByTrip.asStateFlow()
+
+    private val _driverTypingTripId = MutableStateFlow<String?>(null)
+    val driverTypingTripId: StateFlow<String?> = _driverTypingTripId.asStateFlow()
+
     val signalState: StateFlow<SignalSnapshot> = combine(
         networkMonitor.observeSignal(),
         _manualNetworkOverride,
@@ -456,7 +464,66 @@ class GoJakeRepository(
             shareToken = token,
         )
         localTripDao.upsert(trip.toEntity())
+        ensureDriverGreeting(trip)
         return trip
+    }
+
+    fun ensureDriverGreeting(trip: TripRecord) {
+        val currentMap = _chatByTrip.value
+        if (currentMap[trip.tripId].orEmpty().isNotEmpty()) return
+        val greeting = DriverChatMessage(
+            messageId = UUID.randomUUID().toString(),
+            tripId = trip.tripId,
+            fromDriver = true,
+            text = DriverChatRules.initialGreeting(trip.driver.name, trip.originLabel),
+            sentAtEpochMs = System.currentTimeMillis(),
+            isRead = false,
+        )
+        _chatByTrip.value = currentMap + (trip.tripId to listOf(greeting))
+    }
+
+    fun markDriverChatRead(tripId: String) {
+        val existing = _chatByTrip.value[tripId] ?: return
+        if (existing.none { !it.isRead }) return
+        _chatByTrip.value = _chatByTrip.value + (tripId to existing.map { it.copy(isRead = true) })
+    }
+
+    fun sendDriverChatMessage(trip: TripRecord, rawText: String) {
+        val cleanText = rawText.trim()
+        if (cleanText.isEmpty()) return
+        ensureDriverGreeting(trip)
+        val userMsg = DriverChatMessage(
+            messageId = UUID.randomUUID().toString(),
+            tripId = trip.tripId,
+            fromDriver = false,
+            text = cleanText,
+            sentAtEpochMs = System.currentTimeMillis(),
+            isRead = true,
+        )
+        val currentList = _chatByTrip.value[trip.tripId].orEmpty().map { it.copy(isRead = true) }
+        _chatByTrip.value = _chatByTrip.value + (trip.tripId to (currentList + userMsg))
+
+        scope.launch {
+            _driverTypingTripId.value = trip.tripId
+            kotlinx.coroutines.delay(900L)
+            val reply = DriverChatMessage(
+                messageId = UUID.randomUUID().toString(),
+                tripId = trip.tripId,
+                fromDriver = true,
+                text = DriverChatRules.generateContextualReply(
+                    userMessage = cleanText,
+                    driverName = trip.driver.name,
+                    etaMinutes = trip.etaMinutes,
+                ),
+                sentAtEpochMs = System.currentTimeMillis(),
+                isRead = true,
+            )
+            val latest = _chatByTrip.value[trip.tripId].orEmpty()
+            _chatByTrip.value = _chatByTrip.value + (trip.tripId to (latest + reply))
+            if (_driverTypingTripId.value == trip.tripId) {
+                _driverTypingTripId.value = null
+            }
+        }
     }
 
     suspend fun updateTripTelemetry(coords: LatLng, speedKmh: Int, deviationKm: Double) {

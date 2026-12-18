@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -445,6 +446,8 @@ fun RouteTimelineCard(
     actionLabel: String? = null,
     onActionClick: (() -> Unit)? = null,
     onSwapClick: (() -> Unit)? = null,
+    onOriginClick: (() -> Unit)? = null,
+    onDestinationClick: (() -> Unit)? = null,
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -479,7 +482,11 @@ fun RouteTimelineCard(
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Column {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(if (onOriginClick != null) Modifier.clickable(onClick = onOriginClick) else Modifier),
+                ) {
                     Text(
                         text = "TITIK JEMPUT",
                         style = MaterialTheme.typography.labelSmall,
@@ -492,7 +499,11 @@ fun RouteTimelineCard(
                         maxLines = 1,
                     )
                 }
-                Column {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(if (onDestinationClick != null) Modifier.clickable(onClick = onDestinationClick) else Modifier),
+                ) {
                     Text(
                         text = "TUJUAN AKHIR",
                         style = MaterialTheme.typography.labelSmall,

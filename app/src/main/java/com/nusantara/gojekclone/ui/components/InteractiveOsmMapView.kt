@@ -29,6 +29,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +47,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.nusantara.gojekclone.domain.model.LatLng
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import org.osmdroid.tileprovider.tilesource.XYTileSource
+import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
@@ -127,6 +129,25 @@ fun InteractiveOsmMapLayer(
             lifecycleOwner.lifecycle.removeObserver(observer)
             mapView.onPause()
             mapView.onDetach()
+        }
+    }
+
+    LaunchedEffect(plannedCorridor) {
+        if (plannedCorridor.size >= 2) {
+            val geoPoints = plannedCorridor.map { GeoPoint(it.lat, it.lng) }
+            val distinct = geoPoints.distinctBy { "${it.latitude},${it.longitude}" }
+            if (distinct.size >= 2) {
+                val box = BoundingBox.fromGeoPointsSafe(distinct).increaseByScale(1.42f)
+                mapView.post {
+                    if (mapView.width > 0 && mapView.height > 0) {
+                        mapView.zoomToBoundingBox(box, true, 48)
+                    } else {
+                        mapView.controller.setCenter(box.centerWithDateLine)
+                    }
+                }
+            } else {
+                mapView.controller.animateTo(geoPoints.first(), 14.2, 350L)
+            }
         }
     }
 

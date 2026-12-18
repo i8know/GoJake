@@ -1,12 +1,7 @@
 package com.nusantara.gojekclone.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -25,7 +20,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -42,7 +36,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -59,7 +52,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -68,12 +60,14 @@ import com.nusantara.gojekclone.domain.model.PaymentMethod
 import com.nusantara.gojekclone.domain.model.PromoVoucher
 import com.nusantara.gojekclone.domain.model.ServiceType
 import com.nusantara.gojekclone.domain.model.SignalSnapshot
+import com.nusantara.gojekclone.domain.rules.JakartaPlaces
 import com.nusantara.gojekclone.domain.rules.MobilityFeatureRules
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
 import com.nusantara.gojekclone.ui.components.ErrorStateCard
 import com.nusantara.gojekclone.ui.components.Formatters
 import com.nusantara.gojekclone.ui.components.NetworkBanner
 import com.nusantara.gojekclone.ui.components.PaymentMethodSheet
+import com.nusantara.gojekclone.ui.components.PlacePickerSheet
 import com.nusantara.gojekclone.ui.components.PromoVoucherSheet
 import com.nusantara.gojekclone.ui.components.RouteTimelineCard
 import com.nusantara.gojekclone.ui.components.RouteVectorCanvas
@@ -95,11 +89,11 @@ fun BookingScreen(
     onRedirectOfflineMode: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
-    var origin by remember { mutableStateOf("Stasiun MRT Fatmawati") }
-    var destination by remember(initialDestination) {
-        mutableStateOf(initialDestination?.takeIf { it.isNotBlank() } ?: "SCBD Tower 2, Jakarta Selatan")
+    var originPlace by remember { mutableStateOf(JakartaPlaces.DEFAULT_ORIGIN) }
+    var destinationPlace by remember(initialDestination) {
+        mutableStateOf(JakartaPlaces.resolveOrDefault(initialDestination, JakartaPlaces.DEFAULT_DESTINATION))
     }
-    var editingAddresses by remember { mutableStateOf(false) }
+    var pickingSlot by remember { mutableStateOf<String?>(null) } // "origin" | "destination"
     var selectedService by remember { mutableStateOf(initialService) }
     var evOnly by remember { mutableStateOf(initialService == ServiceType.GOGREEN_EV) }
     var paymentMethod by remember { mutableStateOf(PaymentMethod.GOPAY) }
@@ -110,18 +104,23 @@ fun BookingScreen(
     var searchStage by remember { mutableIntStateOf(0) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    val distanceKm = remember(origin, destination) {
-        when {
-            destination.contains("MRT", ignoreCase = true) -> 4.2
-            destination.contains("Rumah", ignoreCase = true) -> 6.1
-            destination.contains("SCBD", ignoreCase = true) -> 7.4
-            else -> 6.8
-        }
+    val origin = originPlace.name
+    val destination = destinationPlace.name
+    val dynamicCorridor = remember(originPlace.coords, destinationPlace.coords) {
+        JakartaPlaces.buildCorridor(originPlace.coords, destinationPlace.coords)
+    }
+    val distanceKm = remember(originPlace.coords, destinationPlace.coords) {
+        JakartaPlaces.estimateRoadDistanceKm(originPlace.coords, destinationPlace.coords)
     }
     val goRideFare = SafetyAndOfflineRules.estimateFare(ServiceType.GORIDE, distanceKm)
     val goCarFare = SafetyAndOfflineRules.estimateFare(ServiceType.GOCAR, distanceKm)
     val goGreenFare = SafetyAndOfflineRules.estimateFare(ServiceType.GOGREEN_EV, distanceKm)
     val goBarengFare = (goCarFare * 0.65).toInt() / 1000 * 1000
+
+    val rideEta = JakartaPlaces.estimateEtaMinutes(distanceKm, ServiceType.GORIDE)
+    val carEta = JakartaPlaces.estimateEtaMinutes(distanceKm, ServiceType.GOCAR)
+    val evEta = JakartaPlaces.estimateEtaMinutes(distanceKm, ServiceType.GOGREEN_EV)
+    val barengEta = JakartaPlaces.estimateEtaMinutes(distanceKm, ServiceType.GOBARENG)
 
     val baseActiveFare = when (selectedService) {
         ServiceType.GORIDE -> goRideFare
@@ -178,8 +177,8 @@ fun BookingScreen(
                 .fillMaxWidth(),
         ) {
             RouteVectorCanvas(
-                plannedCorridor = SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR,
-                currentPosition = SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR.first(),
+                plannedCorridor = dynamicCorridor,
+                currentPosition = originPlace.coords,
                 deviationKm = 0.0,
                 isSosActive = false,
                 height = 264.dp,
@@ -236,42 +235,26 @@ fun BookingScreen(
                     RouteTimelineCard(
                         originLabel = origin,
                         destinationLabel = destination,
-                        actionLabel = if (editingAddresses) "Selesai" else "Ubah",
-                        onActionClick = { editingAddresses = !editingAddresses },
+                        actionLabel = "Cari",
+                        onActionClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            pickingSlot = "destination"
+                        },
+                        onOriginClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            pickingSlot = "origin"
+                        },
+                        onDestinationClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            pickingSlot = "destination"
+                        },
                         onSwapClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            val prevOrigin = origin
-                            origin = destination
-                            destination = prevOrigin
+                            val prevOrigin = originPlace
+                            originPlace = destinationPlace
+                            destinationPlace = prevOrigin
                         },
                     )
-
-                    AnimatedVisibility(
-                        visible = editingAddresses,
-                        enter = expandVertically(tween(200)) + fadeIn(tween(180)),
-                        exit = shrinkVertically(tween(180)) + fadeOut(tween(150)),
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            OutlinedTextField(
-                                value = origin,
-                                onValueChange = { origin = it },
-                                label = { Text("Titik Jemput") },
-                                singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            OutlinedTextField(
-                                value = destination,
-                                onValueChange = { destination = it },
-                                label = { Text("Tujuan Akhir") },
-                                singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                    }
 
                 // EV Filter Pill Bar
                 Surface(
@@ -330,7 +313,7 @@ fun BookingScreen(
                     badge = "Hemat 35%",
                     badgeBg = NusantaraColors.InfoTint,
                     badgeFg = NusantaraColors.TertiaryBlue,
-                    etaLabel = "18 mnt",
+                    etaLabel = "$barengEta mnt",
                     priceText = Formatters.rupiah(goBarengFare),
                     strikePrice = Formatters.rupiah(goCarFare),
                     icon = Icons.Filled.Groups,
@@ -347,7 +330,7 @@ fun BookingScreen(
                     badge = "Armada Listrik",
                     badgeBg = NusantaraColors.EcoTint,
                     badgeFg = NusantaraColors.SecondaryTeal,
-                    etaLabel = "14 mnt",
+                    etaLabel = "$evEta mnt",
                     priceText = Formatters.rupiah(goGreenFare),
                     strikePrice = null,
                     icon = Icons.Filled.Eco,
@@ -365,7 +348,7 @@ fun BookingScreen(
                     badge = null,
                     badgeBg = NusantaraColors.SurfaceCard,
                     badgeFg = NusantaraColors.TextSecondary,
-                    etaLabel = "11 mnt",
+                    etaLabel = "$rideEta mnt",
                     priceText = Formatters.rupiah(goRideFare),
                     strikePrice = null,
                     icon = Icons.Filled.TwoWheeler,
@@ -382,7 +365,7 @@ fun BookingScreen(
                     badge = null,
                     badgeBg = NusantaraColors.SurfaceCard,
                     badgeFg = NusantaraColors.TextSecondary,
-                    etaLabel = "15 mnt",
+                    etaLabel = "$carEta mnt",
                     priceText = Formatters.rupiah(goCarFare),
                     strikePrice = null,
                     icon = Icons.Filled.DirectionsCar,
@@ -624,6 +607,21 @@ fun BookingScreen(
                 showPromoSheet = false
             },
             onDismiss = { showPromoSheet = false },
+        )
+    }
+
+    val activeSlot = pickingSlot
+    if (activeSlot != null) {
+        val isOrigin = activeSlot == "origin"
+        PlacePickerSheet(
+            title = if (isOrigin) "Pilih Titik Jemput" else "Pilih Tujuan Akhir",
+            placeholder = if (isOrigin) "Cari stasiun, kantor, atau perumahan..." else "Cari SCBD, Blok M, Gambir, Bandara...",
+            referenceCoords = if (isOrigin) destinationPlace.coords else originPlace.coords,
+            onSelectPlace = { chosen ->
+                if (isOrigin) originPlace = chosen else destinationPlace = chosen
+                pickingSlot = null
+            },
+            onDismiss = { pickingSlot = null },
         )
     }
 }

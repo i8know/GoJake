@@ -44,6 +44,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,7 +67,9 @@ import com.nusantara.gojekclone.domain.model.SafetyAlertStatus
 import com.nusantara.gojekclone.domain.model.ServiceType
 import com.nusantara.gojekclone.domain.model.SignalSnapshot
 import com.nusantara.gojekclone.domain.model.TripRecord
+import com.nusantara.gojekclone.domain.rules.JakartaPlaces
 import com.nusantara.gojekclone.ui.components.NetworkBanner
+import com.nusantara.gojekclone.ui.components.PlacePickerSheet
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import java.time.LocalTime
 
@@ -90,6 +96,7 @@ fun HomeScreen(
     val firstName = (authState.fullName ?: "Penumpang").substringBefore(" ")
     val userInitials = firstName.take(2).uppercase()
     val ecoProgress = (ecoWallet.pointBalance % 500) / 500f
+    var showDestinationPicker by remember { mutableStateOf(false) }
     val greeting = when (LocalTime.now().hour) {
         in 4..10 -> "Selamat pagi"
         in 11..14 -> "Selamat siang"
@@ -242,7 +249,7 @@ fun HomeScreen(
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Surface(
-                            onClick = { onSelectService(ServiceType.GORIDE, null) },
+                            onClick = { showDestinationPicker = true },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 52.dp),
@@ -659,6 +666,20 @@ fun HomeScreen(
                 }
             }
         }
+    }
+
+    if (showDestinationPicker) {
+        PlacePickerSheet(
+            title = "Mau ke Mana Hari Ini?",
+            placeholder = "Cari SCBD, Blok M, Gambir, Bandara...",
+            referenceCoords = JakartaPlaces.DEFAULT_ORIGIN.coords,
+            onSelectPlace = { chosen ->
+                showDestinationPicker = false
+                val recommendedService = if (chosen.category == "Bandara") ServiceType.GOCAR else ServiceType.GORIDE
+                onSelectService(recommendedService, chosen.name)
+            },
+            onDismiss = { showDestinationPicker = false },
+        )
     }
 }
 

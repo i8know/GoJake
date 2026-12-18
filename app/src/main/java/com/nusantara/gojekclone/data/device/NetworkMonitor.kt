@@ -25,8 +25,7 @@ class NetworkMonitor(private val context: Context) {
             val active = cm.activeNetwork
             val caps = cm.getNetworkCapabilities(active)
             val connected = caps != null &&
-                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
             if (!connected) {
                 return SignalSnapshot(
                     isConnected = false,

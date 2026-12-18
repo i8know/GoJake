@@ -8,9 +8,9 @@ import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.drawable.BitmapDrawable
 import android.view.MotionEvent
+import android.view.ViewGroup
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.HorizontalDivider
@@ -30,10 +31,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -46,6 +49,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.nusantara.gojekclone.domain.model.LatLng
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
@@ -83,82 +87,85 @@ fun InteractiveOsmMapLayer(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val haptics = LocalHapticFeedback.current
-
-    val initialCenter = remember(plannedCorridor) {
-        if (plannedCorridor.size >= 2) {
-            val avgLat = plannedCorridor.map { it.lat }.average()
-            val avgLng = plannedCorridor.map { it.lng }.average()
-            GeoPoint(avgLat, avgLng)
-        } else {
-            GeoPoint(currentPosition.lat, currentPosition.lng)
-        }
-    }
-
-    val mapView = remember {
-        MapView(context).apply {
-            setTileSource(CARTO_VOYAGER_OSM)
-            setMultiTouchControls(true)
-            isTilesScaledToDpi = true
-            minZoomLevel = 10.5
-            maxZoomLevel = 19.0
-            zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
-            controller.setZoom(13.2)
-            controller.setCenter(initialCenter)
-            setOnTouchListener { v, event ->
-                when (event.actionMasked) {
-                    MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE ->
-                        v.parent?.requestDisallowInterceptTouchEvent(true)
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
-                        v.parent?.requestDisallowInterceptTouchEvent(false)
-                }
-                false
-            }
-        }
-    }
-
-    DisposableEffect(lifecycleOwner, mapView) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_RESUME -> mapView.onResume()
-                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
-                else -> Unit
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-            mapView.onPause()
-            mapView.onDetach()
-        }
-    }
-
-    LaunchedEffect(plannedCorridor) {
-        if (plannedCorridor.size >= 2) {
-            val geoPoints = plannedCorridor.map { GeoPoint(it.lat, it.lng) }
-            val distinct = geoPoints.distinctBy { "${it.latitude},${it.longitude}" }
-            if (distinct.size >= 2) {
-                val box = BoundingBox.fromGeoPointsSafe(distinct).increaseByScale(1.42f)
-                mapView.post {
-                    if (mapView.width > 0 && mapView.height > 0) {
-                        mapView.zoomToBoundingBox(box, true, 48)
-                    } else {
-                        mapView.controller.setCenter(box.centerWithDateLine)
-                    }
-                }
-            } else {
-                mapView.controller.animateTo(geoPoints.first(), 14.2, 350L)
-            }
-        }
-    }
+    var useVoyagerStyle by remember { mutableStateOf(false) }
+    var mapViewRef by remember { mutableStateOf<MapView?>(null) }
 
     val pickupIcon = remember { createRoutePinDrawable(context, NusantaraColors.PrimaryFilled.toArgb(), 22) }
     val destIcon = remember { createRoutePinDrawable(context, NusantaraColors.AlertRedFilled.toArgb(), 22) }
     val normalVehicleIcon = remember { createVehiclePinDrawable(context, isAlert = false) }
     val alertVehicleIcon = remember { createVehiclePinDrawable(context, isAlert = true) }
 
+    DisposableEffect(lifecycleOwner, mapViewRef) {
+        val map = mapViewRef
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> map?.onResume()
+                Lifecycle.Event.ON_PAUSE -> map?.onPause()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            map?.onPause()
+            map?.onDetach()
+        }
+    }
+
+    LaunchedEffect(plannedCorridor, mapViewRef) {
+        val map = mapViewRef ?: return@LaunchedEffect
+        fitCorridorOnMap(map, plannedCorridor, currentPosition, animate = true)
+    }
+
+    LaunchedEffect(useVoyagerStyle, mapViewRef) {
+        val map = mapViewRef ?: return@LaunchedEffect
+        map.setTileSource(if (useVoyagerStyle) CARTO_VOYAGER_OSM else TileSourceFactory.MAPNIK)
+        map.invalidate()
+    }
+
     Box(modifier = modifier.fillMaxSize()) {
         AndroidView(
-            factory = { mapView },
+            factory = { ctx ->
+                MapView(ctx).apply {
+                    layoutParams = ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                    )
+                    setUseDataConnection(true)
+                    setTileSource(if (useVoyagerStyle) CARTO_VOYAGER_OSM else TileSourceFactory.MAPNIK)
+                    setMultiTouchControls(true)
+                    isTilesScaledToDpi = true
+                    isHorizontalMapRepetitionEnabled = false
+                    isVerticalMapRepetitionEnabled = false
+                    minZoomLevel = 10.5
+                    maxZoomLevel = 19.0
+                    zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
+                    controller.setZoom(13.5)
+                    val initialPoint = if (plannedCorridor.size >= 2) {
+                        GeoPoint(
+                            plannedCorridor.map { it.lat }.average(),
+                            plannedCorridor.map { it.lng }.average(),
+                        )
+                    } else {
+                        GeoPoint(currentPosition.lat, currentPosition.lng)
+                    }
+                    controller.setCenter(initialPoint)
+                    addOnFirstLayoutListener { _, _, _, _, _ ->
+                        fitCorridorOnMap(this, plannedCorridor, currentPosition, animate = false)
+                    }
+                    setOnTouchListener { v, event ->
+                        when (event.actionMasked) {
+                            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE ->
+                                v.parent?.requestDisallowInterceptTouchEvent(true)
+                            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
+                                v.parent?.requestDisallowInterceptTouchEvent(false)
+                        }
+                        false
+                    }
+                    onResume()
+                    mapViewRef = this
+                }
+            },
             update = { map ->
                 map.overlays.clear()
 
@@ -227,7 +234,7 @@ fun InteractiveOsmMapLayer(
             modifier = Modifier.fillMaxSize(),
         )
 
-        // Tactile Zoom + Recenter Floating Controls (right-center, clear of top/bottom badges)
+        // Tactile Zoom + Recenter + Style Toggle Controls (right-center, clear of top/bottom badges)
         Surface(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
@@ -241,9 +248,9 @@ fun InteractiveOsmMapLayer(
                 IconButton(
                     onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        mapView.controller.zoomIn()
+                        mapViewRef?.controller?.zoomIn()
                     },
-                    modifier = Modifier.size(38.dp),
+                    modifier = Modifier.size(36.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Add,
@@ -256,9 +263,9 @@ fun InteractiveOsmMapLayer(
                 IconButton(
                     onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        mapView.controller.zoomOut()
+                        mapViewRef?.controller?.zoomOut()
                     },
-                    modifier = Modifier.size(38.dp),
+                    modifier = Modifier.size(36.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Remove,
@@ -271,9 +278,9 @@ fun InteractiveOsmMapLayer(
                 IconButton(
                     onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        mapView.controller.animateTo(GeoPoint(currentPosition.lat, currentPosition.lng), 14.5, 450L)
+                        mapViewRef?.controller?.animateTo(GeoPoint(currentPosition.lat, currentPosition.lng), 14.5, 450L)
                     },
-                    modifier = Modifier.size(38.dp),
+                    modifier = Modifier.size(36.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Filled.MyLocation,
@@ -282,22 +289,59 @@ fun InteractiveOsmMapLayer(
                         modifier = Modifier.size(18.dp),
                     )
                 }
+                HorizontalDivider(modifier = Modifier.size(width = 24.dp, height = 1.dp), color = NusantaraColors.Border)
+                IconButton(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        useVoyagerStyle = !useVoyagerStyle
+                    },
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Layers,
+                        contentDescription = "Ganti gaya peta OSM atau Voyager",
+                        tint = if (useVoyagerStyle) NusantaraColors.SecondaryTeal else NusantaraColors.TextSecondary,
+                        modifier = Modifier.size(17.dp),
+                    )
+                }
             }
         }
 
-        // Compact OpenStreetMap Attribution Pill (BottomCenter, clear of BottomStart plate & BottomEnd Guardian pill)
+        // Compact OpenStreetMap Attribution Pill (ODbL compliance)
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = bottomOverlayPadding)
-                .background(NusantaraColors.Canvas.copy(alpha = 0.85f), RoundedCornerShape(6.dp))
+                .background(NusantaraColors.Canvas.copy(alpha = 0.88f), RoundedCornerShape(6.dp))
                 .padding(horizontal = 6.dp, vertical = 2.dp),
         ) {
             Text(
-                text = "© OpenStreetMap",
+                text = if (useVoyagerStyle) "© OSM • CARTO" else "© OpenStreetMap",
                 style = MaterialTheme.typography.labelSmall,
                 color = NusantaraColors.TextSecondary,
             )
+        }
+    }
+}
+
+private fun fitCorridorOnMap(
+    map: MapView,
+    plannedCorridor: List<LatLng>,
+    fallbackPosition: LatLng,
+    animate: Boolean,
+) {
+    val geoPoints = plannedCorridor.map { GeoPoint(it.lat, it.lng) }
+    val distinct = geoPoints.distinctBy { "${it.latitude},${it.longitude}" }
+    if (distinct.size >= 2 && map.width > 0 && map.height > 0) {
+        val box = BoundingBox.fromGeoPointsSafe(distinct).increaseByScale(1.38f)
+        map.zoomToBoundingBox(box, animate, 36)
+    } else {
+        val target = geoPoints.firstOrNull() ?: GeoPoint(fallbackPosition.lat, fallbackPosition.lng)
+        if (animate) {
+            map.controller.animateTo(target, 14.0, 350L)
+        } else {
+            map.controller.setZoom(14.0)
+            map.controller.setCenter(target)
         }
     }
 }

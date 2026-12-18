@@ -76,4 +76,22 @@ class JakartaPlacesTest {
         assertEquals(0, end.speedKmh)
         assertEquals("TIBA DI TUJUAN", end.phaseLabel)
     }
+
+    @Test
+    fun routeParamEncoding_isPureUrlSafeForAllCatalogAndSpecialCharCustomAddresses() {
+        val allowed = Regex("^[A-Za-z0-9_-]+$")
+        JakartaPlaces.CATALOG.forEach { place ->
+            val encoded = requireNotNull(JakartaPlaces.encodeRouteParam(place.name))
+            assertTrue("Expected pure URL-safe token for ${place.name}, got $encoded", allowed.matches(encoded))
+            val decoded = JakartaPlaces.decodeRouteParam(encoded)
+            assertEquals(place.name, decoded)
+            val resolved = JakartaPlaces.resolveOrDefault(encoded, JakartaPlaces.DEFAULT_DESTINATION)
+            assertEquals(place.id, resolved.id)
+        }
+
+        val trickyCustom = "Jl. Sudirman No. 12/A (Depan Lobi #3) & Taman"
+        val encodedCustom = requireNotNull(JakartaPlaces.encodeRouteParam(trickyCustom))
+        assertTrue("Expected URL-safe custom token, got $encodedCustom", allowed.matches(encodedCustom))
+        assertEquals(trickyCustom, JakartaPlaces.decodeRouteParam(encodedCustom))
+    }
 }

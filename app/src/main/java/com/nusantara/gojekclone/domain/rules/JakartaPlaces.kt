@@ -2,6 +2,7 @@ package com.nusantara.gojekclone.domain.rules
 
 import com.nusantara.gojekclone.domain.model.LatLng
 import com.nusantara.gojekclone.domain.model.ServiceType
+import java.util.Base64
 import kotlin.math.roundToInt
 
 data class JakartaPlace(
@@ -58,9 +59,35 @@ object JakartaPlaces {
         }
     }
 
+    fun encodeRouteParam(labelOrId: String?): String? {
+        val clean = labelOrId?.trim().orEmpty()
+        if (clean.isEmpty()) return null
+        val catalogMatch = CATALOG.firstOrNull {
+            it.id.equals(clean, ignoreCase = true) || it.name.equals(clean, ignoreCase = true)
+        }
+        if (catalogMatch != null) return catalogMatch.id
+        val encoded = Base64.getUrlEncoder().withoutPadding().encodeToString(clean.toByteArray(Charsets.UTF_8))
+        return "b64_$encoded"
+    }
+
+    fun decodeRouteParam(param: String?): String? {
+        val clean = param?.trim().orEmpty()
+        if (clean.isEmpty()) return null
+        val byId = CATALOG.firstOrNull { it.id.equals(clean, ignoreCase = true) }
+        if (byId != null) return byId.name
+        if (clean.startsWith("b64_")) {
+            return runCatching {
+                String(Base64.getUrlDecoder().decode(clean.removePrefix("b64_")), Charsets.UTF_8)
+            }.getOrNull()
+        }
+        return clean
+    }
+
     fun resolveOrDefault(label: String?, fallback: JakartaPlace): JakartaPlace {
-        val clean = label?.trim().orEmpty()
+        val clean = decodeRouteParam(label)?.trim().orEmpty()
         if (clean.isEmpty()) return fallback
+        val byId = CATALOG.firstOrNull { it.id.equals(clean, ignoreCase = true) }
+        if (byId != null) return byId
         val exact = CATALOG.firstOrNull { it.name.equals(clean, ignoreCase = true) }
         if (exact != null) return exact
         val partial = CATALOG.firstOrNull {

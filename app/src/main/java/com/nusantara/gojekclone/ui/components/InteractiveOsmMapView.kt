@@ -107,8 +107,10 @@ fun InteractiveOsmMapLayer(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            map?.onPause()
-            map?.onDetach()
+            runCatching {
+                map?.onPause()
+                map?.onDetach()
+            }
         }
     }
 
@@ -119,8 +121,10 @@ fun InteractiveOsmMapLayer(
 
     LaunchedEffect(useVoyagerStyle, mapViewRef) {
         val map = mapViewRef ?: return@LaunchedEffect
-        map.setTileSource(if (useVoyagerStyle) CARTO_VOYAGER_OSM else TileSourceFactory.MAPNIK)
-        map.invalidate()
+        runCatching {
+            map.setTileSource(if (useVoyagerStyle) CARTO_VOYAGER_OSM else TileSourceFactory.MAPNIK)
+            map.invalidate()
+        }
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -167,69 +171,77 @@ fun InteractiveOsmMapLayer(
                 }
             },
             update = { map ->
-                map.overlays.clear()
+                runCatching {
+                    map.overlays.clear()
 
-                val geoCorridor = plannedCorridor.map { GeoPoint(it.lat, it.lng) }
-                val vehicleGeo = GeoPoint(currentPosition.lat, currentPosition.lng)
-                val alertState = isSosActive || deviationKm > 1.0
+                    val geoCorridor = plannedCorridor.map { GeoPoint(it.lat, it.lng) }
+                    val vehicleGeo = GeoPoint(currentPosition.lat, currentPosition.lng)
+                    val alertState = isSosActive || deviationKm > 1.0
 
-                if (geoCorridor.size >= 2) {
-                    val casingLine = Polyline(map).apply {
-                        setPoints(geoCorridor)
-                        outlinePaint.color = android.graphics.Color.WHITE
-                        outlinePaint.strokeWidth = 17f
-                        outlinePaint.strokeCap = Paint.Cap.ROUND
-                        outlinePaint.strokeJoin = Paint.Join.ROUND
+                    if (geoCorridor.size >= 2) {
+                        val casingLine = Polyline(map).apply {
+                            infoWindow = null
+                            setPoints(geoCorridor)
+                            outlinePaint.color = android.graphics.Color.WHITE
+                            outlinePaint.strokeWidth = 17f
+                            outlinePaint.strokeCap = Paint.Cap.ROUND
+                            outlinePaint.strokeJoin = Paint.Join.ROUND
+                        }
+                        val routeLine = Polyline(map).apply {
+                            infoWindow = null
+                            setPoints(geoCorridor)
+                            outlinePaint.color = NusantaraColors.PrimaryAccent.toArgb()
+                            outlinePaint.strokeWidth = 10f
+                            outlinePaint.strokeCap = Paint.Cap.ROUND
+                            outlinePaint.strokeJoin = Paint.Join.ROUND
+                        }
+                        map.overlays.add(casingLine)
+                        map.overlays.add(routeLine)
+
+                        val startMarker = Marker(map).apply {
+                            infoWindow = null
+                            position = geoCorridor.first()
+                            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                            icon = pickupIcon
+                            title = "Titik Jemput"
+                        }
+                        val endMarker = Marker(map).apply {
+                            infoWindow = null
+                            position = geoCorridor.last()
+                            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                            icon = destIcon
+                            title = "Tujuan Akhir"
+                        }
+                        map.overlays.add(startMarker)
+                        map.overlays.add(endMarker)
                     }
-                    val routeLine = Polyline(map).apply {
-                        setPoints(geoCorridor)
-                        outlinePaint.color = NusantaraColors.PrimaryAccent.toArgb()
-                        outlinePaint.strokeWidth = 10f
-                        outlinePaint.strokeCap = Paint.Cap.ROUND
-                        outlinePaint.strokeJoin = Paint.Join.ROUND
-                    }
-                    map.overlays.add(casingLine)
-                    map.overlays.add(routeLine)
 
-                    val startMarker = Marker(map).apply {
-                        position = geoCorridor.first()
+                    if (deviationKm > 1.0 && plannedCorridor.isNotEmpty()) {
+                        val nearest = plannedCorridor.minBy { pt ->
+                            val dx = pt.lat - currentPosition.lat
+                            val dy = pt.lng - currentPosition.lng
+                            dx * dx + dy * dy
+                        }
+                        val devLine = Polyline(map).apply {
+                            infoWindow = null
+                            setPoints(listOf(GeoPoint(nearest.lat, nearest.lng), vehicleGeo))
+                            outlinePaint.color = NusantaraColors.AlertRedAccent.toArgb()
+                            outlinePaint.strokeWidth = 8f
+                            outlinePaint.pathEffect = DashPathEffect(floatArrayOf(16f, 12f), 0f)
+                        }
+                        map.overlays.add(devLine)
+                    }
+
+                    val vehicleMarker = Marker(map).apply {
+                        infoWindow = null
+                        position = vehicleGeo
                         setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-                        icon = pickupIcon
-                        title = "Titik Jemput"
+                        icon = if (alertState) alertVehicleIcon else normalVehicleIcon
+                        title = vehiclePlate ?: "Lokasi Mitra"
                     }
-                    val endMarker = Marker(map).apply {
-                        position = geoCorridor.last()
-                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-                        icon = destIcon
-                        title = "Tujuan Akhir"
-                    }
-                    map.overlays.add(startMarker)
-                    map.overlays.add(endMarker)
+                    map.overlays.add(vehicleMarker)
+                    map.invalidate()
                 }
-
-                if (deviationKm > 1.0 && plannedCorridor.isNotEmpty()) {
-                    val nearest = plannedCorridor.minBy { pt ->
-                        val dx = pt.lat - currentPosition.lat
-                        val dy = pt.lng - currentPosition.lng
-                        dx * dx + dy * dy
-                    }
-                    val devLine = Polyline(map).apply {
-                        setPoints(listOf(GeoPoint(nearest.lat, nearest.lng), vehicleGeo))
-                        outlinePaint.color = NusantaraColors.AlertRedAccent.toArgb()
-                        outlinePaint.strokeWidth = 8f
-                        outlinePaint.pathEffect = DashPathEffect(floatArrayOf(16f, 12f), 0f)
-                    }
-                    map.overlays.add(devLine)
-                }
-
-                val vehicleMarker = Marker(map).apply {
-                    position = vehicleGeo
-                    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-                    icon = if (alertState) alertVehicleIcon else normalVehicleIcon
-                    title = vehiclePlate ?: "Lokasi Mitra"
-                }
-                map.overlays.add(vehicleMarker)
-                map.invalidate()
             },
             modifier = Modifier.fillMaxSize(),
         )
@@ -330,18 +342,33 @@ private fun fitCorridorOnMap(
     fallbackPosition: LatLng,
     animate: Boolean,
 ) {
-    val geoPoints = plannedCorridor.map { GeoPoint(it.lat, it.lng) }
-    val distinct = geoPoints.distinctBy { "${it.latitude},${it.longitude}" }
-    if (distinct.size >= 2 && map.width > 0 && map.height > 0) {
-        val box = BoundingBox.fromGeoPointsSafe(distinct).increaseByScale(1.38f)
-        map.zoomToBoundingBox(box, animate, 36)
-    } else {
-        val target = geoPoints.firstOrNull() ?: GeoPoint(fallbackPosition.lat, fallbackPosition.lng)
-        if (animate) {
-            map.controller.animateTo(target, 14.0, 350L)
+    runCatching {
+        if (!map.isAttachedToWindow) return
+        val geoPoints = plannedCorridor.map { GeoPoint(it.lat, it.lng) }
+        val minLat = geoPoints.minOfOrNull { it.latitude } ?: fallbackPosition.lat
+        val maxLat = geoPoints.maxOfOrNull { it.latitude } ?: fallbackPosition.lat
+        val minLng = geoPoints.minOfOrNull { it.longitude } ?: fallbackPosition.lng
+        val maxLng = geoPoints.maxOfOrNull { it.longitude } ?: fallbackPosition.lng
+        val latSpan = (maxLat - minLat).coerceAtLeast(0.008)
+        val lngSpan = (maxLng - minLng).coerceAtLeast(0.008)
+
+        if (map.width > 96 && map.height > 96 && geoPoints.size >= 2) {
+            val padLat = latSpan * 0.25
+            val padLng = lngSpan * 0.25
+            val north = (maxLat + padLat).coerceIn(-85.0, 85.0)
+            val south = (minLat - padLat).coerceIn(-85.0, 85.0)
+            val east = (maxLng + padLng).coerceIn(-180.0, 180.0)
+            val west = (minLng - padLng).coerceIn(-180.0, 180.0)
+            val box = BoundingBox(north, east, south, west)
+            map.zoomToBoundingBox(box, animate, 24)
         } else {
-            map.controller.setZoom(14.0)
-            map.controller.setCenter(target)
+            val center = GeoPoint((minLat + maxLat) / 2.0, (minLng + maxLng) / 2.0)
+            if (animate) {
+                map.controller.animateTo(center, 14.0, 350L)
+            } else {
+                map.controller.setZoom(14.0)
+                map.controller.setCenter(center)
+            }
         }
     }
 }

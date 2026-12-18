@@ -1,6 +1,5 @@
 package com.nusantara.gojekclone.ui.navigation
 
-import android.net.Uri
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -48,6 +47,7 @@ import androidx.navigation.navArgument
 import com.nusantara.gojekclone.data.repository.GoJakeRepository
 import com.nusantara.gojekclone.domain.model.ServiceType
 import com.nusantara.gojekclone.domain.model.SyncState
+import com.nusantara.gojekclone.domain.rules.JakartaPlaces
 import com.nusantara.gojekclone.ui.screens.ActiveTripScreen
 import com.nusantara.gojekclone.ui.screens.ActivityScreen
 import com.nusantara.gojekclone.ui.screens.BookingScreen
@@ -83,11 +83,11 @@ object Routes {
     const val OFFLINE = "offline-mode"
 
     fun booking(serviceType: ServiceType, destination: String? = null): String {
-        val cleanDest = destination?.trim().orEmpty()
-        return if (cleanDest.isEmpty()) {
+        val safeToken = JakartaPlaces.encodeRouteParam(destination)
+        return if (safeToken == null) {
             "booking/${serviceType.name}"
         } else {
-            "booking/${serviceType.name}?dest=${Uri.encode(cleanDest)}"
+            "booking/${serviceType.name}?dest=$safeToken"
         }
     }
     fun guardian(shareToken: String) = "guardian/$shareToken"
@@ -316,7 +316,7 @@ fun AppNavGraph(
                     val raw = entry.arguments?.getString("service")
                     val initialSvc = runCatching { ServiceType.valueOf(raw.orEmpty()) }
                         .getOrDefault(ServiceType.GORIDE)
-                    val initialDest = entry.arguments?.getString("dest")
+                    val initialDest = JakartaPlaces.decodeRouteParam(entry.arguments?.getString("dest"))
                     BookingScreen(
                         repository = repository,
                         initialService = initialSvc,

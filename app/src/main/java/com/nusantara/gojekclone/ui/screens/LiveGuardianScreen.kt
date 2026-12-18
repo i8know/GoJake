@@ -30,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +67,7 @@ fun LiveGuardianScreen(
 ) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
+    val signalState by repository.signalState.collectAsState()
     var loading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var snapshot by remember { mutableStateOf<GuardianSnapshot?>(null) }
@@ -219,9 +221,10 @@ fun LiveGuardianScreen(
                             currentPosition = data.liveLocation,
                             deviationKm = data.deviationKm,
                             isSosActive = isOpen,
-                            height = 220.dp,
+                            height = 240.dp,
                             vehiclePlate = data.vehiclePlate,
                             topLeftPillText = "GPS Akurasi Tinggi",
+                            useLiteCanvas = signalState.recommendLiteMode || !signalState.isConnected,
                         )
 
                         RouteTimelineCard(

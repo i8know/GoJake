@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -67,6 +68,8 @@ fun RouteVectorCanvas(
     topLeftPillText: String? = null,
     showCornerRadius: Boolean = true,
     bottomOverlayPadding: Dp = 12.dp,
+    useLiteCanvas: Boolean = false,
+    hasFloatingBackButton: Boolean = false,
 ) {
     val statusBadgeText = when {
         isSosActive -> "SOS AKTIF"
@@ -113,6 +116,16 @@ fun RouteVectorCanvas(
         },
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
+            if (!useLiteCanvas) {
+                InteractiveOsmMapLayer(
+                    plannedCorridor = plannedCorridor,
+                    currentPosition = currentPosition,
+                    deviationKm = deviationKm,
+                    isSosActive = isSosActive,
+                    vehiclePlate = vehiclePlate,
+                    bottomOverlayPadding = bottomOverlayPadding,
+                )
+            } else {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 // Stylized Kali Krukut water ribbon
                 val canalPath = Path().apply {
@@ -336,13 +349,18 @@ fun RouteVectorCanvas(
                     ),
                 )
             }
+            }
 
-            // Top-left traffic/corridor pill
+            // Top-left traffic/corridor pill (shifts clear of floating Back button & status bar on full-bleed maps)
             if (topLeftPillText != null) {
                 Surface(
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(12.dp),
+                        .then(if (!showCornerRadius) Modifier.statusBarsPadding() else Modifier)
+                        .padding(
+                            start = if (hasFloatingBackButton) 64.dp else 12.dp,
+                            top = if (hasFloatingBackButton) 16.dp else 12.dp,
+                        ),
                     shape = RoundedCornerShape(999.dp),
                     color = NusantaraColors.Canvas,
                     shadowElevation = 3.dp,
@@ -370,7 +388,8 @@ fun RouteVectorCanvas(
             Surface(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(12.dp),
+                    .then(if (!showCornerRadius) Modifier.statusBarsPadding() else Modifier)
+                    .padding(top = if (hasFloatingBackButton) 16.dp else 12.dp, end = 12.dp),
                 shape = RoundedCornerShape(999.dp),
                 color = badgeBg,
                 shadowElevation = 2.dp,

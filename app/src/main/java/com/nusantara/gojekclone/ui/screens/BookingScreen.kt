@@ -182,10 +182,12 @@ fun BookingScreen(
                 currentPosition = SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR.first(),
                 deviationKm = 0.0,
                 isSosActive = false,
-                height = 232.dp,
-                topLeftPillText = "Trafik Lancar • ${String.format("%.1f", distanceKm)} km",
+                height = 264.dp,
+                topLeftPillText = "${String.format("%.1f", distanceKm)} km",
                 showCornerRadius = false,
-                bottomOverlayPadding = 40.dp,
+                bottomOverlayPadding = 42.dp,
+                useLiteCanvas = signalState.recommendLiteMode || !signalState.isConnected,
+                hasFloatingBackButton = true,
             )
 
             Surface(
@@ -209,7 +211,7 @@ fun BookingScreen(
             Surface(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = 198.dp),
+                    .padding(top = 228.dp),
                 shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
                 color = NusantaraColors.Canvas,
                 shadowElevation = 10.dp,

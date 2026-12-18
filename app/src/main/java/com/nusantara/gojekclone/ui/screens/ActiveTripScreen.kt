@@ -52,6 +52,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -104,6 +105,7 @@ fun ActiveTripScreen(
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val signalState by repository.signalState.collectAsState()
 
     var locationGranted by remember {
         mutableStateOf(
@@ -239,11 +241,13 @@ fun ActiveTripScreen(
                     currentPosition = activeTrip.currentLocation,
                     deviationKm = activeTrip.deviationKm,
                     isSosActive = sosOpen,
-                    height = 264.dp,
+                    height = 288.dp,
                     vehiclePlate = activeTrip.driver.vehiclePlate,
-                    topLeftPillText = "${activeTrip.speedKmh} km/j • ${activeTrip.serviceType.label}",
+                    topLeftPillText = "${activeTrip.speedKmh} km/j",
                     showCornerRadius = false,
                     bottomOverlayPadding = 38.dp,
+                    useLiteCanvas = signalState.recommendLiteMode || !signalState.isConnected,
+                    hasFloatingBackButton = true,
                 )
 
                 Surface(
@@ -305,7 +309,7 @@ fun ActiveTripScreen(
             Surface(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = 236.dp),
+                    .padding(top = 258.dp),
                 shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
                 color = NusantaraColors.Canvas,
                 shadowElevation = 10.dp,

@@ -34,6 +34,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,6 +68,7 @@ fun GoBarengTrackingScreen(
 ) {
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
+    val signalState by repository.signalState.collectAsState()
 
     if (booking == null) {
         Column(
@@ -99,10 +102,12 @@ fun GoBarengTrackingScreen(
                 currentPosition = activeTrip?.currentLocation ?: SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR[1],
                 deviationKm = activeTrip?.deviationKm ?: 0.0,
                 isSosActive = false,
-                height = 230.dp,
+                height = 250.dp,
                 vehiclePlate = booking.driver.vehiclePlate,
-                topLeftPillText = "Koridor Cepat • +${booking.estimatedDetourMin} mnt",
+                topLeftPillText = "+${booking.estimatedDetourMin} mnt",
                 showCornerRadius = false,
+                useLiteCanvas = signalState.recommendLiteMode || !signalState.isConnected,
+                hasFloatingBackButton = true,
             )
             Surface(
                 modifier = Modifier

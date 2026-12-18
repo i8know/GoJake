@@ -35,6 +35,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -68,6 +69,7 @@ fun GoBarengMatchScreen(
 ) {
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
+    val signalState by repository.signalState.collectAsState()
 
     var origin by remember { mutableStateOf("Stasiun MRT Fatmawati") }
     var destination by remember { mutableStateOf("SCBD Tower 2, Jakarta Selatan") }
@@ -138,9 +140,10 @@ fun GoBarengMatchScreen(
                 currentPosition = SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR[1],
                 deviationKm = 0.0,
                 isSosActive = false,
-                height = 176.dp,
+                height = 210.dp,
                 vehiclePlate = previewDriver.vehiclePlate,
                 topLeftPillText = "Koridor Fatmawati • SCBD",
+                useLiteCanvas = signalState.recommendLiteMode || !signalState.isConnected,
             )
 
             RouteTimelineCard(

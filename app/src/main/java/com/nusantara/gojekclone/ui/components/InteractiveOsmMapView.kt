@@ -1,0 +1,334 @@
+package com.nusantara.gojekclone.ui.components
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.DashPathEffect
+import android.graphics.Paint
+import android.graphics.drawable.BitmapDrawable
+import android.view.MotionEvent
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.nusantara.gojekclone.domain.model.LatLng
+import com.nusantara.gojekclone.ui.theme.NusantaraColors
+import org.osmdroid.tileprovider.tilesource.XYTileSource
+import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.CustomZoomButtonsController
+import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.Polyline
+
+private val CARTO_VOYAGER_OSM = XYTileSource(
+    "CartoVoyagerOSM",
+    0,
+    19,
+    256,
+    ".png",
+    arrayOf(
+        "https://a.basemaps.cartocdn.com/rastertiles/voyager/",
+        "https://b.basemaps.cartocdn.com/rastertiles/voyager/",
+        "https://c.basemaps.cartocdn.com/rastertiles/voyager/",
+        "https://d.basemaps.cartocdn.com/rastertiles/voyager/",
+    ),
+    "© OpenStreetMap • © CARTO",
+)
+
+@SuppressLint("ClickableViewAccessibility")
+@Composable
+fun InteractiveOsmMapLayer(
+    plannedCorridor: List<LatLng>,
+    currentPosition: LatLng,
+    deviationKm: Double,
+    isSosActive: Boolean,
+    vehiclePlate: String?,
+    bottomOverlayPadding: Dp = 12.dp,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val haptics = LocalHapticFeedback.current
+
+    val initialCenter = remember(plannedCorridor) {
+        if (plannedCorridor.size >= 2) {
+            val avgLat = plannedCorridor.map { it.lat }.average()
+            val avgLng = plannedCorridor.map { it.lng }.average()
+            GeoPoint(avgLat, avgLng)
+        } else {
+            GeoPoint(currentPosition.lat, currentPosition.lng)
+        }
+    }
+
+    val mapView = remember {
+        MapView(context).apply {
+            setTileSource(CARTO_VOYAGER_OSM)
+            setMultiTouchControls(true)
+            isTilesScaledToDpi = true
+            minZoomLevel = 10.5
+            maxZoomLevel = 19.0
+            zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
+            controller.setZoom(13.2)
+            controller.setCenter(initialCenter)
+            setOnTouchListener { v, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE ->
+                        v.parent?.requestDisallowInterceptTouchEvent(true)
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
+                        v.parent?.requestDisallowInterceptTouchEvent(false)
+                }
+                false
+            }
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, mapView) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> mapView.onResume()
+                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            mapView.onPause()
+            mapView.onDetach()
+        }
+    }
+
+    val pickupIcon = remember { createRoutePinDrawable(context, NusantaraColors.PrimaryFilled.toArgb(), 22) }
+    val destIcon = remember { createRoutePinDrawable(context, NusantaraColors.AlertRedFilled.toArgb(), 22) }
+    val normalVehicleIcon = remember { createVehiclePinDrawable(context, isAlert = false) }
+    val alertVehicleIcon = remember { createVehiclePinDrawable(context, isAlert = true) }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        AndroidView(
+            factory = { mapView },
+            update = { map ->
+                map.overlays.clear()
+
+                val geoCorridor = plannedCorridor.map { GeoPoint(it.lat, it.lng) }
+                val vehicleGeo = GeoPoint(currentPosition.lat, currentPosition.lng)
+                val alertState = isSosActive || deviationKm > 1.0
+
+                if (geoCorridor.size >= 2) {
+                    val casingLine = Polyline(map).apply {
+                        setPoints(geoCorridor)
+                        outlinePaint.color = android.graphics.Color.WHITE
+                        outlinePaint.strokeWidth = 17f
+                        outlinePaint.strokeCap = Paint.Cap.ROUND
+                        outlinePaint.strokeJoin = Paint.Join.ROUND
+                    }
+                    val routeLine = Polyline(map).apply {
+                        setPoints(geoCorridor)
+                        outlinePaint.color = NusantaraColors.PrimaryAccent.toArgb()
+                        outlinePaint.strokeWidth = 10f
+                        outlinePaint.strokeCap = Paint.Cap.ROUND
+                        outlinePaint.strokeJoin = Paint.Join.ROUND
+                    }
+                    map.overlays.add(casingLine)
+                    map.overlays.add(routeLine)
+
+                    val startMarker = Marker(map).apply {
+                        position = geoCorridor.first()
+                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                        icon = pickupIcon
+                        title = "Titik Jemput"
+                    }
+                    val endMarker = Marker(map).apply {
+                        position = geoCorridor.last()
+                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                        icon = destIcon
+                        title = "Tujuan Akhir"
+                    }
+                    map.overlays.add(startMarker)
+                    map.overlays.add(endMarker)
+                }
+
+                if (deviationKm > 1.0 && plannedCorridor.isNotEmpty()) {
+                    val nearest = plannedCorridor.minBy { pt ->
+                        val dx = pt.lat - currentPosition.lat
+                        val dy = pt.lng - currentPosition.lng
+                        dx * dx + dy * dy
+                    }
+                    val devLine = Polyline(map).apply {
+                        setPoints(listOf(GeoPoint(nearest.lat, nearest.lng), vehicleGeo))
+                        outlinePaint.color = NusantaraColors.AlertRedAccent.toArgb()
+                        outlinePaint.strokeWidth = 8f
+                        outlinePaint.pathEffect = DashPathEffect(floatArrayOf(16f, 12f), 0f)
+                    }
+                    map.overlays.add(devLine)
+                }
+
+                val vehicleMarker = Marker(map).apply {
+                    position = vehicleGeo
+                    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                    icon = if (alertState) alertVehicleIcon else normalVehicleIcon
+                    title = vehiclePlate ?: "Lokasi Mitra"
+                }
+                map.overlays.add(vehicleMarker)
+                map.invalidate()
+            },
+            modifier = Modifier.fillMaxSize(),
+        )
+
+        // Tactile Zoom + Recenter Floating Controls (right-center, clear of top/bottom badges)
+        Surface(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = 10.dp),
+            shape = RoundedCornerShape(14.dp),
+            color = NusantaraColors.Canvas.copy(alpha = 0.96f),
+            shadowElevation = 4.dp,
+            border = BorderStroke(1.dp, NusantaraColors.Border),
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                IconButton(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        mapView.controller.zoomIn()
+                    },
+                    modifier = Modifier.size(38.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = "Perbesar peta",
+                        tint = NusantaraColors.TextPrimary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                HorizontalDivider(modifier = Modifier.size(width = 24.dp, height = 1.dp), color = NusantaraColors.Border)
+                IconButton(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        mapView.controller.zoomOut()
+                    },
+                    modifier = Modifier.size(38.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Remove,
+                        contentDescription = "Perkecil peta",
+                        tint = NusantaraColors.TextPrimary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                HorizontalDivider(modifier = Modifier.size(width = 24.dp, height = 1.dp), color = NusantaraColors.Border)
+                IconButton(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        mapView.controller.animateTo(GeoPoint(currentPosition.lat, currentPosition.lng), 14.5, 450L)
+                    },
+                    modifier = Modifier.size(38.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.MyLocation,
+                        contentDescription = "Pusatkan ke posisi kendaraan",
+                        tint = NusantaraColors.PrimaryFilled,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        }
+
+        // Compact OpenStreetMap Attribution Pill (BottomCenter, clear of BottomStart plate & BottomEnd Guardian pill)
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = bottomOverlayPadding)
+                .background(NusantaraColors.Canvas.copy(alpha = 0.85f), RoundedCornerShape(6.dp))
+                .padding(horizontal = 6.dp, vertical = 2.dp),
+        ) {
+            Text(
+                text = "© OpenStreetMap",
+                style = MaterialTheme.typography.labelSmall,
+                color = NusantaraColors.TextSecondary,
+            )
+        }
+    }
+}
+
+private fun createRoutePinDrawable(context: Context, fillColor: Int, sizeDp: Int): BitmapDrawable {
+    val density = context.resources.displayMetrics.density
+    val px = (sizeDp * density).toInt().coerceAtLeast(24)
+    val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bmp)
+    val cx = px / 2f
+    val cy = px / 2f
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    paint.color = android.graphics.Color.argb(46, 0, 0, 0)
+    canvas.drawCircle(cx, cy + density, cx * 0.86f, paint)
+
+    paint.color = android.graphics.Color.WHITE
+    canvas.drawCircle(cx, cy, cx * 0.82f, paint)
+
+    paint.color = fillColor
+    canvas.drawCircle(cx, cy, cx * 0.52f, paint)
+
+    return BitmapDrawable(context.resources, bmp)
+}
+
+private fun createVehiclePinDrawable(context: Context, isAlert: Boolean): BitmapDrawable {
+    val density = context.resources.displayMetrics.density
+    val px = (38 * density).toInt().coerceAtLeast(48)
+    val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bmp)
+    val cx = px / 2f
+    val cy = px / 2f
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    val coreColor = if (isAlert) NusantaraColors.AlertRedFilled.toArgb() else NusantaraColors.PrimaryFilled.toArgb()
+    val haloColor = if (isAlert) {
+        android.graphics.Color.argb(72, 238, 39, 55)
+    } else {
+        android.graphics.Color.argb(62, 0, 170, 19)
+    }
+
+    paint.color = haloColor
+    canvas.drawCircle(cx, cy, cx * 0.94f, paint)
+
+    paint.color = android.graphics.Color.WHITE
+    canvas.drawCircle(cx, cy, cx * 0.56f, paint)
+
+    paint.color = coreColor
+    canvas.drawCircle(cx, cy, cx * 0.40f, paint)
+
+    paint.color = android.graphics.Color.WHITE
+    canvas.drawCircle(cx, cy, cx * 0.15f, paint)
+
+    return BitmapDrawable(context.resources, bmp)
+}

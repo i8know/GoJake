@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Commute
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shield
@@ -75,10 +76,12 @@ fun HomeScreen(
     activeCarpool: CarpoolBookingRecord?,
     ecoWallet: EcoPointWallet,
     pendingOfflineCount: Int,
+    completedTripsCount: Int,
     onSelectService: (ServiceType, String?) -> Unit,
     onOpenGoBareng: () -> Unit,
     onOpenGoBarengTracking: () -> Unit,
     onOpenActiveTrip: () -> Unit,
+    onOpenActivity: () -> Unit,
     onOpenCommute: () -> Unit,
     onOpenGoGreen: () -> Unit,
     onOpenProfile: () -> Unit,
@@ -181,6 +184,21 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
+                        Surface(
+                            onClick = onOpenActivity,
+                            modifier = Modifier.size(44.dp),
+                            shape = CircleShape,
+                            color = Color.White.copy(alpha = 0.16f),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Filled.History,
+                                    contentDescription = "Riwayat perjalanan ($completedTripsCount)",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
                         Surface(
                             onClick = onOpenOfflineMode,
                             modifier = Modifier.size(44.dp),
@@ -567,12 +585,12 @@ fun HomeScreen(
                     Text(text = "Pilihan hemat harian ke tujuan favorit", style = MaterialTheme.typography.bodySmall)
                 }
                 Surface(
-                    onClick = onOpenCommute,
+                    onClick = onOpenActivity,
                     shape = RoundedCornerShape(999.dp),
                     color = NusantaraColors.PrimaryTint,
                 ) {
                     Text(
-                        text = "Atur Jadwal",
+                        text = "Riwayat ($completedTripsCount)",
                         style = MaterialTheme.typography.labelMedium,
                         color = NusantaraColors.PrimaryFilled,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),

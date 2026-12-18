@@ -29,6 +29,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -74,6 +75,8 @@ fun ProfileScreen(
     authState: AuthSessionState,
     signalState: SignalSnapshot,
     contacts: List<EmergencyContact>,
+    completedTripsCount: Int,
+    onOpenActivity: () -> Unit,
     onSimulateNetwork: (NetworkQuality?) -> Unit,
     onOpenOfflineMode: () -> Unit,
     onSignedOut: () -> Unit,
@@ -278,6 +281,35 @@ fun ProfileScreen(
                         Text(text = "Simpan Kontak Darurat", style = MaterialTheme.typography.labelLarge)
                     }
                 }
+            }
+        }
+
+        // Trip History & Receipt Shortcut Row
+        Surface(
+            onClick = onOpenActivity,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = NusantaraColors.Canvas,
+            border = BorderStroke(1.dp, NusantaraColors.Border),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 58.dp)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(Icons.Filled.History, contentDescription = null, tint = NusantaraColors.PrimaryFilled)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = "Riwayat Perjalanan ($completedTripsCount)", style = MaterialTheme.typography.labelLarge)
+                    Text(text = "Lihat struk pembayaran & pesan ulang rute 1-ketuk", style = MaterialTheme.typography.bodySmall)
+                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = "Buka Riwayat Perjalanan",
+                    tint = NusantaraColors.TextSecondary,
+                )
             }
         }
 

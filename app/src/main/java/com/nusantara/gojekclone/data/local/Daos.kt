@@ -47,6 +47,12 @@ interface LocalTripDao {
     @Query("SELECT * FROM local_trips WHERE status = 'COMPLETED' ORDER BY createdAtEpochMs DESC LIMIT 1")
     fun observeLatestCompletedTrip(): Flow<LocalTripEntity?>
 
+    @Query("SELECT * FROM local_trips WHERE status = 'COMPLETED' ORDER BY createdAtEpochMs DESC LIMIT 50")
+    fun observeCompletedTrips(): Flow<List<LocalTripEntity>>
+
+    @Query("SELECT COUNT(*) FROM local_trips WHERE status = 'COMPLETED'")
+    suspend fun getCompletedTripsCount(): Int
+
     @Query("SELECT * FROM local_trips WHERE tripId = :tripId LIMIT 1")
     suspend fun getById(tripId: String): LocalTripEntity?
 

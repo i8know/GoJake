@@ -49,6 +49,7 @@ import com.nusantara.gojekclone.data.repository.GoJakeRepository
 import com.nusantara.gojekclone.domain.model.ServiceType
 import com.nusantara.gojekclone.domain.model.SyncState
 import com.nusantara.gojekclone.ui.screens.ActiveTripScreen
+import com.nusantara.gojekclone.ui.screens.ActivityScreen
 import com.nusantara.gojekclone.ui.screens.BookingScreen
 import com.nusantara.gojekclone.ui.screens.CommuteConfigureScreen
 import com.nusantara.gojekclone.ui.screens.CommuteScreen
@@ -72,6 +73,7 @@ object Routes {
     const val PROFILE = "profile"
     const val BOOKING = "booking/{service}?dest={dest}"
     const val ACTIVE_TRIP = "trip"
+    const val ACTIVITY = "activity"
     const val TRIP_SUMMARY = "trip-summary"
     const val GOBARENG = "gobareng"
     const val GOBARENG_TRACKING = "gobareng-tracking"
@@ -120,6 +122,7 @@ fun AppNavGraph(
     val authState by repository.authState.collectAsState()
     val signalState by repository.signalState.collectAsState()
     val activeTrip by repository.activeTrip.collectAsState()
+    val tripHistory by repository.tripHistory.collectAsState()
     val activeAlert by repository.activeAlert.collectAsState()
     val activeCarpool by repository.activeCarpoolBooking.collectAsState()
     val commuteSub by repository.commuteSubscription.collectAsState()
@@ -236,10 +239,12 @@ fun AppNavGraph(
                         activeCarpool = activeCarpool,
                         ecoWallet = ecoWallet,
                         pendingOfflineCount = offlineOrders.count { it.syncState == SyncState.PEND },
+                        completedTripsCount = tripHistory.size,
                         onSelectService = { svc, dest -> navController.navigate(Routes.booking(svc, dest)) },
                         onOpenGoBareng = { navController.navigate(Routes.GOBARENG) },
                         onOpenGoBarengTracking = { navController.navigate(Routes.GOBARENG_TRACKING) },
                         onOpenActiveTrip = { navController.navigate(Routes.ACTIVE_TRIP) },
+                        onOpenActivity = { navController.navigate(Routes.ACTIVITY) },
                         onOpenCommute = {
                             navController.navigate(Routes.COMMUTE) {
                                 popUpTo(Routes.HOME) { saveState = true }
@@ -365,6 +370,15 @@ fun AppNavGraph(
                     )
                 }
 
+                composable(Routes.ACTIVITY) {
+                    ActivityScreen(
+                        trips = tripHistory,
+                        onBack = { navController.popBackStack() },
+                        onRebook = { svc, dest -> navController.navigate(Routes.booking(svc, dest)) },
+                        onOpenGoBareng = { navController.navigate(Routes.GOBARENG) },
+                    )
+                }
+
                 composable(Routes.TRIP_SUMMARY) {
                     TripSummaryScreen(
                         repository = repository,
@@ -416,6 +430,8 @@ fun AppNavGraph(
                         authState = authState,
                         signalState = signalState,
                         contacts = emergencyContacts,
+                        completedTripsCount = tripHistory.size,
+                        onOpenActivity = { navController.navigate(Routes.ACTIVITY) },
                         onSimulateNetwork = { q -> repository.setSimulatedNetwork(q) },
                         onOpenOfflineMode = { navController.navigate(Routes.OFFLINE) },
                         onSignedOut = {

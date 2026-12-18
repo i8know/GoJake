@@ -87,6 +87,7 @@ data class TripRecord(
     val remainingKm: Double,
     val deviationKm: Double,
     val shareToken: String,
+    val createdAtEpochMs: Long = System.currentTimeMillis(),
 )
 
 data class SafetyAlertRecord(

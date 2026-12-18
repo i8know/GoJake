@@ -283,6 +283,10 @@ class GoJakeRepository(
         .map { it?.toDomain() }
         .stateIn(scope, SharingStarted.Eagerly, null)
 
+    val tripHistory: StateFlow<List<TripRecord>> = localTripDao.observeCompletedTrips()
+        .map { rows -> rows.map { it.toDomain() } }
+        .stateIn(scope, SharingStarted.Eagerly, emptyList())
+
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val activeAlert: StateFlow<SafetyAlertRecord?> = activeTrip
         .flatMapLatest { trip ->
@@ -1030,6 +1034,85 @@ class GoJakeRepository(
                 ),
             )
         }
+        if (localTripDao.getCompletedTripsCount() == 0) {
+            val nowMs = System.currentTimeMillis()
+            val evDriver = driverCatalog[1]
+            val carDriver = driverCatalog[0]
+            val rideDriver = driverCatalog[2]
+            val corridor = SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR
+            localTripDao.upsert(
+                TripRecord(
+                    tripId = "seed-trip-ev-01",
+                    userId = _authState.value.userId,
+                    driver = evDriver,
+                    serviceType = ServiceType.GOGREEN_EV,
+                    vehiclePower = VehiclePower.EV,
+                    originLabel = "Stasiun MRT Fatmawati",
+                    destinationLabel = "SCBD Tower 2, Jakarta Selatan",
+                    distanceKm = 7.4,
+                    finalFare = 30_000,
+                    paymentMethod = PaymentMethod.GOPAY,
+                    promoCode = "GOGREENEV",
+                    promoDiscount = 10_000,
+                    status = "COMPLETED",
+                    currentLocation = corridor.last(),
+                    speedKmh = 0,
+                    etaMinutes = 0,
+                    remainingKm = 0.0,
+                    deviationKm = 0.0,
+                    shareToken = "guardian-seedev01",
+                    createdAtEpochMs = nowMs - 86_400_000L,
+                ).toEntity(),
+            )
+            localTripDao.upsert(
+                TripRecord(
+                    tripId = "seed-trip-car-02",
+                    userId = _authState.value.userId,
+                    driver = carDriver,
+                    serviceType = ServiceType.GOCAR,
+                    vehiclePower = VehiclePower.ICE,
+                    originLabel = "SCBD Tower 2, Jakarta Selatan",
+                    destinationLabel = "Rumah (Fatmawati)",
+                    distanceKm = 6.1,
+                    finalFare = 33_000,
+                    paymentMethod = PaymentMethod.QRIS,
+                    promoCode = "HEMAT50",
+                    promoDiscount = 12_000,
+                    status = "COMPLETED",
+                    currentLocation = corridor.first(),
+                    speedKmh = 0,
+                    etaMinutes = 0,
+                    remainingKm = 0.0,
+                    deviationKm = 0.0,
+                    shareToken = "guardian-seedcar02",
+                    createdAtEpochMs = nowMs - 172_800_000L,
+                ).toEntity(),
+            )
+            localTripDao.upsert(
+                TripRecord(
+                    tripId = "seed-trip-ride-03",
+                    userId = _authState.value.userId,
+                    driver = rideDriver,
+                    serviceType = ServiceType.GORIDE,
+                    vehiclePower = VehiclePower.EV,
+                    originLabel = "Rumah (Fatmawati)",
+                    destinationLabel = "Stasiun MRT Fatmawati",
+                    distanceKm = 4.2,
+                    finalFare = 16_000,
+                    paymentMethod = PaymentMethod.CASH,
+                    promoCode = "KOMUTER25",
+                    promoDiscount = 5_000,
+                    status = "COMPLETED",
+                    currentLocation = corridor.first(),
+                    speedKmh = 0,
+                    etaMinutes = 0,
+                    remainingKm = 0.0,
+                    deviationKm = 0.0,
+                    shareToken = "guardian-seedride03",
+                    createdAtEpochMs = nowMs - 259_200_000L,
+                ).toEntity(),
+            )
+        }
     }
 }
 
@@ -1112,6 +1195,7 @@ private fun LocalTripEntity.toDomain(): TripRecord = TripRecord(
     remainingKm = remainingKm,
     deviationKm = deviationKm,
     shareToken = shareToken,
+    createdAtEpochMs = createdAtEpochMs,
 )
 
 private fun TripRecord.toEntity(): LocalTripEntity = LocalTripEntity(
@@ -1142,7 +1226,7 @@ private fun TripRecord.toEntity(): LocalTripEntity = LocalTripEntity(
     remainingKm = remainingKm,
     deviationKm = deviationKm,
     shareToken = shareToken,
-    createdAtEpochMs = System.currentTimeMillis(),
+    createdAtEpochMs = createdAtEpochMs,
 )
 
 private fun SafetyAlertEntity.toDomain(): SafetyAlertRecord = SafetyAlertRecord(

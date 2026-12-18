@@ -37,13 +37,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import java.text.NumberFormat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 object Formatters {
     private val idLocale = Locale("in", "ID")
+    private val tripDateFmt = DateTimeFormatter.ofPattern("d MMM, HH:mm", idLocale)
 
     fun rupiah(amount: Int): String {
         return "Rp ${NumberFormat.getNumberInstance(idLocale).format(amount)}"
+    }
+
+    fun tripDate(epochMs: Long): String {
+        val zoned = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault())
+        return "${tripDateFmt.format(zoned)} WIB"
     }
 }
 

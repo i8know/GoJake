@@ -30,6 +30,22 @@ enum class ServiceType(val label: String, val baseFare: Int, val farePerKm: Int)
     GOGREEN_EV("GoGreen EV", 14_000, 3_500),
 }
 
+enum class PaymentMethod(val label: String, val subtitle: String) {
+    GOPAY("GoPay", "Saldo Rp 185.000 • Instan"),
+    QRIS("QRIS", "Scan QR tanpa biaya admin"),
+    CASH("Tunai", "Bayar langsung ke mitra"),
+}
+
+data class PromoVoucher(
+    val code: String,
+    val title: String,
+    val subtitle: String,
+    val discountPct: Int,
+    val maxDiscount: Int,
+    val minFare: Int,
+    val evOnly: Boolean = false,
+)
+
 data class DriverInfo(
     val driverId: String,
     val name: String,
@@ -61,6 +77,9 @@ data class TripRecord(
     val destinationLabel: String,
     val distanceKm: Double,
     val finalFare: Int,
+    val paymentMethod: PaymentMethod = PaymentMethod.GOPAY,
+    val promoCode: String? = null,
+    val promoDiscount: Int = 0,
     val status: String,
     val currentLocation: LatLng,
     val speedKmh: Int,

@@ -32,10 +32,13 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,10 +47,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,8 +61,11 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nusantara.gojekclone.data.repository.GoJakeRepository
+import com.nusantara.gojekclone.domain.model.PaymentMethod
+import com.nusantara.gojekclone.domain.model.PromoVoucher
 import com.nusantara.gojekclone.domain.model.ServiceType
 import com.nusantara.gojekclone.domain.model.SignalSnapshot
 import com.nusantara.gojekclone.domain.rules.MobilityFeatureRules
@@ -66,11 +73,15 @@ import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
 import com.nusantara.gojekclone.ui.components.ErrorStateCard
 import com.nusantara.gojekclone.ui.components.Formatters
 import com.nusantara.gojekclone.ui.components.NetworkBanner
+import com.nusantara.gojekclone.ui.components.PaymentMethodSheet
+import com.nusantara.gojekclone.ui.components.PromoVoucherSheet
 import com.nusantara.gojekclone.ui.components.RouteTimelineCard
 import com.nusantara.gojekclone.ui.components.RouteVectorCanvas
+import com.nusantara.gojekclone.ui.components.SearchingDriverOverlay
 import com.nusantara.gojekclone.ui.components.SheetDragHandle
+import com.nusantara.gojekclone.ui.components.paymentMethodIcon
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 
 @Composable
 fun BookingScreen(
@@ -83,7 +94,6 @@ fun BookingScreen(
     onOpenGoBareng: () -> Unit,
     onRedirectOfflineMode: () -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     var origin by remember { mutableStateOf("Stasiun MRT Fatmawati") }
     var destination by remember(initialDestination) {
@@ -92,8 +102,13 @@ fun BookingScreen(
     var editingAddresses by remember { mutableStateOf(false) }
     var selectedService by remember { mutableStateOf(initialService) }
     var evOnly by remember { mutableStateOf(initialService == ServiceType.GOGREEN_EV) }
+    var paymentMethod by remember { mutableStateOf(PaymentMethod.GOPAY) }
+    var selectedPromo by remember { mutableStateOf<PromoVoucher?>(null) }
+    var showPaymentSheet by remember { mutableStateOf(false) }
+    var showPromoSheet by remember { mutableStateOf(false) }
+    var searchingDriver by remember { mutableStateOf(false) }
+    var searchStage by remember { mutableIntStateOf(0) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
-    var bookingInProgress by remember { mutableStateOf(false) }
 
     val distanceKm = remember(origin, destination) {
         when {
@@ -108,14 +123,48 @@ fun BookingScreen(
     val goGreenFare = SafetyAndOfflineRules.estimateFare(ServiceType.GOGREEN_EV, distanceKm)
     val goBarengFare = (goCarFare * 0.65).toInt() / 1000 * 1000
 
-    val activeFare = when (selectedService) {
+    val baseActiveFare = when (selectedService) {
         ServiceType.GORIDE -> goRideFare
         ServiceType.GOCAR -> goCarFare
         ServiceType.GOGREEN_EV -> goGreenFare
         ServiceType.GOBARENG -> goBarengFare
     }
+    val promoEval = SafetyAndOfflineRules.applyPromo(
+        baseFare = baseActiveFare,
+        voucher = selectedPromo,
+        serviceType = selectedService,
+        evOnly = evOnly,
+    )
+    val activeFare = promoEval.finalFare
+    val effectivePromoCode = if (promoEval.eligible && promoEval.discountAmount > 0) selectedPromo?.code else null
+    val effectiveDiscount = if (promoEval.eligible) promoEval.discountAmount else 0
     val evCount = MobilityFeatureRules.filterDriversByEv(repository.driverCatalog, true).size
 
+    LaunchedEffect(searchingDriver) {
+        if (!searchingDriver) return@LaunchedEffect
+        searchStage = 0
+        delay(850L)
+        searchStage = 1
+        delay(850L)
+        searchStage = 2
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        delay(500L)
+        repository.createTrip(
+            origin = origin,
+            destination = destination,
+            serviceType = selectedService,
+            evOnly = evOnly,
+            distanceKm = distanceKm,
+            customFare = activeFare,
+            paymentMethod = paymentMethod,
+            promoCode = effectivePromoCode,
+            promoDiscount = effectiveDiscount,
+        )
+        searchingDriver = false
+        onTripStarted()
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -354,19 +403,115 @@ fun BookingScreen(
             }
         }
 
-        // Sticky Bottom Booking CTA
+        // Sticky Bottom Checkout Bar: Payment + Promo Selector + CTA
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = NusantaraColors.Canvas,
             shadowElevation = 10.dp,
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                HorizontalDivider(thickness = 1.dp, color = NusantaraColors.Border)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            showPaymentSheet = true
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 44.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        color = NusantaraColors.SurfaceCard,
+                        border = BorderStroke(1.dp, NusantaraColors.Border),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                imageVector = paymentMethodIcon(paymentMethod),
+                                contentDescription = null,
+                                tint = if (paymentMethod == PaymentMethod.GOPAY) NusantaraColors.TertiaryBlue else NusantaraColors.PrimaryFilled,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(
+                                text = paymentMethod.label,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = NusantaraColors.TextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Icon(
+                                imageVector = Icons.Filled.KeyboardArrowDown,
+                                contentDescription = "Ubah metode bayar",
+                                tint = NusantaraColors.TextSecondary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+
+                    Surface(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            showPromoSheet = true
+                        },
+                        modifier = Modifier
+                            .weight(1.25f)
+                            .heightIn(min = 44.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (effectivePromoCode != null) NusantaraColors.PrimaryTint else NusantaraColors.SurfaceCard,
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = if (effectivePromoCode != null) NusantaraColors.PrimaryAccent else NusantaraColors.Border,
+                        ),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.LocalOffer,
+                                contentDescription = null,
+                                tint = NusantaraColors.PrimaryFilled,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = if (effectivePromoCode != null) {
+                                    "$effectivePromoCode (-${Formatters.rupiah(effectiveDiscount)})"
+                                } else {
+                                    "Pakai Promo"
+                                },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (effectivePromoCode != null) NusantaraColors.PrimaryFilled else NusantaraColors.TextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+
+                if (selectedPromo != null && !promoEval.eligible && promoEval.reason != null) {
+                    Text(
+                        text = promoEval.reason,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = NusantaraColors.WarningText,
+                    )
+                }
+
                 val degraded = !signalState.isConnected || signalState.recommendLiteMode
                 Button(
-                    enabled = !bookingInProgress,
+                    enabled = !searchingDriver,
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         if (origin.trim().isEmpty() || destination.trim().isEmpty()) {
@@ -382,19 +527,7 @@ fun BookingScreen(
                             onOpenGoBareng()
                             return@Button
                         }
-                        scope.launch {
-                            bookingInProgress = true
-                            repository.createTrip(
-                                origin = origin,
-                                destination = destination,
-                                serviceType = selectedService,
-                                evOnly = evOnly,
-                                distanceKm = distanceKm,
-                                customFare = activeFare,
-                            )
-                            bookingInProgress = false
-                            onTripStarted()
-                        }
+                        searchingDriver = true
                     },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -405,14 +538,26 @@ fun BookingScreen(
                         contentColor = Color.White,
                     ),
                 ) {
-                    Text(
-                        text = if (degraded) {
-                            "Lanjutkan via Mode Hemat & SMS 3456"
-                        } else {
-                            "Pesan ${selectedService.label} • ${Formatters.rupiah(activeFare)}"
-                        },
-                        style = MaterialTheme.typography.labelLarge,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = if (degraded) {
+                                "Lanjutkan via Mode Hemat & SMS 3456"
+                            } else {
+                                "Pesan ${selectedService.label} • ${Formatters.rupiah(activeFare)}"
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                        if (!degraded && effectiveDiscount > 0) {
+                            Text(
+                                text = Formatters.rupiah(baseActiveFare),
+                                style = MaterialTheme.typography.labelSmall.copy(textDecoration = TextDecoration.LineThrough),
+                                color = Color.White.copy(alpha = 0.78f),
+                            )
+                        }
+                    }
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -434,6 +579,50 @@ fun BookingScreen(
                 }
             }
         }
+    }
+
+    if (searchingDriver) {
+        SearchingDriverOverlay(
+            serviceType = selectedService,
+            origin = origin,
+            destination = destination,
+            paymentMethod = paymentMethod,
+            finalFare = activeFare,
+            stageIndex = searchStage,
+            onCancel = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                searchingDriver = false
+            },
+        )
+    }
+    }
+
+    if (showPaymentSheet) {
+        PaymentMethodSheet(
+            selected = paymentMethod,
+            onSelect = { chosen ->
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                paymentMethod = chosen
+                showPaymentSheet = false
+            },
+            onDismiss = { showPaymentSheet = false },
+        )
+    }
+
+    if (showPromoSheet) {
+        PromoVoucherSheet(
+            vouchers = SafetyAndOfflineRules.PROMO_CATALOG,
+            selectedVoucher = selectedPromo,
+            baseFare = baseActiveFare,
+            serviceType = selectedService,
+            evOnly = evOnly,
+            onSelect = { chosen ->
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                selectedPromo = chosen
+                showPromoSheet = false
+            },
+            onDismiss = { showPromoSheet = false },
+        )
     }
 }
 

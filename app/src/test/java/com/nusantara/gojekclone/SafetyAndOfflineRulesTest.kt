@@ -163,4 +163,53 @@ class SafetyAndOfflineRulesTest {
         assertTrue(SafetyAndOfflineRules.shouldSuggestLiteMode(latencyMs = 1501, isConnected = true))
         assertFalse(SafetyAndOfflineRules.shouldSuggestLiteMode(latencyMs = 1500, isConnected = true))
     }
+
+    @Test
+    fun promoVoucher_appliesCappedDiscount_andRejectsBelowMinFare() {
+        val hemat50 = SafetyAndOfflineRules.PROMO_CATALOG.first { it.code == "HEMAT50" }
+
+        val belowMin = SafetyAndOfflineRules.applyPromo(
+            baseFare = 18_000,
+            voucher = hemat50,
+            serviceType = ServiceType.GORIDE,
+            evOnly = false,
+        )
+        assertFalse(belowMin.eligible)
+        assertEquals(0, belowMin.discountAmount)
+        assertEquals(18_000, belowMin.finalFare)
+
+        val capped = SafetyAndOfflineRules.applyPromo(
+            baseFare = 48_000,
+            voucher = hemat50,
+            serviceType = ServiceType.GOCAR,
+            evOnly = false,
+        )
+        assertTrue(capped.eligible)
+        assertEquals(12_000, capped.discountAmount)
+        assertEquals(36_000, capped.finalFare)
+    }
+
+    @Test
+    fun promoVoucher_enforcesEvOnlyAndMinimumFareFloor() {
+        val evVoucher = SafetyAndOfflineRules.PROMO_CATALOG.first { it.code == "GOGREENEV" }
+
+        val blockedIce = SafetyAndOfflineRules.applyPromo(
+            baseFare = 30_000,
+            voucher = evVoucher,
+            serviceType = ServiceType.GOCAR,
+            evOnly = false,
+        )
+        assertFalse(blockedIce.eligible)
+        assertEquals(30_000, blockedIce.finalFare)
+
+        val allowedEv = SafetyAndOfflineRules.applyPromo(
+            baseFare = 30_000,
+            voucher = evVoucher,
+            serviceType = ServiceType.GOGREEN_EV,
+            evOnly = false,
+        )
+        assertTrue(allowedEv.eligible)
+        assertEquals(10_000, allowedEv.discountAmount)
+        assertEquals(20_000, allowedEv.finalFare)
+    }
 }

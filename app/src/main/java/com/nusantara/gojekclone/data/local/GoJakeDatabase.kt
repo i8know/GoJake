@@ -18,7 +18,7 @@ import androidx.room.RoomDatabase
         EcoTripRecordEntity::class,
         EcoRedemptionEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class GoJakeDatabase : RoomDatabase() {

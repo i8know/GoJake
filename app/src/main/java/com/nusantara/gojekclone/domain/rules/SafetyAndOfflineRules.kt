@@ -4,6 +4,7 @@ import com.nusantara.gojekclone.domain.model.EmergencyContact
 import com.nusantara.gojekclone.domain.model.FallbackChannel
 import com.nusantara.gojekclone.domain.model.LatLng
 import com.nusantara.gojekclone.domain.model.OfflineOrderItem
+import com.nusantara.gojekclone.domain.model.PromoVoucher
 import com.nusantara.gojekclone.domain.model.SafetyTriggerType
 import com.nusantara.gojekclone.domain.model.ServiceType
 import com.nusantara.gojekclone.domain.model.SyncState
@@ -33,6 +34,13 @@ data class OfflineEnqueueResult(
     val deduplicated: Boolean = false,
     val item: OfflineOrderItem? = null,
     val errorMessage: String? = null,
+)
+
+data class PromoApplication(
+    val eligible: Boolean,
+    val discountAmount: Int,
+    val finalFare: Int,
+    val reason: String? = null,
 )
 
 object SafetyAndOfflineRules {
@@ -126,10 +134,77 @@ object SafetyAndOfflineRules {
         return !isConnected || latencyMs > LOW_SIGNAL_LATENCY_MS
     }
 
+    const val MIN_PROMO_FINAL_FARE = 5_000
+
+    val PROMO_CATALOG: List<PromoVoucher> = listOf(
+        PromoVoucher(
+            code = "HEMAT50",
+            title = "Diskon 50% s/d Rp 12.000",
+            subtitle = "Min. tarif Rp 20.000 • Berlaku semua layanan",
+            discountPct = 50,
+            maxDiscount = 12_000,
+            minFare = 20_000,
+        ),
+        PromoVoucher(
+            code = "GOGREENEV",
+            title = "Potongan EV s/d Rp 10.000",
+            subtitle = "Khusus armada listrik GoGreen EV / prioritas EV",
+            discountPct = 40,
+            maxDiscount = 10_000,
+            minFare = 15_000,
+            evOnly = true,
+        ),
+        PromoVoucher(
+            code = "KOMUTER25",
+            title = "Hemat Harian 25% s/d Rp 8.000",
+            subtitle = "Min. tarif Rp 12.000 • Tanpa syarat jam sibuk",
+            discountPct = 25,
+            maxDiscount = 8_000,
+            minFare = 12_000,
+        ),
+    )
+
     fun estimateFare(serviceType: ServiceType, distanceKm: Double): Int {
         val safeKm = distanceKm.coerceAtLeast(1.0)
         val raw = serviceType.baseFare + (safeKm * serviceType.farePerKm).roundToInt()
         return ((raw + 500) / 1000) * 1000
+    }
+
+    fun applyPromo(
+        baseFare: Int,
+        voucher: PromoVoucher?,
+        serviceType: ServiceType,
+        evOnly: Boolean,
+    ): PromoApplication {
+        if (voucher == null) {
+            return PromoApplication(eligible = true, discountAmount = 0, finalFare = baseFare)
+        }
+        if (voucher.evOnly && !evOnly && serviceType != ServiceType.GOGREEN_EV) {
+            return PromoApplication(
+                eligible = false,
+                discountAmount = 0,
+                finalFare = baseFare,
+                reason = "Voucher ${voucher.code} khusus layanan GoGreen EV atau prioritas armada listrik.",
+            )
+        }
+        if (baseFare < voucher.minFare) {
+            return PromoApplication(
+                eligible = false,
+                discountAmount = 0,
+                finalFare = baseFare,
+                reason = "Minimal tarif Rp ${voucher.minFare} untuk memakai voucher ${voucher.code}.",
+            )
+        }
+        val rawDiscount = ((baseFare * voucher.discountPct) / 100.0).roundToInt()
+        val roundedDiscount = ((rawDiscount + 250) / 500) * 500
+        val cappedDiscount = roundedDiscount.coerceAtMost(voucher.maxDiscount)
+        val maxAllowedDiscount = (baseFare - MIN_PROMO_FINAL_FARE).coerceAtLeast(0)
+        val effectiveDiscount = cappedDiscount.coerceAtMost(maxAllowedDiscount)
+        return PromoApplication(
+            eligible = true,
+            discountAmount = effectiveDiscount,
+            finalFare = baseFare - effectiveDiscount,
+        )
     }
 
     fun buildSmsFallbackBody(

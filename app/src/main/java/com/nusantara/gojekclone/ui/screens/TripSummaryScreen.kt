@@ -175,10 +175,39 @@ fun TripSummaryScreen(
             border = BorderStroke(1.dp, NusantaraColors.Border),
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = "Rincian Pembayaran", style = MaterialTheme.typography.titleMedium)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(text = "Rincian Pembayaran", style = MaterialTheme.typography.titleMedium)
+                    Surface(shape = RoundedCornerShape(999.dp), color = NusantaraColors.InfoTint) {
+                        Text(
+                            text = trip.paymentMethod.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = NusantaraColors.TertiaryBlue,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+                val subtotalFare = trip.finalFare + trip.promoDiscount
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(text = "${trip.serviceType.label} (${String.format("%.1f", trip.distanceKm)} km)", style = MaterialTheme.typography.bodyMedium)
-                    Text(text = Formatters.rupiah(trip.finalFare), style = MaterialTheme.typography.labelLarge)
+                    Text(text = Formatters.rupiah(subtotalFare), style = MaterialTheme.typography.labelLarge)
+                }
+                if (trip.promoDiscount > 0) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(
+                            text = "Promo ${trip.promoCode.orEmpty()}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = NusantaraColors.PrimaryFilled,
+                        )
+                        Text(
+                            text = "- ${Formatters.rupiah(trip.promoDiscount)}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = NusantaraColors.PrimaryFilled,
+                        )
+                    }
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(text = "Perlindungan GoSafe", style = MaterialTheme.typography.bodyMedium)
@@ -190,7 +219,14 @@ fun TripSummaryScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(text = "Total Dibayar", style = MaterialTheme.typography.titleMedium)
+                    Column {
+                        Text(text = "Total Dibayar", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = "Dibayar via ${trip.paymentMethod.label}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = NusantaraColors.TextSecondary,
+                        )
+                    }
                     Text(
                         text = Formatters.rupiah(trip.finalFare),
                         style = MaterialTheme.typography.headlineSmall,

@@ -42,6 +42,7 @@ import com.nusantara.gojekclone.domain.model.GuardianSnapshot
 import com.nusantara.gojekclone.domain.model.LatLng
 import com.nusantara.gojekclone.domain.model.NetworkQuality
 import com.nusantara.gojekclone.domain.model.OfflineOrderItem
+import com.nusantara.gojekclone.domain.model.PaymentMethod
 import com.nusantara.gojekclone.domain.model.SafetyAlertRecord
 import com.nusantara.gojekclone.domain.model.SafetyAlertStatus
 import com.nusantara.gojekclone.domain.model.SafetyTriggerType
@@ -407,6 +408,9 @@ class GoJakeRepository(
         distanceKm: Double = 7.4,
         customFare: Int? = null,
         preferredDriver: DriverInfo? = null,
+        paymentMethod: PaymentMethod = PaymentMethod.GOPAY,
+        promoCode: String? = null,
+        promoDiscount: Int = 0,
     ): TripRecord {
         val useEv = evOnly || serviceType == ServiceType.GOGREEN_EV
         val candidates = MobilityFeatureRules.filterDriversByEv(driverCatalog, useEv)
@@ -436,6 +440,9 @@ class GoJakeRepository(
             destinationLabel = destination.trim(),
             distanceKm = distanceKm,
             finalFare = fare,
+            paymentMethod = paymentMethod,
+            promoCode = promoCode,
+            promoDiscount = promoDiscount,
             status = "ON_TRIP",
             currentLocation = startCoord,
             speedKmh = 34,
@@ -1095,6 +1102,9 @@ private fun LocalTripEntity.toDomain(): TripRecord = TripRecord(
     destinationLabel = destinationLabel,
     distanceKm = distanceKm,
     finalFare = finalFare,
+    paymentMethod = runCatching { PaymentMethod.valueOf(paymentMethod) }.getOrDefault(PaymentMethod.GOPAY),
+    promoCode = promoCode,
+    promoDiscount = promoDiscount,
     status = status,
     currentLocation = LatLng(currentLat, currentLng),
     speedKmh = speedKmh,
@@ -1121,6 +1131,9 @@ private fun TripRecord.toEntity(): LocalTripEntity = LocalTripEntity(
     destinationLabel = destinationLabel,
     distanceKm = distanceKm,
     finalFare = finalFare,
+    paymentMethod = paymentMethod.name,
+    promoCode = promoCode,
+    promoDiscount = promoDiscount,
     status = status,
     currentLat = currentLocation.lat,
     currentLng = currentLocation.lng,

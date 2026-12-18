@@ -352,11 +352,23 @@ fun ActiveTripScreen(
                                         color = Color.White,
                                     )
                                 }
-                                Text(
-                                    text = Formatters.rupiah(activeTrip.finalFare),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = Color.White,
-                                )
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text(
+                                        text = Formatters.rupiah(activeTrip.finalFare),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = Color.White,
+                                    )
+                                    val payCaption = if (activeTrip.promoCode != null) {
+                                        "${activeTrip.paymentMethod.label} • ${activeTrip.promoCode}"
+                                    } else {
+                                        activeTrip.paymentMethod.label
+                                    }
+                                    Text(
+                                        text = payCaption,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color.White.copy(alpha = 0.86f),
+                                    )
+                                }
                             }
                             LinearProgressIndicator(
                                 progress = { tripProgress },

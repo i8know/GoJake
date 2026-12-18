@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,7 +50,7 @@ import androidx.compose.ui.unit.dp
 import com.nusantara.gojekclone.data.repository.GoJakeRepository
 import com.nusantara.gojekclone.domain.model.CarpoolBookingRecord
 import com.nusantara.gojekclone.domain.model.TripRecord
-import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
+import com.nusantara.gojekclone.domain.rules.JakartaPlaces
 import com.nusantara.gojekclone.ui.components.AppTopBar
 import com.nusantara.gojekclone.ui.components.DriverProfileCard
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
@@ -99,10 +100,15 @@ fun GoBarengTrackingScreen(
             .background(Color(0xFFF9FAFB))
             .navigationBarsPadding(),
     ) {
+        val carpoolCorridor = remember(booking.originLabel, booking.destinationLabel) {
+            val orig = JakartaPlaces.resolveOrDefault(booking.originLabel, JakartaPlaces.DEFAULT_ORIGIN)
+            val dest = JakartaPlaces.resolveOrDefault(booking.destinationLabel, JakartaPlaces.DEFAULT_DESTINATION)
+            JakartaPlaces.buildCorridor(orig.coords, dest.coords)
+        }
         Box(modifier = Modifier.fillMaxWidth()) {
             RouteVectorCanvas(
-                plannedCorridor = SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR,
-                currentPosition = activeTrip?.currentLocation ?: SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR[1],
+                plannedCorridor = carpoolCorridor,
+                currentPosition = activeTrip?.currentLocation ?: carpoolCorridor[1],
                 deviationKm = activeTrip?.deviationKm ?: 0.0,
                 isSosActive = false,
                 height = 250.dp,

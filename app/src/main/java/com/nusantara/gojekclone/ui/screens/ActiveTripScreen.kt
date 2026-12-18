@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -36,6 +37,8 @@ import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shield
@@ -55,6 +58,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -78,6 +82,7 @@ import com.nusantara.gojekclone.domain.model.SafetyAlertRecord
 import com.nusantara.gojekclone.domain.model.SafetyAlertStatus
 import com.nusantara.gojekclone.domain.model.SafetyTriggerType
 import com.nusantara.gojekclone.domain.model.TripRecord
+import com.nusantara.gojekclone.domain.rules.JakartaPlaces
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
 import com.nusantara.gojekclone.ui.components.AppTopBar
 import com.nusantara.gojekclone.ui.components.DriverProfileCard
@@ -173,18 +178,64 @@ fun ActiveTripScreen(
         }
     }
 
+    val activeCorridor = remember(activeTrip?.originLabel, activeTrip?.destinationLabel) {
+        if (activeTrip == null) {
+            SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR
+        } else {
+            val orig = JakartaPlaces.resolveOrDefault(activeTrip.originLabel, JakartaPlaces.DEFAULT_ORIGIN)
+            val dest = JakartaPlaces.resolveOrDefault(activeTrip.destinationLabel, JakartaPlaces.DEFAULT_DESTINATION)
+            JakartaPlaces.buildCorridor(orig.coords, dest.coords)
+        }
+    }
+
+    var liveSimRunning by remember(activeTrip?.tripId) { mutableStateOf(true) }
+    var simProgress by remember(activeTrip?.tripId) {
+        val total = (activeTrip?.distanceKm ?: 7.4).coerceAtLeast(0.5)
+        val rem = (activeTrip?.remainingKm ?: total).coerceIn(0.0, total)
+        mutableFloatStateOf(((total - rem) / total).toFloat().coerceIn(0f, 1f))
+    }
+
     LaunchedEffect(locationGranted, activeTrip?.tripId) {
         if (!locationGranted || activeTrip == null) return@LaunchedEffect
         repository.locationTracker.observeLocationUpdates().collect { reading ->
             val dev = SafetyAndOfflineRules.computeRouteDeviationKm(
                 reading.coords,
-                SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR,
+                activeCorridor,
             )
             repository.updateTripTelemetry(reading.coords, reading.speedKmh, dev)
             val verdict = SafetyAndOfflineRules.evaluateSafetyAnomaly(dev, 0.0)
             if (verdict.anomalyDetected && activeAlert?.status != SafetyAlertStatus.OPEN && pendingAnomalyTrigger == null) {
                 pendingAnomalyTrigger = verdict.triggerType
                 anomalyCountdown = verdict.countdownSeconds
+            }
+        }
+    }
+
+    LaunchedEffect(activeTrip?.tripId, liveSimRunning, activeAlert?.status, pendingAnomalyTrigger) {
+        val trip = activeTrip ?: return@LaunchedEffect
+        if (!liveSimRunning || activeAlert?.status == SafetyAlertStatus.OPEN || pendingAnomalyTrigger != null) {
+            return@LaunchedEffect
+        }
+        while (liveSimRunning && simProgress < 1f) {
+            delay(1_400L)
+            val nextProgress = (simProgress + 0.06f).coerceAtMost(1f)
+            simProgress = nextProgress
+            val nextCoord = JakartaPlaces.interpolateAlongCorridor(activeCorridor, nextProgress)
+            val telemetry = JakartaPlaces.computeLiveTripTelemetry(
+                totalDistanceKm = trip.distanceKm,
+                serviceType = trip.serviceType,
+                progress = nextProgress,
+            )
+            repository.updateTripTelemetry(
+                coords = nextCoord,
+                speedKmh = telemetry.speedKmh,
+                deviationKm = 0.0,
+                etaMinutes = telemetry.etaMinutes,
+                remainingKm = telemetry.remainingKm,
+            )
+            if (telemetry.arrived) {
+                liveSimRunning = false
+                snackbarHostState.showSnackbar("Mitra telah tiba di tujuan! Ketuk Selesaikan Trip untuk melihat struk.")
             }
         }
     }
@@ -223,7 +274,16 @@ fun ActiveTripScreen(
     }
 
     val sosOpen = activeAlert?.status == SafetyAlertStatus.OPEN
-    val tripProgress = ((24 - activeTrip.etaMinutes).coerceIn(3, 22) / 24f)
+    val animatedProgress by animateFloatAsState(
+        targetValue = simProgress.coerceIn(0.06f, 1f),
+        animationSpec = tween(550),
+        label = "liveTripProgress",
+    )
+    val livePhase = JakartaPlaces.computeLiveTripTelemetry(
+        totalDistanceKm = activeTrip.distanceKm,
+        serviceType = activeTrip.serviceType,
+        progress = simProgress,
+    )
 
     Box(modifier = Modifier.fillMaxSize()) {
     Column(
@@ -240,13 +300,13 @@ fun ActiveTripScreen(
         ) {
             Box(modifier = Modifier.fillMaxWidth()) {
                 RouteVectorCanvas(
-                    plannedCorridor = SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR,
+                    plannedCorridor = activeCorridor,
                     currentPosition = activeTrip.currentLocation,
                     deviationKm = activeTrip.deviationKm,
                     isSosActive = sosOpen,
                     height = 288.dp,
                     vehiclePlate = activeTrip.driver.vehiclePlate,
-                    topLeftPillText = "${activeTrip.speedKmh} km/j",
+                    topLeftPillText = "${activeTrip.speedKmh} km/j • ${String.format("%.1f", activeTrip.remainingKm)} km",
                     showCornerRadius = false,
                     bottomOverlayPadding = 38.dp,
                     useLiteCanvas = signalState.recommendLiteMode || !signalState.isConnected,
@@ -345,40 +405,65 @@ fun ActiveTripScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = if (sosOpen) "PROSEDUR DARURAT GOSAFE" else "MENUJU TUJUAN",
+                                        text = if (sosOpen) "PROSEDUR DARURAT GOSAFE" else livePhase.phaseLabel,
                                         style = MaterialTheme.typography.labelSmall,
                                         color = Color.White.copy(alpha = 0.88f),
                                     )
                                     Text(
-                                        text = if (sosOpen) {
-                                            "Satgas Terhubung (${activeAlert?.satgasTicketId.orEmpty()})"
-                                        } else {
-                                            "Tiba dalam ${activeTrip.etaMinutes} menit"
+                                        text = when {
+                                            sosOpen -> "Satgas Terhubung (${activeAlert?.satgasTicketId.orEmpty()})"
+                                            livePhase.arrived -> "Sudah tiba di titik tujuan"
+                                            else -> "Tiba dalam ${activeTrip.etaMinutes} mnt • ${String.format("%.1f", activeTrip.remainingKm)} km"
                                         },
                                         style = MaterialTheme.typography.titleMedium,
                                         color = Color.White,
                                     )
                                 }
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Text(
-                                        text = Formatters.rupiah(activeTrip.finalFare),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = Color.White,
-                                    )
-                                    val payCaption = if (activeTrip.promoCode != null) {
-                                        "${activeTrip.paymentMethod.label} • ${activeTrip.promoCode}"
-                                    } else {
-                                        activeTrip.paymentMethod.label
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    if (!sosOpen && !livePhase.arrived) {
+                                        Surface(
+                                            onClick = {
+                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                liveSimRunning = !liveSimRunning
+                                            },
+                                            modifier = Modifier.size(36.dp),
+                                            shape = CircleShape,
+                                            color = Color.White.copy(alpha = 0.2f),
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    imageVector = if (liveSimRunning) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                                    contentDescription = if (liveSimRunning) "Jeda simulasi perjalanan" else "Lanjutkan simulasi perjalanan",
+                                                    tint = Color.White,
+                                                    modifier = Modifier.size(18.dp),
+                                                )
+                                            }
+                                        }
                                     }
-                                    Text(
-                                        text = payCaption,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Color.White.copy(alpha = 0.86f),
-                                    )
+                                    Column(horizontalAlignment = Alignment.End) {
+                                        Text(
+                                            text = Formatters.rupiah(activeTrip.finalFare),
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = Color.White,
+                                        )
+                                        val payCaption = if (activeTrip.promoCode != null) {
+                                            "${activeTrip.paymentMethod.label} • ${activeTrip.promoCode}"
+                                        } else {
+                                            activeTrip.paymentMethod.label
+                                        }
+                                        Text(
+                                            text = payCaption,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color.White.copy(alpha = 0.86f),
+                                        )
+                                    }
                                 }
                             }
                             LinearProgressIndicator(
-                                progress = { tripProgress },
+                                progress = { animatedProgress },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(5.dp)
@@ -625,10 +710,12 @@ fun ActiveTripScreen(
                                 }
                                 OutlinedButton(
                                     onClick = {
-                                        val deviatedCoord = LatLng(-6.2441, 106.8200)
+                                        liveSimRunning = false
+                                        val mid = activeCorridor[activeCorridor.size / 2]
+                                        val deviatedCoord = LatLng(mid.lat, mid.lng + 0.022)
                                         val devKm = SafetyAndOfflineRules.computeRouteDeviationKm(
                                             deviatedCoord,
-                                            SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR,
+                                            activeCorridor,
                                         )
                                         scope.launch {
                                             repository.updateTripTelemetry(deviatedCoord, speedKmh = 44, deviationKm = devKm)
@@ -650,6 +737,7 @@ fun ActiveTripScreen(
                             Spacer(modifier = Modifier.height(6.dp))
                             OutlinedButton(
                                 onClick = {
+                                    liveSimRunning = false
                                     val verdict = SafetyAndOfflineRules.evaluateSafetyAnomaly(
                                         deviationKm = activeTrip.deviationKm,
                                         unplannedStopMinutes = 6.0,

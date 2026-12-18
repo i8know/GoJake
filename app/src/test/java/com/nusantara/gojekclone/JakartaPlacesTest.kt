@@ -46,4 +46,34 @@ class JakartaPlacesTest {
         assertEquals(origin, corridor.first())
         assertEquals(dest, corridor.last())
     }
+
+    @Test
+    fun interpolateAlongCorridor_anchorsEndpointsAndAdvancesMidpoint() {
+        val origin = JakartaPlaces.DEFAULT_ORIGIN.coords
+        val dest = JakartaPlaces.DEFAULT_DESTINATION.coords
+        val corridor = JakartaPlaces.buildCorridor(origin, dest)
+
+        assertEquals(origin, JakartaPlaces.interpolateAlongCorridor(corridor, 0f))
+        assertEquals(dest, JakartaPlaces.interpolateAlongCorridor(corridor, 1f))
+
+        val mid = JakartaPlaces.interpolateAlongCorridor(corridor, 0.5f)
+        assertTrue(mid.lat in minOf(origin.lat, dest.lat) - 0.02..maxOf(origin.lat, dest.lat) + 0.02)
+        assertTrue(mid.lng in minOf(origin.lng, dest.lng) - 0.02..maxOf(origin.lng, dest.lng) + 0.02)
+    }
+
+    @Test
+    fun computeLiveTripTelemetry_countsDownRemainingKmAndMarksArrival() {
+        val start = JakartaPlaces.computeLiveTripTelemetry(8.0, ServiceType.GORIDE, 0.05f)
+        val halfway = JakartaPlaces.computeLiveTripTelemetry(8.0, ServiceType.GORIDE, 0.50f)
+        val end = JakartaPlaces.computeLiveTripTelemetry(8.0, ServiceType.GORIDE, 1.0f)
+
+        assertEquals("MENJEMPUT PENUMPANG", start.phaseLabel)
+        assertTrue(halfway.remainingKm < start.remainingKm)
+        assertEquals("MENUJU TUJUAN", halfway.phaseLabel)
+        assertTrue(end.arrived)
+        assertEquals(0.0, end.remainingKm, 0.001)
+        assertEquals(0, end.etaMinutes)
+        assertEquals(0, end.speedKmh)
+        assertEquals("TIBA DI TUJUAN", end.phaseLabel)
+    }
 }

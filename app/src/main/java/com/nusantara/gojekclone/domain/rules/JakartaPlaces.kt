@@ -12,6 +12,14 @@ data class JakartaPlace(
     val coords: LatLng,
 )
 
+data class LiveTelemetryStep(
+    val remainingKm: Double,
+    val etaMinutes: Int,
+    val speedKmh: Int,
+    val phaseLabel: String,
+    val arrived: Boolean,
+)
+
 object JakartaPlaces {
     val CATEGORIES: List<String> = listOf("Semua", "Transit", "Perkantoran", "Belanja", "Wisata", "Bandara")
 
@@ -99,5 +107,70 @@ object JakartaPlaces {
             lng = origin.lng + dLng * 0.68 + perpLng * 0.65,
         )
         return listOf(origin, p1, p2, destination)
+    }
+
+    fun interpolateAlongCorridor(corridor: List<LatLng>, progress: Float): LatLng {
+        if (corridor.isEmpty()) return DEFAULT_ORIGIN.coords
+        if (corridor.size == 1) return corridor.first()
+        val clamped = progress.coerceIn(0f, 1f)
+        if (clamped <= 0f) return corridor.first()
+        if (clamped >= 1f) return corridor.last()
+
+        val segmentLengths = (0 until corridor.lastIndex).map { i ->
+            SafetyAndOfflineRules.haversineDistanceKm(corridor[i], corridor[i + 1]).coerceAtLeast(0.0001)
+        }
+        val totalLen = segmentLengths.sum()
+        val targetDist = clamped * totalLen
+        var walked = 0.0
+        for (i in segmentLengths.indices) {
+            val segLen = segmentLengths[i]
+            if (walked + segLen >= targetDist || i == segmentLengths.lastIndex) {
+                val localT = ((targetDist - walked) / segLen).coerceIn(0.0, 1.0)
+                val a = corridor[i]
+                val b = corridor[i + 1]
+                return LatLng(
+                    lat = a.lat + (b.lat - a.lat) * localT,
+                    lng = a.lng + (b.lng - a.lng) * localT,
+                )
+            }
+            walked += segLen
+        }
+        return corridor.last()
+    }
+
+    fun computeLiveTripTelemetry(
+        totalDistanceKm: Double,
+        serviceType: ServiceType,
+        progress: Float,
+    ): LiveTelemetryStep {
+        val clamped = progress.coerceIn(0f, 1f)
+        val arrived = clamped >= 0.99f
+        val remainingKm = if (arrived) {
+            0.0
+        } else {
+            ((totalDistanceKm * (1.0 - clamped)) * 10.0).roundToInt() / 10.0
+        }
+        val initialEta = estimateEtaMinutes(totalDistanceKm, serviceType)
+        val etaMin = if (arrived) {
+            0
+        } else {
+            (initialEta * (1.0 - clamped)).roundToInt().coerceAtLeast(1)
+        }
+        val baseSpeed = if (serviceType == ServiceType.GORIDE) 34 else 28
+        val wave = (((clamped * 10f).toInt() % 3) - 1) * 4
+        val speedKmh = if (arrived) 0 else (baseSpeed + wave).coerceIn(18, 46)
+        val phase = when {
+            arrived -> "TIBA DI TUJUAN"
+            clamped < 0.16f -> "MENJEMPUT PENUMPANG"
+            clamped >= 0.84f -> "HAMPIR TIBA DI TUJUAN"
+            else -> "MENUJU TUJUAN"
+        }
+        return LiveTelemetryStep(
+            remainingKm = remainingKm,
+            etaMinutes = etaMin,
+            speedKmh = speedKmh,
+            phaseLabel = phase,
+            arrived = arrived,
+        )
     }
 }

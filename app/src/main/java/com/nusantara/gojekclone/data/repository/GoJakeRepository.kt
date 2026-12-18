@@ -54,6 +54,7 @@ import com.nusantara.gojekclone.domain.model.TripRecord
 import com.nusantara.gojekclone.domain.model.VehiclePower
 import com.nusantara.gojekclone.domain.rules.CommuteDispatchResult
 import com.nusantara.gojekclone.domain.rules.DriverChatRules
+import com.nusantara.gojekclone.domain.rules.JakartaPlaces
 import com.nusantara.gojekclone.domain.rules.MobilityFeatureRules
 import com.nusantara.gojekclone.domain.rules.OfflineEnqueueResult
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
@@ -440,7 +441,8 @@ class GoJakeRepository(
         val fare = customFare ?: SafetyAndOfflineRules.estimateFare(serviceType, distanceKm)
         val tripId = UUID.randomUUID().toString()
         val token = "guardian-${tripId.take(12)}"
-        val startCoord = SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR.first()
+        val startCoord = JakartaPlaces.resolveOrDefault(origin, JakartaPlaces.DEFAULT_ORIGIN).coords
+        val initialEta = JakartaPlaces.estimateEtaMinutes(distanceKm, serviceType)
 
         val trip = TripRecord(
             tripId = tripId,
@@ -457,8 +459,8 @@ class GoJakeRepository(
             promoDiscount = promoDiscount,
             status = "ON_TRIP",
             currentLocation = startCoord,
-            speedKmh = 34,
-            etaMinutes = if (serviceType == ServiceType.GORIDE) 12 else 16,
+            speedKmh = if (serviceType == ServiceType.GORIDE) 34 else 28,
+            etaMinutes = initialEta,
             remainingKm = distanceKm,
             deviationKm = 0.0,
             shareToken = token,
@@ -526,12 +528,20 @@ class GoJakeRepository(
         }
     }
 
-    suspend fun updateTripTelemetry(coords: LatLng, speedKmh: Int, deviationKm: Double) {
+    suspend fun updateTripTelemetry(
+        coords: LatLng,
+        speedKmh: Int,
+        deviationKm: Double,
+        etaMinutes: Int? = null,
+        remainingKm: Double? = null,
+    ) {
         val current = activeTrip.value ?: return
         val updated = current.copy(
             currentLocation = coords,
             speedKmh = speedKmh,
             deviationKm = deviationKm,
+            etaMinutes = etaMinutes ?: current.etaMinutes,
+            remainingKm = remainingKm ?: current.remainingKm,
         )
         localTripDao.upsert(updated.toEntity())
 

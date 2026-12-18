@@ -1,5 +1,11 @@
 package com.nusantara.gojekclone.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -329,36 +335,42 @@ fun ProfileScreen(
                         tint = NusantaraColors.TextSecondary,
                     )
                 }
-                if (showNetworkSimulator) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NetworkQuality.entries.forEach { q ->
-                            val selected = signalState.quality == q
-                            FilterChip(
-                                selected = selected,
-                                onClick = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onSimulateNetwork(q)
-                                    scope.launch { snackbarHostState.showSnackbar("Simulasi jaringan: ${q.label}") }
-                                },
-                                label = {
-                                    Text(
-                                        text = when (q) {
-                                            NetworkQuality.FAST_4G -> "4G"
-                                            NetworkQuality.SLOW_2G -> "2G"
-                                            NetworkQuality.OFFLINE -> "Offline"
-                                        },
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = if (selected) NusantaraColors.PrimaryFilled else NusantaraColors.TextSecondary,
-                                    )
-                                },
-                                modifier = Modifier.heightIn(min = 44.dp),
-                                shape = RoundedCornerShape(999.dp),
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = NusantaraColors.PrimaryTint,
-                                    containerColor = NusantaraColors.Canvas,
-                                ),
-                            )
+                AnimatedVisibility(
+                    visible = showNetworkSimulator,
+                    enter = expandVertically(tween(200)) + fadeIn(tween(180)),
+                    exit = shrinkVertically(tween(180)) + fadeOut(tween(150)),
+                ) {
+                    Column {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            NetworkQuality.entries.forEach { q ->
+                                val selected = signalState.quality == q
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onSimulateNetwork(q)
+                                        scope.launch { snackbarHostState.showSnackbar("Simulasi jaringan: ${q.label}") }
+                                    },
+                                    label = {
+                                        Text(
+                                            text = when (q) {
+                                                NetworkQuality.FAST_4G -> "4G"
+                                                NetworkQuality.SLOW_2G -> "2G"
+                                                NetworkQuality.OFFLINE -> "Offline"
+                                            },
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = if (selected) NusantaraColors.PrimaryFilled else NusantaraColors.TextSecondary,
+                                        )
+                                    },
+                                    modifier = Modifier.heightIn(min = 44.dp),
+                                    shape = RoundedCornerShape(999.dp),
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = NusantaraColors.PrimaryTint,
+                                        containerColor = NusantaraColors.Canvas,
+                                    ),
+                                )
+                            }
                         }
                     }
                 }

@@ -1,6 +1,13 @@
 package com.nusantara.gojekclone.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,6 +53,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -87,128 +97,175 @@ fun LoginScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(NusantaraColors.Canvas)
-            .statusBarsPadding()
+            .background(Color(0xFFF6F8F7))
             .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 24.dp),
+            .verticalScroll(rememberScrollState()),
     ) {
-        // Brand emblem header
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        // Curved Nusantara Brand Hero Banner
+        Box(modifier = Modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier
-                    .size(48.dp)
-                    .background(NusantaraColors.PrimaryFilled, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.DirectionsCar,
-                    contentDescription = "Logo GoJake",
-                    tint = Color.White,
-                    modifier = Modifier.size(26.dp),
-                )
-            }
-            Column {
-                Text(
-                    text = "GoJake",
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = NusantaraColors.PrimaryFilled,
-                )
-                Text(
-                    text = "Mobilitas Harian & Perlindungan GoSafe",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(22.dp))
-
-        Text(
-            text = when (activeTab) {
-                AuthTab.SIGN_IN -> "Selamat datang kembali"
-                AuthTab.SIGN_UP -> "Buat akun GoJake baru"
-                AuthTab.EMAIL_OTP -> "Masuk cepat lewat kode OTP"
-            },
-            style = MaterialTheme.typography.headlineMedium,
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = "Pesan GoRide, GoCar, GoBareng, dan pantau rute aman dalam satu aplikasi.",
-            style = MaterialTheme.typography.bodyMedium,
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        if (!authState.isSupabaseConfigured) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = NusantaraColors.WarningBg,
-                border = BorderStroke(1.dp, NusantaraColors.WarningBorder),
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "Mode Sandbox Lokal Tersedia",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = NusantaraColors.WarningText,
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Kunci Supabase belum diisi. Kamu dapat langsung mencoba seluruh fitur secara lokal.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = NusantaraColors.WarningText,
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Button(
-                        onClick = {
-                            repository.enterSandboxMode()
-                            onAuthenticated()
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(999.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = NusantaraColors.PrimaryFilled,
-                            contentColor = Color.White,
+                    .fillMaxWidth()
+                    .height(216.dp)
+                    .clip(RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(NusantaraColors.PrimaryFilled, NusantaraColors.PrimaryDeep),
                         ),
+                    ),
+            ) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.08f),
+                        radius = size.width * 0.44f,
+                        center = Offset(size.width * 0.90f, size.height * 0.14f),
+                    )
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.05f),
+                        radius = size.width * 0.28f,
+                        center = Offset(size.width * 0.08f, size.height * 0.92f),
+                    )
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 20.dp, vertical = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text(text = "Lanjutkan Mode Sandbox", style = MaterialTheme.typography.labelLarge)
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .background(Color.White.copy(alpha = 0.18f), CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.DirectionsCar,
+                                contentDescription = "Logo GoJake",
+                                tint = Color.White,
+                                modifier = Modifier.size(26.dp),
+                            )
+                        }
+                        Column {
+                            Text(
+                                text = "GoJake",
+                                style = MaterialTheme.typography.headlineLarge,
+                                color = Color.White,
+                            )
+                            Text(
+                                text = "Mobilitas Harian & Perlindungan GoSafe",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.88f),
+                            )
+                        }
                     }
+                    Text(
+                        text = when (activeTab) {
+                            AuthTab.SIGN_IN -> "Selamat datang kembali"
+                            AuthTab.SIGN_UP -> "Buat akun GoJake baru"
+                            AuthTab.EMAIL_OTP -> "Masuk cepat lewat kode OTP"
+                        },
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = Color.White,
+                    )
                 }
             }
-            Spacer(modifier = Modifier.height(18.dp))
-        }
 
-        // Tactile Segmented Pill Tabs
-        SegmentedPillBar(
-            labels = AuthTab.entries.map { it.label },
-            selectedIndex = activeTab.ordinal,
-            onSelect = { idx ->
-                activeTab = AuthTab.entries[idx]
-                errorMessage = null
-                infoMessage = null
-            },
-        )
+            // Overlapping White Auth Form Card
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, top = 178.dp, bottom = 20.dp),
+                shape = RoundedCornerShape(24.dp),
+                color = NusantaraColors.Canvas,
+                shadowElevation = 6.dp,
+                border = BorderStroke(1.dp, NusantaraColors.Border.copy(alpha = 0.7f)),
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 20.dp)) {
+                    Text(
+                        text = "Pesan GoRide, GoCar, GoBareng, dan pantau rute aman dalam satu aplikasi.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
 
-        Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
 
-        if (activeTab == AuthTab.SIGN_UP) {
-            OutlinedTextField(
-                value = fullName,
-                onValueChange = { fullName = it },
-                label = { Text("Nama Lengkap") },
-                leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null) },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-        }
+                    if (!authState.isSupabaseConfigured) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            color = NusantaraColors.WarningBg,
+                            border = BorderStroke(1.dp, NusantaraColors.WarningBorder),
+                        ) {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Text(
+                                    text = "Mode Sandbox Lokal Tersedia",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = NusantaraColors.WarningText,
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Kunci Supabase belum diisi. Kamu dapat langsung mencoba seluruh fitur secara lokal.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = NusantaraColors.WarningText,
+                                )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Button(
+                                    onClick = {
+                                        repository.enterSandboxMode()
+                                        onAuthenticated()
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp),
+                                    shape = RoundedCornerShape(999.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = NusantaraColors.PrimaryFilled,
+                                        contentColor = Color.White,
+                                    ),
+                                ) {
+                                    Text(text = "Lanjutkan Mode Sandbox", style = MaterialTheme.typography.labelLarge)
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
+
+                    // Tactile Segmented Pill Tabs
+                    SegmentedPillBar(
+                        labels = AuthTab.entries.map { it.label },
+                        selectedIndex = activeTab.ordinal,
+                        onSelect = { idx ->
+                            activeTab = AuthTab.entries[idx]
+                            errorMessage = null
+                            infoMessage = null
+                        },
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    AnimatedVisibility(
+                        visible = activeTab == AuthTab.SIGN_UP,
+                        enter = expandVertically(tween(200)) + fadeIn(tween(180)),
+                        exit = shrinkVertically(tween(180)) + fadeOut(tween(150)),
+                    ) {
+                        Column {
+                            OutlinedTextField(
+                                value = fullName,
+                                onValueChange = { fullName = it },
+                                label = { Text("Nama Lengkap") },
+                                leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null) },
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                        }
+                    }
 
         OutlinedTextField(
             value = email,
@@ -372,6 +429,9 @@ fun LoginScreen(
                 style = MaterialTheme.typography.labelLarge,
                 color = NusantaraColors.TextPrimary,
             )
+        }
+                }
+            }
         }
     }
 }

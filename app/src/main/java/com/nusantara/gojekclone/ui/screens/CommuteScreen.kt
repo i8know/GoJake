@@ -1,6 +1,7 @@
 package com.nusantara.gojekclone.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,7 +43,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -85,12 +89,29 @@ fun CommuteScreen(
     ) {
         Text(text = "GoCommute", style = MaterialTheme.typography.headlineMedium)
 
-        // Hero Anti-Surge Banner (SCR-08)
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            color = NusantaraColors.PrimaryFilled,
+        // Hero Anti-Surge Banner with Nusantara Green Gradient (SCR-08)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(22.dp))
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(NusantaraColors.PrimaryFilled, NusantaraColors.PrimaryDeep),
+                    ),
+                ),
         ) {
+            Canvas(modifier = Modifier.matchParentSize()) {
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.08f),
+                    radius = size.width * 0.36f,
+                    center = Offset(size.width * 0.92f, size.height * 0.14f),
+                )
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.05f),
+                    radius = size.width * 0.24f,
+                    center = Offset(size.width * 0.10f, size.height * 0.96f),
+                )
+            }
             Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Surface(
                     shape = RoundedCornerShape(999.dp),
@@ -228,6 +249,7 @@ fun CommuteScreen(
                             .clip(RoundedCornerShape(999.dp)),
                         color = NusantaraColors.PrimaryAccent,
                         trackColor = NusantaraColors.PrimaryTint,
+                        strokeCap = StrokeCap.Round,
                     )
                     Text(
                         text = "Berlaku hingga ${subscription.validUntilDate}",

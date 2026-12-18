@@ -1,5 +1,8 @@
 package com.nusantara.gojekclone.ui.screens
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -30,7 +33,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +50,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -61,6 +64,7 @@ import com.nusantara.gojekclone.domain.model.VehiclePower
 import com.nusantara.gojekclone.ui.components.DriverProfileCard
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
 import com.nusantara.gojekclone.ui.components.Formatters
+import com.nusantara.gojekclone.ui.components.ReceiptDashedDivider
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import kotlinx.coroutines.launch
 
@@ -180,7 +184,7 @@ fun TripSummaryScreen(
                     Text(text = "Perlindungan GoSafe", style = MaterialTheme.typography.bodyMedium)
                     Text(text = "Termasuk", style = MaterialTheme.typography.labelMedium, color = NusantaraColors.PrimaryFilled)
                 }
-                HorizontalDivider(color = NusantaraColors.Border)
+                ReceiptDashedDivider(modifier = Modifier.padding(vertical = 4.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -214,6 +218,12 @@ fun TripSummaryScreen(
                     Text(text = "Beri apresiasi untuk mitra", style = MaterialTheme.typography.bodySmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         for (star in 1..5) {
+                            val activeStar = star <= rating
+                            val starScale by animateFloatAsState(
+                                targetValue = if (star == rating) 1.15f else 1f,
+                                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                                label = "starScale$star",
+                            )
                             IconButton(
                                 onClick = {
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -222,10 +232,12 @@ fun TripSummaryScreen(
                                 modifier = Modifier.size(44.dp),
                             ) {
                                 Icon(
-                                    imageVector = if (star <= rating) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                                    imageVector = if (activeStar) Icons.Filled.Star else Icons.Outlined.StarOutline,
                                     contentDescription = "Beri bintang $star",
-                                    tint = if (star <= rating) NusantaraColors.WarningBorder else NusantaraColors.DragHandle,
-                                    modifier = Modifier.size(30.dp),
+                                    tint = if (activeStar) NusantaraColors.WarningBorder else NusantaraColors.DragHandle,
+                                    modifier = Modifier
+                                        .size(30.dp)
+                                        .scale(starScale),
                                 )
                             }
                         }

@@ -1,5 +1,11 @@
 package com.nusantara.gojekclone.ui.components
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -28,11 +34,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -58,6 +66,7 @@ fun RouteVectorCanvas(
     vehiclePlate: String? = null,
     topLeftPillText: String? = null,
     showCornerRadius: Boolean = true,
+    bottomOverlayPadding: Dp = 12.dp,
 ) {
     val statusBadgeText = when {
         isSosActive -> "SOS AKTIF"
@@ -65,10 +74,25 @@ fun RouteVectorCanvas(
         else -> "RUTE AMAN"
     }
     val badgeBg = if (isSosActive || deviationKm > 1.0) NusantaraColors.AlertRedFilled else NusantaraColors.PrimaryFilled
-    val mapBg = Color(0xFFEEF4F1)
-    val parkColor = Color(0xFFD7ECDF)
+    val mapBg = Color(0xFFEDF3F0)
+    val buildingBlock = Color(0xFFE3EBE7)
+    val parkColor = Color(0xFFD2EAD9)
+    val parkHighlight = Color(0xFFC3E2CD)
+    val waterColor = Color(0xFFD4EAF7)
+    val roadCasing = Color(0xFFD5DFDA)
     val arterialRoad = Color(0xFFFFFFFF)
-    val secondaryRoad = Color(0xFFE0E8E4)
+    val secondaryRoad = Color(0xFFF6FAF8)
+
+    val pulseTransition = rememberInfiniteTransition(label = "gpsPulse")
+    val pulseFactor by pulseTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1900, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "gpsPulseFactor",
+    )
 
     Surface(
         modifier = modifier
@@ -90,43 +114,107 @@ fun RouteVectorCanvas(
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                // Stylized South Jakarta urban blocks & green spaces (Senayan / SCBD / Kemang parks)
-                drawRoundRect(
-                    color = parkColor,
-                    topLeft = Offset(size.width * 0.08f, size.height * 0.14f),
-                    size = Size(size.width * 0.24f, size.height * 0.22f),
-                    cornerRadius = CornerRadius(24f, 24f),
-                )
-                drawRoundRect(
-                    color = parkColor,
-                    topLeft = Offset(size.width * 0.68f, size.height * 0.56f),
-                    size = Size(size.width * 0.26f, size.height * 0.28f),
-                    cornerRadius = CornerRadius(24f, 24f),
+                // Stylized Kali Krukut water ribbon
+                val canalPath = Path().apply {
+                    moveTo(size.width * 0.04f, size.height * 0.72f)
+                    cubicTo(
+                        size.width * 0.24f, size.height * 0.64f,
+                        size.width * 0.34f, size.height * 0.86f,
+                        size.width * 0.56f, size.height * 0.96f,
+                    )
+                }
+                drawPath(
+                    path = canalPath,
+                    color = waterColor,
+                    style = Stroke(width = 22f, cap = StrokeCap.Round, join = StrokeJoin.Round),
                 )
 
+                // Stylized South Jakarta green spaces (GBK Senayan / Kemang parks)
+                drawRoundRect(
+                    color = parkColor,
+                    topLeft = Offset(size.width * 0.06f, size.height * 0.12f),
+                    size = Size(size.width * 0.25f, size.height * 0.24f),
+                    cornerRadius = CornerRadius(28f, 28f),
+                )
+                drawRoundRect(
+                    color = parkHighlight,
+                    topLeft = Offset(size.width * 0.09f, size.height * 0.16f),
+                    size = Size(size.width * 0.14f, size.height * 0.13f),
+                    cornerRadius = CornerRadius(18f, 18f),
+                )
+                drawRoundRect(
+                    color = parkColor,
+                    topLeft = Offset(size.width * 0.68f, size.height * 0.54f),
+                    size = Size(size.width * 0.27f, size.height * 0.30f),
+                    cornerRadius = CornerRadius(28f, 28f),
+                )
+
+                // Subtle urban building footprint blocks (SCBD / Sudirman district)
+                listOf(
+                    Offset(0.38f, 0.14f) to Size(0.11f, 0.12f),
+                    Offset(0.52f, 0.10f) to Size(0.14f, 0.14f),
+                    Offset(0.72f, 0.16f) to Size(0.16f, 0.15f),
+                    Offset(0.30f, 0.52f) to Size(0.13f, 0.13f),
+                    Offset(0.48f, 0.56f) to Size(0.12f, 0.14f),
+                    Offset(0.08f, 0.44f) to Size(0.13f, 0.12f),
+                ).forEach { (pos, dim) ->
+                    drawRoundRect(
+                        color = buildingBlock,
+                        topLeft = Offset(size.width * pos.x, size.height * pos.y),
+                        size = Size(size.width * dim.width, size.height * dim.height),
+                        cornerRadius = CornerRadius(10f, 10f),
+                    )
+                }
+
                 // Secondary street fabric
-                listOf(0.25f, 0.52f, 0.78f).forEach { yFrac ->
+                listOf(0.24f, 0.52f, 0.78f).forEach { yFrac ->
+                    drawLine(
+                        color = roadCasing,
+                        start = Offset(0f, size.height * yFrac),
+                        end = Offset(size.width, size.height * (yFrac - 0.06f)),
+                        strokeWidth = 9f,
+                    )
                     drawLine(
                         color = secondaryRoad,
                         start = Offset(0f, size.height * yFrac),
                         end = Offset(size.width, size.height * (yFrac - 0.06f)),
-                        strokeWidth = 6f,
+                        strokeWidth = 5f,
                     )
                 }
                 listOf(0.22f, 0.56f, 0.82f).forEach { xFrac ->
                     drawLine(
+                        color = roadCasing,
+                        start = Offset(size.width * xFrac, 0f),
+                        end = Offset(size.width * (xFrac + 0.05f), size.height),
+                        strokeWidth = 9f,
+                    )
+                    drawLine(
                         color = secondaryRoad,
                         start = Offset(size.width * xFrac, 0f),
                         end = Offset(size.width * (xFrac + 0.05f), size.height),
-                        strokeWidth = 6f,
+                        strokeWidth = 5f,
                     )
                 }
 
-                // Major arterial corridors (Sudirman / Antasari)
+                // Major arterial corridors with dual casing (Sudirman / Antasari)
+                drawLine(
+                    color = roadCasing,
+                    start = Offset(size.width * 0.12f, size.height),
+                    end = Offset(size.width * 0.86f, 0f),
+                    strokeWidth = 24f,
+                    cap = StrokeCap.Round,
+                )
                 drawLine(
                     color = arterialRoad,
                     start = Offset(size.width * 0.12f, size.height),
                     end = Offset(size.width * 0.86f, 0f),
+                    strokeWidth = 17f,
+                    cap = StrokeCap.Round,
+                )
+                drawLine(
+                    color = roadCasing,
+                    start = Offset(0f, size.height * 0.42f),
+                    end = Offset(size.width, size.height * 0.64f),
                     strokeWidth = 18f,
                     cap = StrokeCap.Round,
                 )
@@ -134,12 +222,12 @@ fun RouteVectorCanvas(
                     color = arterialRoad,
                     start = Offset(0f, size.height * 0.42f),
                     end = Offset(size.width, size.height * 0.64f),
-                    strokeWidth = 14f,
+                    strokeWidth = 12f,
                     cap = StrokeCap.Round,
                 )
 
                 val padX = size.width * 0.14f
-                val padY = size.height * 0.20f
+                val padY = size.height * 0.22f
                 val usableW = (size.width - padX * 2f).coerceAtLeast(1f)
                 val usableH = (size.height - padY * 2f).coerceAtLeast(1f)
 
@@ -158,12 +246,24 @@ fun RouteVectorCanvas(
                 }
 
                 if (plannedCorridor.size >= 2) {
-                    val routePath = Path()
-                    plannedCorridor.forEachIndexed { idx, pt ->
-                        val offset = project(pt)
-                        if (idx == 0) routePath.moveTo(offset.x, offset.y) else routePath.lineTo(offset.x, offset.y)
+                    val projected = plannedCorridor.map(::project)
+                    val routePath = Path().apply {
+                        moveTo(projected.first().x, projected.first().y)
+                        for (i in 1 until projected.size) {
+                            val prev = projected[i - 1]
+                            val curr = projected[i]
+                            val midX = (prev.x + curr.x) / 2f
+                            val midY = (prev.y + curr.y) / 2f
+                            quadraticTo(prev.x, prev.y, midX, midY)
+                        }
+                        lineTo(projected.last().x, projected.last().y)
                     }
-                    // White outer casing for outdoor map legibility
+                    // Soft route drop shadow + crisp white casing + brand emerald stroke
+                    drawPath(
+                        path = routePath,
+                        color = Color.Black.copy(alpha = 0.08f),
+                        style = Stroke(width = 21f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                    )
                     drawPath(
                         path = routePath,
                         color = Color.White,
@@ -175,10 +275,12 @@ fun RouteVectorCanvas(
                         style = Stroke(width = 10f, cap = StrokeCap.Round, join = StrokeJoin.Round),
                     )
 
-                    val start = project(plannedCorridor.first())
-                    val end = project(plannedCorridor.last())
+                    val start = projected.first()
+                    val end = projected.last()
+                    drawCircle(color = Color.Black.copy(alpha = 0.12f), radius = 16f, center = Offset(start.x, start.y + 2f))
                     drawCircle(color = Color.White, radius = 14f, center = start)
                     drawCircle(color = NusantaraColors.PrimaryFilled, radius = 9f, center = start)
+                    drawCircle(color = Color.Black.copy(alpha = 0.12f), radius = 16f, center = Offset(end.x, end.y + 2f))
                     drawCircle(color = Color.White, radius = 14f, center = end)
                     drawCircle(color = NusantaraColors.AlertRedFilled, radius = 9f, center = end)
                 }
@@ -199,20 +301,20 @@ fun RouteVectorCanvas(
                     )
                 }
 
-                // Single focus halo when SOS or route deviation is active (Antislop R-13)
-                if (isSosActive || deviationKm > 1.0) {
-                    drawCircle(
-                        color = NusantaraColors.AlertRedAccent.copy(alpha = 0.28f),
-                        radius = 34f,
-                        center = vehicleOffset,
-                    )
-                } else {
-                    drawCircle(
-                        color = NusantaraColors.PrimaryAccent.copy(alpha = 0.18f),
-                        radius = 26f,
-                        center = vehicleOffset,
-                    )
-                }
+                // Single focal breathing GPS radar ring (Antislop R-13: 1 ambient animation per screen)
+                val pulseColor = if (isSosActive || deviationKm > 1.0) NusantaraColors.AlertRedAccent else NusantaraColors.PrimaryAccent
+                val pulseRadius = 18f + pulseFactor * (if (isSosActive) 34f else 24f)
+                val pulseAlpha = (1f - pulseFactor) * (if (isSosActive) 0.42f else 0.28f)
+                drawCircle(
+                    color = pulseColor.copy(alpha = pulseAlpha),
+                    radius = pulseRadius,
+                    center = vehicleOffset,
+                )
+                drawCircle(
+                    color = Color.Black.copy(alpha = 0.14f),
+                    radius = 19f,
+                    center = Offset(vehicleOffset.x, vehicleOffset.y + 2f),
+                )
                 drawCircle(
                     color = Color.White,
                     radius = 17f,
@@ -224,6 +326,15 @@ fun RouteVectorCanvas(
                     center = vehicleOffset,
                 )
                 drawCircle(color = Color.White, radius = 4.5f, center = vehicleOffset)
+
+                // Subtle bottom scrim so floating chips remain legible
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.08f)),
+                        startY = size.height * 0.72f,
+                        endY = size.height,
+                    ),
+                )
             }
 
             // Top-left traffic/corridor pill
@@ -276,7 +387,7 @@ fun RouteVectorCanvas(
             Surface(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(12.dp),
+                    .padding(start = 12.dp, bottom = bottomOverlayPadding),
                 shape = RoundedCornerShape(999.dp),
                 color = NusantaraColors.SurfaceDark,
                 shadowElevation = 2.dp,

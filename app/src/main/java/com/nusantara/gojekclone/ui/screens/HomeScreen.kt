@@ -1,6 +1,7 @@
 package com.nusantara.gojekclone.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -36,7 +37,6 @@ import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -46,9 +46,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nusantara.gojekclone.domain.model.AuthSessionState
 import com.nusantara.gojekclone.domain.model.CarpoolBookingRecord
@@ -60,6 +64,7 @@ import com.nusantara.gojekclone.domain.model.SignalSnapshot
 import com.nusantara.gojekclone.domain.model.TripRecord
 import com.nusantara.gojekclone.ui.components.NetworkBanner
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
+import java.time.LocalTime
 
 @Composable
 fun HomeScreen(
@@ -82,11 +87,17 @@ fun HomeScreen(
     val firstName = (authState.fullName ?: "Penumpang").substringBefore(" ")
     val userInitials = firstName.take(2).uppercase()
     val ecoProgress = (ecoWallet.pointBalance % 500) / 500f
+    val greeting = when (LocalTime.now().hour) {
+        in 4..10 -> "Selamat pagi"
+        in 11..14 -> "Selamat siang"
+        in 15..18 -> "Selamat sore"
+        else -> "Selamat malam"
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF9FAFB))
+            .background(Color(0xFFF6F8F7))
             .verticalScroll(rememberScrollState()),
     ) {
         if (signalState.recommendLiteMode || !signalState.isConnected) {
@@ -97,143 +108,187 @@ fun HomeScreen(
             )
         }
 
-        // Top App Bar (matches SCR-01 consumer super-app chrome)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(NusantaraColors.Canvas)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+        // Signature Nusantara Curved Green Super-App Hero + Overlapping Search Card
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(174.dp)
+                    .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(NusantaraColors.PrimaryFilled, NusantaraColors.PrimaryDeep),
+                        ),
+                    ),
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .background(NusantaraColors.PrimaryFilled, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.DirectionsCar,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(18.dp),
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.07f),
+                        radius = size.width * 0.42f,
+                        center = Offset(size.width * 0.92f, size.height * 0.10f),
+                    )
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.05f),
+                        radius = size.width * 0.28f,
+                        center = Offset(size.width * 0.12f, size.height * 0.95f),
                     )
                 }
-                Text(
-                    text = "GoJake",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = NusantaraColors.TextPrimary,
-                )
             }
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                IconButton(
-                    onClick = onOpenOfflineMode,
-                    modifier = Modifier.size(48.dp),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.SignalCellularAlt,
-                        contentDescription = "Mode sinyal lemah dan antrean offline",
-                        tint = if (signalState.recommendLiteMode) NusantaraColors.WarningText else NusantaraColors.TextPrimary,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .background(Color.White.copy(alpha = 0.18f), CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.DirectionsCar,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        Column {
+                            Text(
+                                text = "$greeting, $firstName",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Color.White.copy(alpha = 0.88f),
+                            )
+                            Text(
+                                text = "GoJake Nusantara",
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = Color.White,
+                            )
+                        }
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Surface(
+                            onClick = onOpenOfflineMode,
+                            modifier = Modifier.size(44.dp),
+                            shape = CircleShape,
+                            color = Color.White.copy(alpha = 0.16f),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Filled.SignalCellularAlt,
+                                    contentDescription = "Mode sinyal lemah dan antrean offline",
+                                    tint = if (signalState.recommendLiteMode) NusantaraColors.WarningBg else Color.White,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                        Surface(
+                            onClick = onOpenProfile,
+                            modifier = Modifier.size(44.dp),
+                            shape = CircleShape,
+                            color = Color.White,
+                            border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.7f)),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = userInitials,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = NusantaraColors.PrimaryFilled,
+                                )
+                            }
+                        }
+                    }
                 }
+
+                // Floating Destination Search Card + Saved Place Shortcuts (overlapping curved green header)
                 Surface(
-                    onClick = onOpenProfile,
-                    modifier = Modifier.size(40.dp),
-                    shape = CircleShape,
-                    color = NusantaraColors.PrimaryTint,
-                    border = BorderStroke(1.dp, NusantaraColors.PrimaryAccent),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(22.dp),
+                    color = NusantaraColors.Canvas,
+                    shadowElevation = 6.dp,
+                    border = BorderStroke(1.dp, NusantaraColors.Border.copy(alpha = 0.7f)),
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = userInitials,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = NusantaraColors.PrimaryFilled,
-                        )
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Surface(
+                            onClick = { onSelectService(ServiceType.GORIDE, null) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 52.dp),
+                            shape = RoundedCornerShape(999.dp),
+                            color = NusantaraColors.SurfaceCard,
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Search,
+                                    contentDescription = null,
+                                    tint = NusantaraColors.PrimaryFilled,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    text = "Mau ke mana hari ini?",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = NusantaraColors.TextSecondary,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .background(NusantaraColors.PrimaryFilled, CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                        contentDescription = "Mulai pesan perjalanan",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            QuickDestinationPill("Kantor (SCBD)", Icons.Filled.Apartment) {
+                                onSelectService(ServiceType.GOCAR, "SCBD Tower 2, Jakarta Selatan")
+                            }
+                            QuickDestinationPill("Rumah", Icons.Filled.Home) {
+                                onSelectService(ServiceType.GORIDE, "Rumah (Fatmawati)")
+                            }
+                            QuickDestinationPill("MRT Fatmawati", Icons.Filled.Train) {
+                                onSelectService(ServiceType.GOGREEN_EV, "Stasiun MRT Fatmawati")
+                            }
+                        }
                     }
                 }
             }
         }
 
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // Floating Destination Search Card + Saved Place Shortcuts (SCR-01)
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = NusantaraColors.Canvas,
-                shadowElevation = 2.dp,
-                border = BorderStroke(1.dp, NusantaraColors.Border),
-            ) {
-                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Surface(
-                        onClick = { onSelectService(ServiceType.GORIDE, null) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 50.dp),
-                        shape = RoundedCornerShape(999.dp),
-                        color = NusantaraColors.SurfaceCard,
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Search,
-                                contentDescription = null,
-                                tint = NusantaraColors.TextSecondary,
-                                modifier = Modifier.size(20.dp),
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text(
-                                text = "Mau ke mana hari ini, $firstName?",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = NusantaraColors.TextSecondary,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .background(NusantaraColors.PrimaryFilled, CircleShape),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                    contentDescription = "Mulai pesan perjalanan",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        QuickDestinationPill("Kantor (SCBD)", Icons.Filled.Apartment) {
-                            onSelectService(ServiceType.GOCAR, "SCBD Tower 2, Jakarta Selatan")
-                        }
-                        QuickDestinationPill("Rumah", Icons.Filled.Home) {
-                            onSelectService(ServiceType.GORIDE, "Rumah (Fatmawati)")
-                        }
-                        QuickDestinationPill("MRT Fatmawati", Icons.Filled.Train) {
-                            onSelectService(ServiceType.GOGREEN_EV, "Stasiun MRT Fatmawati")
-                        }
-                    }
-                }
-            }
 
             // Active Trip / SOS Card when on trip
             if (activeTrip != null) {
@@ -389,6 +444,7 @@ fun HomeScreen(
                                 .clip(RoundedCornerShape(999.dp)),
                             color = NusantaraColors.SecondaryTeal,
                             trackColor = NusantaraColors.EcoTint,
+                            strokeCap = StrokeCap.Round,
                         )
                         Text(
                             text = "Kumpulkan poin dari EV & GoBareng",
@@ -638,14 +694,17 @@ private fun SuperAppServiceTile(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Box(contentAlignment = Alignment.TopCenter) {
+        Box(
+            modifier = Modifier.height(74.dp),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
             Surface(
                 onClick = onClick,
-                modifier = Modifier
-                    .padding(top = 8.dp)
-                    .size(64.dp),
-                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.size(64.dp),
+                shape = RoundedCornerShape(20.dp),
                 color = tileTint,
+                shadowElevation = 1.dp,
+                border = BorderStroke(1.dp, iconColor.copy(alpha = 0.14f)),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
@@ -658,14 +717,18 @@ private fun SuperAppServiceTile(
             }
             if (badge != null) {
                 Surface(
+                    modifier = Modifier.align(Alignment.TopCenter),
                     shape = RoundedCornerShape(999.dp),
                     color = badgeColor,
+                    shadowElevation = 2.dp,
                 ) {
                     Text(
                         text = badge,
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.White,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
                     )
                 }
             }
@@ -675,6 +738,7 @@ private fun SuperAppServiceTile(
             style = MaterialTheme.typography.labelMedium,
             color = NusantaraColors.TextPrimary,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

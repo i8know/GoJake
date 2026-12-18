@@ -1,5 +1,11 @@
 package com.nusantara.gojekclone.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -40,9 +46,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -126,12 +134,29 @@ fun GoGreenScreen(
             }
         }
 
-        // Hero CO2 & Eco-Points Card (SCR-11)
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            color = NusantaraColors.SecondaryTeal,
+        // Hero CO2 & Eco-Points Card with Botanical Teal Gradient (SCR-11)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(22.dp))
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(NusantaraColors.SecondaryTeal, NusantaraColors.SecondaryTealDeep),
+                    ),
+                ),
         ) {
+            Canvas(modifier = Modifier.matchParentSize()) {
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.08f),
+                    radius = size.width * 0.36f,
+                    center = Offset(size.width * 0.92f, size.height * 0.12f),
+                )
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.05f),
+                    radius = size.width * 0.24f,
+                    center = Offset(size.width * 0.08f, size.height * 0.96f),
+                )
+            }
             Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     text = "TOTAL EMISI CO2 TERHEMAT",
@@ -181,7 +206,7 @@ fun GoGreenScreen(
             }
         }
 
-        // Real Compose Canvas Carbon Reduction Bar Chart (SCR-11)
+        // Animated Carbon Reduction Bar Chart with Value Labels (SCR-11)
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
@@ -209,21 +234,52 @@ fun GoGreenScreen(
                 }
 
                 val maxBar = (weeklyBars.maxOrNull() ?: 2f).coerceAtLeast(1f)
+                val animatedRatios = weeklyBars.mapIndexed { idx, value ->
+                    val target = (value / maxBar).coerceIn(0.18f, 1f)
+                    animateFloatAsState(
+                        targetValue = target,
+                        animationSpec = tween(durationMillis = 420 + idx * 70),
+                        label = "barRatio$idx",
+                    ).value
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceAround,
+                ) {
+                    weeklyBars.forEachIndexed { idx, value ->
+                        Text(
+                            text = "${String.format("%.1f", value)} kg",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (idx == weeklyBars.lastIndex) NusantaraColors.SecondaryTeal else NusantaraColors.TextSecondary,
+                        )
+                    }
+                }
+
                 Canvas(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(110.dp)
+                        .height(104.dp)
                         .semantics { contentDescription = "Grafik batang pengurangan karbon 4 periode" },
                 ) {
-                    val slotWidth = size.width / weeklyBars.size
-                    val barWidth = slotWidth * 0.48f
-                    weeklyBars.forEachIndexed { idx, value ->
-                        val ratio = (value / maxBar).coerceIn(0.15f, 1f)
-                        val barHeight = size.height * 0.85f * ratio
+                    val slotWidth = size.width / animatedRatios.size
+                    val barWidth = slotWidth * 0.46f
+                    animatedRatios.forEachIndexed { idx, ratio ->
+                        val barHeight = size.height * 0.90f * ratio
                         val left = idx * slotWidth + (slotWidth - barWidth) / 2f
                         val top = size.height - barHeight
                         drawRoundRect(
-                            color = if (idx == weeklyBars.lastIndex) NusantaraColors.SecondaryTeal else NusantaraColors.PrimaryTint,
+                            color = NusantaraColors.EcoTint.copy(alpha = 0.5f),
+                            topLeft = Offset(left, 0f),
+                            size = Size(barWidth, size.height),
+                            cornerRadius = CornerRadius(14f, 14f),
+                        )
+                        drawRoundRect(
+                            brush = if (idx == animatedRatios.lastIndex) {
+                                Brush.verticalGradient(listOf(NusantaraColors.EcoAccent, NusantaraColors.SecondaryTeal))
+                            } else {
+                                Brush.verticalGradient(listOf(NusantaraColors.PrimaryTint, NusantaraColors.EcoTint))
+                            },
                             topLeft = Offset(left, top),
                             size = Size(barWidth, barHeight),
                             cornerRadius = CornerRadius(14f, 14f),
@@ -235,8 +291,12 @@ fun GoGreenScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceAround,
                 ) {
-                    listOf("Mgg 1", "Mgg 2", "Mgg 3", "Saat Ini").forEach { label ->
-                        Text(text = label, style = MaterialTheme.typography.labelSmall, color = NusantaraColors.TextSecondary)
+                    listOf("Mgg 1", "Mgg 2", "Mgg 3", "Saat Ini").forEachIndexed { idx, label ->
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (idx == 3) NusantaraColors.SecondaryTeal else NusantaraColors.TextSecondary,
+                        )
                     }
                 }
             }
@@ -259,7 +319,13 @@ fun GoGreenScreen(
             )
         }
 
-        if (selectedTab == 0) {
+        AnimatedContent(
+            targetState = selectedTab,
+            transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
+            label = "ecoTabContent",
+        ) { tab ->
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (tab == 0) {
             Column {
                 Text(text = "Tukar Eco-Points Anda", style = MaterialTheme.typography.titleMedium)
                 Text(text = "Klaim voucher perjalanan listrik atau donasi penanaman pohon", style = MaterialTheme.typography.bodySmall)
@@ -424,6 +490,8 @@ fun GoGreenScreen(
                         }
                     }
                 }
+            }
+        }
             }
         }
         Spacer(modifier = Modifier.height(8.dp))

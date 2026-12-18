@@ -1,5 +1,12 @@
 package com.nusantara.gojekclone.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -115,16 +122,21 @@ fun BookingScreen(
             .background(NusantaraColors.Canvas)
             .navigationBarsPadding(),
     ) {
-        // Map-first upper canvas (SCR-02)
-        Box(modifier = Modifier.fillMaxWidth()) {
+        // Layered Map Hero + Overlapping Rounded Bottom Sheet (SCR-02)
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+        ) {
             RouteVectorCanvas(
                 plannedCorridor = SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR,
                 currentPosition = SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR.first(),
                 deviationKm = 0.0,
                 isSosActive = false,
-                height = 200.dp,
+                height = 232.dp,
                 topLeftPillText = "Trafik Lancar • ${String.format("%.1f", distanceKm)} km",
                 showCornerRadius = false,
+                bottomOverlayPadding = 40.dp,
             )
 
             Surface(
@@ -144,67 +156,71 @@ fun BookingScreen(
                     )
                 }
             }
-        }
 
-        if (signalState.recommendLiteMode || !signalState.isConnected) {
-            NetworkBanner(
-                statusLabel = signalState.quality.label,
-                latencyMs = signalState.latencyMs,
-                onOpenOfflineMode = onRedirectOfflineMode,
-            )
-        }
-
-        // Rounded Bottom Sheet Content (SCR-02)
-        Surface(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-            color = NusantaraColors.Canvas,
-            shadowElevation = 8.dp,
-        ) {
-            Column(
+            Surface(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(top = 198.dp),
+                shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+                color = NusantaraColors.Canvas,
+                shadowElevation = 10.dp,
             ) {
-                SheetDragHandle()
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    SheetDragHandle()
 
-                RouteTimelineCard(
-                    originLabel = origin,
-                    destinationLabel = destination,
-                    actionLabel = if (editingAddresses) "Selesai" else "Ubah",
-                    onActionClick = { editingAddresses = !editingAddresses },
-                    onSwapClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        val prevOrigin = origin
-                        origin = destination
-                        destination = prevOrigin
-                    },
-                )
+                    if (signalState.recommendLiteMode || !signalState.isConnected) {
+                        NetworkBanner(
+                            statusLabel = signalState.quality.label,
+                            latencyMs = signalState.latencyMs,
+                            onOpenOfflineMode = onRedirectOfflineMode,
+                        )
+                    }
 
-                if (editingAddresses) {
-                    OutlinedTextField(
-                        value = origin,
-                        onValueChange = { origin = it },
-                        label = { Text("Titik Jemput") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                        modifier = Modifier.fillMaxWidth(),
+                    RouteTimelineCard(
+                        originLabel = origin,
+                        destinationLabel = destination,
+                        actionLabel = if (editingAddresses) "Selesai" else "Ubah",
+                        onActionClick = { editingAddresses = !editingAddresses },
+                        onSwapClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            val prevOrigin = origin
+                            origin = destination
+                            destination = prevOrigin
+                        },
                     )
-                    OutlinedTextField(
-                        value = destination,
-                        onValueChange = { destination = it },
-                        label = { Text("Tujuan Akhir") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+
+                    AnimatedVisibility(
+                        visible = editingAddresses,
+                        enter = expandVertically(tween(200)) + fadeIn(tween(180)),
+                        exit = shrinkVertically(tween(180)) + fadeOut(tween(150)),
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            OutlinedTextField(
+                                value = origin,
+                                onValueChange = { origin = it },
+                                label = { Text("Titik Jemput") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            OutlinedTextField(
+                                value = destination,
+                                onValueChange = { destination = it },
+                                label = { Text("Tujuan Akhir") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
 
                 // EV Filter Pill Bar
                 Surface(
@@ -334,6 +350,7 @@ fun BookingScreen(
                 }
 
                 Spacer(modifier = Modifier.height(6.dp))
+                }
             }
         }
 
@@ -434,14 +451,25 @@ private fun RideOptionCard(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    val cardBg by animateColorAsState(
+        targetValue = if (selected) NusantaraColors.PrimaryTint.copy(alpha = 0.45f) else NusantaraColors.Canvas,
+        animationSpec = tween(180),
+        label = "rideCardBg",
+    )
+    val cardBorder by animateColorAsState(
+        targetValue = if (selected) NusantaraColors.PrimaryAccent else NusantaraColors.Border,
+        animationSpec = tween(180),
+        label = "rideCardBorder",
+    )
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = if (selected) NusantaraColors.PrimaryTint.copy(alpha = 0.45f) else NusantaraColors.Canvas,
+        color = cardBg,
+        shadowElevation = if (selected) 2.dp else 0.dp,
         border = BorderStroke(
             width = if (selected) 2.dp else 1.dp,
-            color = if (selected) NusantaraColors.PrimaryAccent else NusantaraColors.Border,
+            color = cardBorder,
         ),
     ) {
         Row(

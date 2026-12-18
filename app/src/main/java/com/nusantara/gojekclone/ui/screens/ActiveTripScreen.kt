@@ -4,6 +4,12 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -221,137 +227,149 @@ fun ActiveTripScreen(
             .background(NusantaraColors.Canvas)
             .navigationBarsPadding(),
     ) {
-        // Upper Map-First Hero (SCR-03)
-        Box(modifier = Modifier.fillMaxWidth()) {
-            RouteVectorCanvas(
-                plannedCorridor = SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR,
-                currentPosition = activeTrip.currentLocation,
-                deviationKm = activeTrip.deviationKm,
-                isSosActive = sosOpen,
-                height = 250.dp,
-                vehiclePlate = activeTrip.driver.vehiclePlate,
-                topLeftPillText = "${activeTrip.speedKmh} km/j • ${activeTrip.serviceType.label}",
-                showCornerRadius = false,
-            )
-
-            Surface(
-                modifier = Modifier
-                    .statusBarsPadding()
-                    .padding(12.dp)
-                    .size(44.dp),
-                shape = CircleShape,
-                color = NusantaraColors.Canvas,
-                shadowElevation = 4.dp,
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Kembali ke Beranda",
-                        tint = NusantaraColors.TextPrimary,
-                    )
-                }
-            }
-
-            // Floating Live Guardian quick pill on map
-            Surface(
-                onClick = {
-                    NativeIntents.shareLiveGuardianLink(
-                        context = context,
-                        shareToken = activeTrip.shareToken,
-                        driverName = activeTrip.driver.name,
-                        vehiclePlate = activeTrip.driver.vehiclePlate,
-                    )
-                },
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(12.dp),
-                shape = RoundedCornerShape(999.dp),
-                color = NusantaraColors.Canvas,
-                shadowElevation = 4.dp,
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Share,
-                        contentDescription = null,
-                        tint = NusantaraColors.PrimaryFilled,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Text(
-                        text = "Bagikan Guardian ($emergencyContactCount)",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = NusantaraColors.TextPrimary,
-                    )
-                }
-            }
-        }
-
-        // Green ETA Banner with Live Trip Progress (SCR-03)
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            shape = RoundedCornerShape(16.dp),
-            color = if (sosOpen) NusantaraColors.AlertRedFilled else NusantaraColors.PrimaryFilled,
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = if (sosOpen) "PROSEDUR DARURAT GOSAFE" else "MENUJU TUJUAN",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.88f),
-                        )
-                        Text(
-                            text = if (sosOpen) {
-                                "Satgas Terhubung (${activeAlert?.satgasTicketId.orEmpty()})"
-                            } else {
-                                "Tiba dalam ${activeTrip.etaMinutes} menit"
-                            },
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Color.White,
-                        )
-                    }
-                    Text(
-                        text = Formatters.rupiah(activeTrip.finalFare),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color.White,
-                    )
-                }
-                LinearProgressIndicator(
-                    progress = { tripProgress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(5.dp)
-                        .clip(RoundedCornerShape(999.dp)),
-                    color = Color.White,
-                    trackColor = Color.White.copy(alpha = 0.28f),
-                    strokeCap = StrokeCap.Round,
-                )
-            }
-        }
-
-        // Scrollable Ride Sheet
-        Column(
+        // Layered Map Hero + Overlapping Live Ride Sheet (SCR-03)
+        Box(
             modifier = Modifier
                 .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .fillMaxWidth(),
         ) {
-            SheetDragHandle()
+            Box(modifier = Modifier.fillMaxWidth()) {
+                RouteVectorCanvas(
+                    plannedCorridor = SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR,
+                    currentPosition = activeTrip.currentLocation,
+                    deviationKm = activeTrip.deviationKm,
+                    isSosActive = sosOpen,
+                    height = 264.dp,
+                    vehiclePlate = activeTrip.driver.vehiclePlate,
+                    topLeftPillText = "${activeTrip.speedKmh} km/j • ${activeTrip.serviceType.label}",
+                    showCornerRadius = false,
+                    bottomOverlayPadding = 38.dp,
+                )
+
+                Surface(
+                    modifier = Modifier
+                        .statusBarsPadding()
+                        .padding(12.dp)
+                        .size(44.dp),
+                    shape = CircleShape,
+                    color = NusantaraColors.Canvas,
+                    shadowElevation = 4.dp,
+                ) {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Kembali ke Beranda",
+                            tint = NusantaraColors.TextPrimary,
+                        )
+                    }
+                }
+
+                // Floating Live Guardian quick pill positioned clear of sheet overlap
+                Surface(
+                    onClick = {
+                        NativeIntents.shareLiveGuardianLink(
+                            context = context,
+                            shareToken = activeTrip.shareToken,
+                            driverName = activeTrip.driver.name,
+                            vehiclePlate = activeTrip.driver.vehiclePlate,
+                        )
+                    },
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 12.dp, bottom = 36.dp),
+                    shape = RoundedCornerShape(999.dp),
+                    color = NusantaraColors.Canvas,
+                    shadowElevation = 4.dp,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Share,
+                            contentDescription = null,
+                            tint = NusantaraColors.PrimaryFilled,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = "Bagikan Guardian ($emergencyContactCount)",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = NusantaraColors.TextPrimary,
+                        )
+                    }
+                }
+            }
+
+            // Overlapping Rounded Ride Sheet
+            Surface(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = 236.dp),
+                shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+                color = NusantaraColors.Canvas,
+                shadowElevation = 10.dp,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    SheetDragHandle()
+
+                    // Green ETA Banner with Live Trip Progress (SCR-03)
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (sosOpen) NusantaraColors.AlertRedFilled else NusantaraColors.PrimaryFilled,
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = if (sosOpen) "PROSEDUR DARURAT GOSAFE" else "MENUJU TUJUAN",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color.White.copy(alpha = 0.88f),
+                                    )
+                                    Text(
+                                        text = if (sosOpen) {
+                                            "Satgas Terhubung (${activeAlert?.satgasTicketId.orEmpty()})"
+                                        } else {
+                                            "Tiba dalam ${activeTrip.etaMinutes} menit"
+                                        },
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = Color.White,
+                                    )
+                                }
+                                Text(
+                                    text = Formatters.rupiah(activeTrip.finalFare),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = Color.White,
+                                )
+                            }
+                            LinearProgressIndicator(
+                                progress = { tripProgress },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(5.dp)
+                                    .clip(RoundedCornerShape(999.dp)),
+                                color = Color.White,
+                                trackColor = Color.White.copy(alpha = 0.28f),
+                                strokeCap = StrokeCap.Round,
+                            )
+                        }
+                    }
 
             DriverProfileCard(
                 driver = activeTrip.driver,
@@ -545,77 +563,85 @@ fun ActiveTripScreen(
                             tint = NusantaraColors.TextSecondary,
                         )
                     }
-                    if (showTestTools) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            OutlinedButton(
-                                onClick = {
-                                    if (!locationGranted) {
-                                        locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
-                                    } else {
-                                        scope.launch { snackbarHostState.showSnackbar("GPS perangkat sudah aktif.") }
-                                    }
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 44.dp),
-                                shape = RoundedCornerShape(999.dp),
+                    AnimatedVisibility(
+                        visible = showTestTools,
+                        enter = expandVertically(tween(200)) + fadeIn(tween(180)),
+                        exit = shrinkVertically(tween(180)) + fadeOut(tween(150)),
+                    ) {
+                        Column {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                Icon(Icons.Filled.MyLocation, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.padding(horizontal = 3.dp))
-                                Text(text = if (locationGranted) "GPS Aktif" else "Aktifkan GPS", style = MaterialTheme.typography.labelMedium)
-                            }
-                            OutlinedButton(
-                                onClick = {
-                                    val deviatedCoord = LatLng(-6.2441, 106.8200)
-                                    val devKm = SafetyAndOfflineRules.computeRouteDeviationKm(
-                                        deviatedCoord,
-                                        SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR,
-                                    )
-                                    scope.launch {
-                                        repository.updateTripTelemetry(deviatedCoord, speedKmh = 44, deviationKm = devKm)
-                                        val verdict = SafetyAndOfflineRules.evaluateSafetyAnomaly(devKm, 0.0)
-                                        if (verdict.anomalyDetected) {
-                                            pendingAnomalyTrigger = verdict.triggerType
-                                            anomalyCountdown = verdict.countdownSeconds
+                                OutlinedButton(
+                                    onClick = {
+                                        if (!locationGranted) {
+                                            locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                                        } else {
+                                            scope.launch { snackbarHostState.showSnackbar("GPS perangkat sudah aktif.") }
                                         }
+                                    },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 44.dp),
+                                    shape = RoundedCornerShape(999.dp),
+                                ) {
+                                    Icon(Icons.Filled.MyLocation, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.padding(horizontal = 3.dp))
+                                    Text(text = if (locationGranted) "GPS Aktif" else "Aktifkan GPS", style = MaterialTheme.typography.labelMedium)
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        val deviatedCoord = LatLng(-6.2441, 106.8200)
+                                        val devKm = SafetyAndOfflineRules.computeRouteDeviationKm(
+                                            deviatedCoord,
+                                            SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR,
+                                        )
+                                        scope.launch {
+                                            repository.updateTripTelemetry(deviatedCoord, speedKmh = 44, deviationKm = devKm)
+                                            val verdict = SafetyAndOfflineRules.evaluateSafetyAnomaly(devKm, 0.0)
+                                            if (verdict.anomalyDetected) {
+                                                pendingAnomalyTrigger = verdict.triggerType
+                                                anomalyCountdown = verdict.countdownSeconds
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 44.dp),
+                                    shape = RoundedCornerShape(999.dp),
+                                ) {
+                                    Text(text = "Simulasi Deviasi", style = MaterialTheme.typography.labelMedium, color = NusantaraColors.AlertRedFilled)
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            OutlinedButton(
+                                onClick = {
+                                    val verdict = SafetyAndOfflineRules.evaluateSafetyAnomaly(
+                                        deviationKm = activeTrip.deviationKm,
+                                        unplannedStopMinutes = 6.0,
+                                    )
+                                    if (verdict.anomalyDetected) {
+                                        pendingAnomalyTrigger = verdict.triggerType
+                                        anomalyCountdown = verdict.countdownSeconds
                                     }
                                 },
                                 modifier = Modifier
-                                    .weight(1f)
+                                    .fillMaxWidth()
                                     .heightIn(min = 44.dp),
                                 shape = RoundedCornerShape(999.dp),
                             ) {
-                                Text(text = "Simulasi Deviasi", style = MaterialTheme.typography.labelMedium, color = NusantaraColors.AlertRedFilled)
+                                Text(text = "Simulasi Berhenti > 5 Menit", style = MaterialTheme.typography.labelMedium)
                             }
-                        }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        OutlinedButton(
-                            onClick = {
-                                val verdict = SafetyAndOfflineRules.evaluateSafetyAnomaly(
-                                    deviationKm = activeTrip.deviationKm,
-                                    unplannedStopMinutes = 6.0,
-                                )
-                                if (verdict.anomalyDetected) {
-                                    pendingAnomalyTrigger = verdict.triggerType
-                                    anomalyCountdown = verdict.countdownSeconds
-                                }
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 44.dp),
-                            shape = RoundedCornerShape(999.dp),
-                        ) {
-                            Text(text = "Simulasi Berhenti > 5 Menit", style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
+                }
+            }
         }
 
         // Sticky Bottom Action Bar: SOS 1-Ketuk & Complete Trip

@@ -9,19 +9,19 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Commute
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.outlined.Commute
+import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,7 +34,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -98,15 +97,16 @@ object Routes {
 private data class BottomTab(
     val route: String,
     val label: String,
-    val icon: ImageVector,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector,
 )
 
 // Fixed 4-slot Nusantara bottom bar (DESIGN.md): Beranda, GoCommute, GoGreen, Profil
 private val MAIN_TABS = listOf(
-    BottomTab(Routes.HOME, "Beranda", Icons.Filled.Home),
-    BottomTab(Routes.COMMUTE, "GoCommute", Icons.Filled.Commute),
-    BottomTab(Routes.GOGREEN, "GoGreen", Icons.Filled.Eco),
-    BottomTab(Routes.PROFILE, "Profil", Icons.Filled.Person),
+    BottomTab(Routes.HOME, "Beranda", Icons.Filled.Home, Icons.Outlined.Home),
+    BottomTab(Routes.COMMUTE, "GoCommute", Icons.Filled.Commute, Icons.Outlined.Commute),
+    BottomTab(Routes.GOGREEN, "GoGreen", Icons.Filled.Eco, Icons.Outlined.Eco),
+    BottomTab(Routes.PROFILE, "Profil", Icons.Filled.Person, Icons.Outlined.Person),
 )
 
 @Composable
@@ -178,17 +178,10 @@ fun AppNavGraph(
                                     }
                                 },
                                 icon = {
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Icon(imageVector = tab.icon, contentDescription = tab.label)
-                                        if (selected) {
-                                            Spacer(modifier = Modifier.height(2.dp))
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(4.dp)
-                                                    .background(NusantaraColors.PrimaryAccent, CircleShape),
-                                            )
-                                        }
-                                    }
+                                    Icon(
+                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                        contentDescription = tab.label,
+                                    )
                                 },
                                 label = {
                                     Text(text = tab.label, style = MaterialTheme.typography.labelSmall)

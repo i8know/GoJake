@@ -88,6 +88,7 @@ fun HomeScreen(
     ecoWallet: EcoPointWallet,
     goPayBalance: Int,
     savedPlaces: SavedPlacesState,
+    nightSafetyMode: Boolean = false,
     unreadNotificationsCount: Int,
     pendingOfflineCount: Int,
     completedTripsCount: Int,
@@ -646,6 +647,16 @@ fun HomeScreen(
                                     color = NusantaraColors.PrimaryFilled,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                 )
+                            }
+                            if (nightSafetyMode) {
+                                Surface(shape = RoundedCornerShape(6.dp), color = NusantaraColors.SurfaceDark) {
+                                    Text(
+                                        text = "Mode Malam",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color.White,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    )
+                                }
                             }
                         }
                         Text(

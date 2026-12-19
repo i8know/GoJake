@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material3.Button
@@ -48,6 +49,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -85,8 +87,10 @@ fun ProfileScreen(
     signalState: SignalSnapshot,
     contacts: List<EmergencyContact>,
     savedPlaces: SavedPlacesState,
+    nightSafetyMode: Boolean = false,
     completedTripsCount: Int,
     supportTicketCount: Int,
+    onToggleNightSafetyMode: (Boolean) -> Unit = {},
     onOpenActivity: () -> Unit,
     onOpenHelpCenter: () -> Unit,
     onReplayOnboarding: () -> Unit,
@@ -242,6 +246,70 @@ fun ProfileScreen(
                         )
                     }
                 }
+            }
+        }
+
+        // GoSafe Night Safety Mode & Mandatory 4-Digit PIN Toggle
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = if (nightSafetyMode) NusantaraColors.SurfaceDark else NusantaraColors.Canvas,
+            border = BorderStroke(
+                width = 1.dp,
+                color = if (nightSafetyMode) NusantaraColors.SurfaceDark else NusantaraColors.Border,
+            ),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(
+                            if (nightSafetyMode) Color.White.copy(alpha = 0.16f) else NusantaraColors.PrimaryTint,
+                            CircleShape,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.NightsStay,
+                        contentDescription = null,
+                        tint = if (nightSafetyMode) Color.White else NusantaraColors.PrimaryFilled,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "Mode Perjalanan Malam & PIN Wajib",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (nightSafetyMode) Color.White else NusantaraColors.TextPrimary,
+                    )
+                    Text(
+                        text = if (nightSafetyMode) {
+                            "Aktif: kartu PIN 4-digit kontras gelap & pemantauan prioritas GoSafe menyala."
+                        } else {
+                            "Aktifkan perlindungan ekstra dan pengingat verifikasi PIN saat berkendara malam."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (nightSafetyMode) Color.White.copy(alpha = 0.84f) else NusantaraColors.TextSecondary,
+                    )
+                }
+                Switch(
+                    checked = nightSafetyMode,
+                    onCheckedChange = { checked ->
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onToggleNightSafetyMode(checked)
+                        scope.launch {
+                            snackbarHostState.showSnackbar(
+                                if (checked) "Mode Perjalanan Malam & PIN GoSafe diaktifkan." else "Mode Perjalanan Malam dinonaktifkan.",
+                            )
+                        }
+                    },
+                )
             }
         }
 

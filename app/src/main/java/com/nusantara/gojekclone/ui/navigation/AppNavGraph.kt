@@ -157,6 +157,8 @@ fun AppNavGraph(
     val savedPlaces by repository.savedPlaces.collectAsState()
     val goPayWallet by repository.goPayWallet.collectAsState()
     val supportTickets by repository.supportTickets.collectAsState()
+    val nightSafetyMode by repository.nightSafetyMode.collectAsState()
+    val tripExtrasById by repository.tripExtrasById.collectAsState()
     val unreadNotificationsCount = NotificationRules.unreadCount(notifications)
     val activeTripMessages = activeTrip?.let { chatByTrip[it.tripId].orEmpty() }.orEmpty()
     val unreadChatCount = activeTripMessages.count { it.fromDriver && !it.isRead }
@@ -284,6 +286,7 @@ fun AppNavGraph(
                         ecoWallet = ecoWallet,
                         goPayBalance = goPayWallet.balance,
                         savedPlaces = savedPlaces,
+                        nightSafetyMode = nightSafetyMode,
                         unreadNotificationsCount = unreadNotificationsCount,
                         pendingOfflineCount = offlineOrders.count { it.syncState == SyncState.PEND },
                         completedTripsCount = tripHistory.size,
@@ -396,6 +399,8 @@ fun AppNavGraph(
                         repository = repository,
                         booking = activeCarpool,
                         activeTrip = activeTrip,
+                        tripExtras = activeCarpool?.let { tripExtrasById[it.tripId] },
+                        nightSafetyMode = nightSafetyMode,
                         unreadChatCount = unreadChatCount,
                         onBack = { navController.popBackStack() },
                         onOpenDriverChat = { navController.navigate(Routes.DRIVER_CHAT) },
@@ -413,6 +418,8 @@ fun AppNavGraph(
                         repository = repository,
                         activeTrip = activeTrip,
                         activeAlert = activeAlert,
+                        tripExtras = activeTrip?.let { tripExtrasById[it.tripId] },
+                        nightSafetyMode = nightSafetyMode,
                         emergencyContactCount = emergencyContacts.size,
                         unreadChatCount = unreadChatCount,
                         onBack = { navController.popBackStack() },
@@ -499,6 +506,9 @@ fun AppNavGraph(
                         repository = repository,
                         summary = lastSummary,
                         commuteSub = commuteSub,
+                        goPayBalance = goPayWallet.balance,
+                        tripExtras = lastSummary?.let { tripExtrasById[it.trip.tripId] },
+                        onOpenGoPay = { navController.navigate(Routes.GOPAY) },
                         onOpenGoGreen = {
                             navController.navigate(Routes.GOGREEN) {
                                 popUpTo(Routes.HOME) { saveState = true }
@@ -546,8 +556,10 @@ fun AppNavGraph(
                         signalState = signalState,
                         contacts = emergencyContacts,
                         savedPlaces = savedPlaces,
+                        nightSafetyMode = nightSafetyMode,
                         completedTripsCount = tripHistory.size,
                         supportTicketCount = supportTickets.size,
+                        onToggleNightSafetyMode = { enabled -> repository.setNightSafetyMode(enabled) },
                         onOpenActivity = { navController.navigate(Routes.ACTIVITY) },
                         onOpenHelpCenter = { navController.navigate(Routes.HELP) },
                         onReplayOnboarding = { navController.navigate(Routes.ONBOARDING) },

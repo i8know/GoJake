@@ -24,7 +24,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
@@ -37,6 +39,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -60,7 +64,10 @@ import com.nusantara.gojekclone.data.device.NativeIntents
 import com.nusantara.gojekclone.data.repository.CompletedTripSummary
 import com.nusantara.gojekclone.data.repository.GoJakeRepository
 import com.nusantara.gojekclone.domain.model.CommuteSubscriptionRecord
+import com.nusantara.gojekclone.domain.model.TripSafetyExtras
 import com.nusantara.gojekclone.domain.model.VehiclePower
+import com.nusantara.gojekclone.domain.rules.GoPayWalletRules
+import com.nusantara.gojekclone.domain.rules.SafetyPinAndTipRules
 import com.nusantara.gojekclone.ui.components.DriverProfileCard
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
 import com.nusantara.gojekclone.ui.components.Formatters
@@ -73,14 +80,19 @@ fun TripSummaryScreen(
     repository: GoJakeRepository,
     summary: CompletedTripSummary?,
     commuteSub: CommuteSubscriptionRecord?,
+    goPayBalance: Int = GoPayWalletRules.DEFAULT_INITIAL_BALANCE,
+    tripExtras: TripSafetyExtras? = null,
+    onOpenGoPay: () -> Unit = {},
     onOpenGoGreen: () -> Unit,
     onBackHome: () -> Unit,
 ) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
 
     var rating by remember { mutableIntStateOf(5) }
+    var selectedTipAmount by remember(summary?.trip?.tripId) { mutableIntStateOf(0) }
     val selectedPraises = remember { mutableStateListOf("Pelayanan Ramah", "Armada Bersih") }
     var saveFavoriteDriver by remember(summary?.trip?.driver?.driverId, commuteSub?.preferredDriverId) {
         mutableStateOf(
@@ -88,6 +100,7 @@ fun TripSummaryScreen(
         )
     }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -317,6 +330,134 @@ fun TripSummaryScreen(
                     }
                 }
 
+                // Driver Tipping via GoPay (real balance deduction + mutation + anti-double-tip)
+                val tipAlreadyPaid = tripExtras?.tipAmountPaid ?: 0
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (tipAlreadyPaid > 0) NusantaraColors.PrimaryTint.copy(alpha = 0.65f) else NusantaraColors.InfoTint.copy(alpha = 0.45f),
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = if (tipAlreadyPaid > 0) NusantaraColors.PrimaryAccent else NusantaraColors.TertiaryBlue.copy(alpha = 0.25f),
+                    ),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(
+                                    imageVector = if (tipAlreadyPaid > 0) Icons.Filled.CheckCircle else Icons.Filled.AccountBalanceWallet,
+                                    contentDescription = null,
+                                    tint = if (tipAlreadyPaid > 0) NusantaraColors.PrimaryFilled else NusantaraColors.TertiaryBlue,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Text(
+                                    text = if (tipAlreadyPaid > 0) "Tip Mitra Terkirim" else "Beri Tip via GoPay",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = if (tipAlreadyPaid > 0) NusantaraColors.PrimaryFilled else NusantaraColors.TertiaryBlue,
+                                )
+                            }
+                            if (tipAlreadyPaid == 0) {
+                                Text(
+                                    text = "Saldo ${Formatters.rupiah(goPayBalance)}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = NusantaraColors.TextSecondary,
+                                )
+                            }
+                        }
+
+                        if (tipAlreadyPaid > 0) {
+                            Text(
+                                text = "Terima kasih! Apresiasi ${Formatters.rupiah(tipAlreadyPaid)} via GoPay sudah diteruskan 100% ke ${trip.driver.name}.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = NusantaraColors.PrimaryFilled,
+                            )
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                SafetyPinAndTipRules.TIP_PRESETS.forEach { nominal ->
+                                    val active = selectedTipAmount == nominal
+                                    Surface(
+                                        onClick = {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            selectedTipAmount = if (active) 0 else nominal
+                                        },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 42.dp),
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = if (active) NusantaraColors.TertiaryBlue else NusantaraColors.Canvas,
+                                        border = BorderStroke(
+                                            width = 1.dp,
+                                            color = if (active) NusantaraColors.TertiaryBlue else NusantaraColors.Border,
+                                        ),
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 8.dp)) {
+                                            Text(
+                                                text = "+Rp ${nominal / 1000}rb",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = if (active) Color.White else NusantaraColors.TextPrimary,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (selectedTipAmount > 0) {
+                                val insufficient = goPayBalance < selectedTipAmount
+                                Button(
+                                    onClick = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        if (insufficient) {
+                                            onOpenGoPay()
+                                        } else {
+                                            val res = repository.sendDriverTip(trip, selectedTipAmount)
+                                            scope.launch {
+                                                snackbarHostState.showSnackbar(
+                                                    if (res.ok) {
+                                                        "Tip ${Formatters.rupiah(selectedTipAmount)} terkirim ke ${trip.driver.name}!"
+                                                    } else {
+                                                        res.errorMessage ?: "Gagal mengirim tip."
+                                                    },
+                                                )
+                                            }
+                                            if (res.ok) selectedTipAmount = 0
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 44.dp),
+                                    shape = RoundedCornerShape(999.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = if (insufficient) NusantaraColors.WarningText else NusantaraColors.TertiaryBlue,
+                                        contentColor = Color.White,
+                                    ),
+                                ) {
+                                    Text(
+                                        text = if (insufficient) {
+                                            "Saldo Kurang • Isi Saldo GoPay"
+                                        } else {
+                                            "Kirim Tip ${Formatters.rupiah(selectedTipAmount)} ke Mitra"
+                                        },
+                                        style = MaterialTheme.typography.labelLarge,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // Real working toggle to save driver as GoCommute favorite
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -449,5 +590,14 @@ fun TripSummaryScreen(
                 color = NusantaraColors.TextPrimary,
             )
         }
+    }
+
+    SnackbarHost(
+        hostState = snackbarHostState,
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    )
     }
 }

@@ -286,7 +286,14 @@ data class SavedPlacesState(
     val officeLabel: String = "SCBD Tower 2, Jakarta Selatan",
 )
 
-enum class WalletTxType { TOP_UP, RIDE_PAYMENT, QRIS_MERCHANT, CASHBACK }
+enum class WalletTxType { TOP_UP, RIDE_PAYMENT, QRIS_MERCHANT, CASHBACK, DRIVER_TIP }
+
+data class TripSafetyExtras(
+    val pickupNote: String = "",
+    val verificationPin: String = "4829",
+    val pinVerified: Boolean = false,
+    val tipAmountPaid: Int = 0,
+)
 
 data class WalletTransaction(
     val txId: String,

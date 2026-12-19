@@ -50,7 +50,9 @@ import androidx.compose.ui.unit.dp
 import com.nusantara.gojekclone.data.repository.GoJakeRepository
 import com.nusantara.gojekclone.domain.model.CarpoolBookingRecord
 import com.nusantara.gojekclone.domain.model.TripRecord
+import com.nusantara.gojekclone.domain.model.TripSafetyExtras
 import com.nusantara.gojekclone.domain.rules.JakartaPlaces
+import com.nusantara.gojekclone.domain.rules.SafetyPinAndTipRules
 import com.nusantara.gojekclone.ui.components.AppTopBar
 import com.nusantara.gojekclone.ui.components.DriverProfileCard
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
@@ -64,6 +66,8 @@ fun GoBarengTrackingScreen(
     repository: GoJakeRepository,
     booking: CarpoolBookingRecord?,
     activeTrip: TripRecord?,
+    tripExtras: TripSafetyExtras? = null,
+    nightSafetyMode: Boolean = false,
     unreadChatCount: Int = 0,
     onBack: () -> Unit,
     onOpenDriverChat: () -> Unit,
@@ -288,6 +292,19 @@ fun GoBarengTrackingScreen(
             DriverProfileCard(
                 driver = booking.driver,
                 trailingBadge = "Hemat ${booking.discountPct}%",
+            )
+
+            val resolvedExtras = tripExtras ?: TripSafetyExtras(
+                verificationPin = SafetyPinAndTipRules.generateFourDigitPin(booking.tripId),
+            )
+            GoSafePinVerificationCard(
+                pin = resolvedExtras.verificationPin,
+                verified = resolvedExtras.pinVerified,
+                nightSafetyMode = nightSafetyMode,
+                onConfirmVerified = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    repository.confirmTripPinVerified(booking.tripId)
+                },
             )
 
             OutlinedButton(

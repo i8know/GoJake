@@ -58,6 +58,7 @@ import com.nusantara.gojekclone.domain.model.SignalSnapshot
 import com.nusantara.gojekclone.domain.model.SupportTicket
 import com.nusantara.gojekclone.domain.model.SyncState
 import com.nusantara.gojekclone.domain.model.TripRecord
+import com.nusantara.gojekclone.domain.model.TripSafetyExtras
 import com.nusantara.gojekclone.domain.model.VehiclePower
 import com.nusantara.gojekclone.domain.model.WalletTransaction
 import com.nusantara.gojekclone.domain.model.WalletTxType
@@ -70,6 +71,7 @@ import com.nusantara.gojekclone.domain.rules.MobilityFeatureRules
 import com.nusantara.gojekclone.domain.rules.NotificationRules
 import com.nusantara.gojekclone.domain.rules.OfflineEnqueueResult
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
+import com.nusantara.gojekclone.domain.rules.SafetyPinAndTipRules
 import com.nusantara.gojekclone.domain.rules.ValidationResult
 import java.time.Instant
 import java.util.UUID
@@ -302,6 +304,14 @@ class GoJakeRepository(
     private val _supportTickets = MutableStateFlow<List<SupportTicket>>(emptyList())
     val supportTickets: StateFlow<List<SupportTicket>> = _supportTickets.asStateFlow()
 
+    private val _nightSafetyMode = MutableStateFlow(
+        userPrefs?.getBoolean("night_safety_mode", false) ?: false,
+    )
+    val nightSafetyMode: StateFlow<Boolean> = _nightSafetyMode.asStateFlow()
+
+    private val _tripExtrasById = MutableStateFlow<Map<String, TripSafetyExtras>>(emptyMap())
+    val tripExtrasById: StateFlow<Map<String, TripSafetyExtras>> = _tripExtrasById.asStateFlow()
+
     val signalState: StateFlow<SignalSnapshot> = combine(
         networkMonitor.observeSignal(),
         _manualNetworkOverride,
@@ -462,6 +472,7 @@ class GoJakeRepository(
         paymentMethod: PaymentMethod = PaymentMethod.GOPAY,
         promoCode: String? = null,
         promoDiscount: Int = 0,
+        pickupNote: String = "",
     ): TripRecord {
         val useEv = evOnly || serviceType == ServiceType.GOGREEN_EV
         val candidates = MobilityFeatureRules.filterDriversByEv(driverCatalog, useEv)
@@ -504,6 +515,16 @@ class GoJakeRepository(
             shareToken = token,
         )
         localTripDao.upsert(trip.toEntity())
+        val pin = SafetyPinAndTipRules.generateFourDigitPin(tripId)
+        val cleanNote = SafetyPinAndTipRules.sanitizePickupNote(pickupNote)
+        _tripExtrasById.value = _tripExtrasById.value + (
+            tripId to TripSafetyExtras(
+                pickupNote = cleanNote,
+                verificationPin = pin,
+                pinVerified = false,
+                tipAmountPaid = 0,
+            )
+        )
         ensureDriverGreeting(trip)
         if (paymentMethod == PaymentMethod.GOPAY && fare > 0) {
             debitGoPayForTrip(
@@ -513,6 +534,57 @@ class GoJakeRepository(
             )
         }
         return trip
+    }
+
+    fun setNightSafetyMode(enabled: Boolean) {
+        userPrefs?.edit()?.putBoolean("night_safety_mode", enabled)?.apply()
+        _nightSafetyMode.value = enabled
+    }
+
+    fun confirmTripPinVerified(tripId: String) {
+        val current = _tripExtrasById.value[tripId] ?: TripSafetyExtras(
+            verificationPin = SafetyPinAndTipRules.generateFourDigitPin(tripId),
+        )
+        _tripExtrasById.value = _tripExtrasById.value + (tripId to current.copy(pinVerified = true))
+    }
+
+    fun sendDriverTip(trip: TripRecord, tipAmount: Int): ValidationResult {
+        val currentExtras = _tripExtrasById.value[trip.tripId] ?: TripSafetyExtras(
+            verificationPin = SafetyPinAndTipRules.generateFourDigitPin(trip.tripId),
+        )
+        val wallet = _goPayWallet.value
+        val check = SafetyPinAndTipRules.validateDriverTip(
+            balance = wallet.balance,
+            tipAmount = tipAmount,
+            alreadyTipped = currentExtras.tipAmountPaid > 0,
+        )
+        if (!check.ok) return check
+
+        val nextBalance = (wallet.balance - tipAmount).coerceAtLeast(0)
+        userPrefs?.edit()?.putInt("gopay_balance", nextBalance)?.apply()
+        val tx = WalletTransaction(
+            txId = "tx-tip-${UUID.randomUUID().toString().take(8)}",
+            type = WalletTxType.DRIVER_TIP,
+            title = "Tip Mitra • ${trip.driver.name}",
+            subtitle = "${trip.serviceType.label} • ${trip.driver.vehiclePlate}",
+            amountDelta = -tipAmount,
+            createdAtEpochMs = System.currentTimeMillis(),
+        )
+        _goPayWallet.value = GoPayWalletState(
+            balance = nextBalance,
+            transactions = listOf(tx) + wallet.transactions.take(30),
+        )
+        _tripExtrasById.value = _tripExtrasById.value + (
+            trip.tripId to currentExtras.copy(tipAmountPaid = tipAmount)
+        )
+        pushNotification(
+            category = NotificationCategory.TRIP,
+            title = "Tip untuk ${trip.driver.name} Terkirim",
+            body = "Apresiasi Rp ${java.text.NumberFormat.getNumberInstance(java.util.Locale("in", "ID")).format(tipAmount)} via GoPay sudah diteruskan 100% ke mitra.",
+            actionRoute = "gopay",
+            actionLabel = "Lihat Mutasi",
+        )
+        return ValidationResult(ok = true)
     }
 
     fun topUpGoPay(amount: Int, channel: String): ValidationResult {

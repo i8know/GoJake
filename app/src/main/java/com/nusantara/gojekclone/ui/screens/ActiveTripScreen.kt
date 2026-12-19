@@ -34,14 +34,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.ChatBubble
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.Pin
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -82,8 +86,10 @@ import com.nusantara.gojekclone.domain.model.SafetyAlertRecord
 import com.nusantara.gojekclone.domain.model.SafetyAlertStatus
 import com.nusantara.gojekclone.domain.model.SafetyTriggerType
 import com.nusantara.gojekclone.domain.model.TripRecord
+import com.nusantara.gojekclone.domain.model.TripSafetyExtras
 import com.nusantara.gojekclone.domain.rules.JakartaPlaces
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
+import com.nusantara.gojekclone.domain.rules.SafetyPinAndTipRules
 import com.nusantara.gojekclone.ui.components.AppTopBar
 import com.nusantara.gojekclone.ui.components.DriverProfileCard
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
@@ -102,6 +108,8 @@ fun ActiveTripScreen(
     repository: GoJakeRepository,
     activeTrip: TripRecord?,
     activeAlert: SafetyAlertRecord?,
+    tripExtras: TripSafetyExtras? = null,
+    nightSafetyMode: Boolean = false,
     emergencyContactCount: Int,
     unreadChatCount: Int = 0,
     onBack: () -> Unit,
@@ -480,6 +488,22 @@ fun ActiveTripScreen(
                 trailingBadge = activeTrip.serviceType.label,
             )
 
+            val resolvedExtras = tripExtras ?: TripSafetyExtras(
+                verificationPin = SafetyPinAndTipRules.generateFourDigitPin(activeTrip.tripId),
+            )
+            GoSafePinVerificationCard(
+                pin = resolvedExtras.verificationPin,
+                verified = resolvedExtras.pinVerified,
+                nightSafetyMode = nightSafetyMode,
+                onConfirmVerified = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    repository.confirmTripPinVerified(activeTrip.tripId)
+                    scope.launch {
+                        snackbarHostState.showSnackbar("PIN GoSafe terverifikasi! Selamat menikmati perjalanan.")
+                    }
+                },
+            )
+
             // 4 Tactile Quick Action Tiles: Chat, Hotline, Bagikan, Guardian (SCR-03)
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -631,11 +655,45 @@ fun ActiveTripScreen(
                 destinationLabel = activeTrip.destinationLabel,
             )
 
+            if (resolvedExtras.pickupNote.isNotBlank()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = NusantaraColors.InfoTint.copy(alpha = 0.65f),
+                    border = BorderStroke(1.dp, NusantaraColors.TertiaryBlue.copy(alpha = 0.25f)),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.EditNote,
+                            contentDescription = null,
+                            tint = NusantaraColors.TertiaryBlue,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Catatan Penjemputan untuk Mitra",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = NusantaraColors.TertiaryBlue,
+                            )
+                            Text(
+                                text = resolvedExtras.pickupNote,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = NusantaraColors.TextPrimary,
+                            )
+                        }
+                    }
+                }
+            }
+
             // GoSafe monitoring reassurance bar
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                color = NusantaraColors.PrimaryTint.copy(alpha = 0.55f),
+                color = if (nightSafetyMode) NusantaraColors.SurfaceDark else NusantaraColors.PrimaryTint.copy(alpha = 0.55f),
             ) {
                 Row(
                     modifier = Modifier.padding(14.dp),
@@ -643,15 +701,28 @@ fun ActiveTripScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Shield,
+                        imageVector = if (nightSafetyMode) Icons.Filled.NightsStay else Icons.Filled.Shield,
                         contentDescription = null,
-                        tint = NusantaraColors.PrimaryFilled,
+                        tint = if (nightSafetyMode) Color.White else NusantaraColors.PrimaryFilled,
                     )
-                    Text(
-                        text = "Rute terpantau aman. Sistem otomatis mendeteksi deviasi jalur (> 1 km) dan berhenti mendadak (> 5 mnt).",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = NusantaraColors.PrimaryFilled,
-                    )
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        if (nightSafetyMode) {
+                            Text(
+                                text = "Mode Perjalanan Malam Aktif",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = Color.White,
+                            )
+                        }
+                        Text(
+                            text = if (nightSafetyMode) {
+                                "Pemantauan rute prioritas malam aktif. Deviasi > 1 km dan berhenti mendadak > 5 mnt terpantau ketat."
+                            } else {
+                                "Rute terpantau aman. Sistem otomatis mendeteksi deviasi jalur (> 1 km) dan berhenti mendadak (> 5 mnt)."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (nightSafetyMode) Color.White.copy(alpha = 0.88f) else NusantaraColors.PrimaryFilled,
+                        )
+                    }
                 }
             }
 
@@ -898,6 +969,145 @@ private fun TripQuickActionTile(
                         text = badgeCount.coerceAtMost(9).toString(),
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.White,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun GoSafePinVerificationCard(
+    pin: String,
+    verified: Boolean,
+    nightSafetyMode: Boolean,
+    onConfirmVerified: () -> Unit,
+) {
+    val digits = pin.padStart(4, '0').take(4)
+    val bgColor = when {
+        verified -> NusantaraColors.PrimaryTint.copy(alpha = 0.65f)
+        nightSafetyMode -> NusantaraColors.SurfaceDark
+        else -> NusantaraColors.Canvas
+    }
+    val borderColor = when {
+        verified -> NusantaraColors.PrimaryAccent
+        nightSafetyMode -> NusantaraColors.SurfaceDark
+        else -> NusantaraColors.Border
+    }
+    val titleColor = if (!verified && nightSafetyMode) Color.White else NusantaraColors.TextPrimary
+    val subtitleColor = if (!verified && nightSafetyMode) Color.White.copy(alpha = 0.84f) else NusantaraColors.TextSecondary
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = bgColor,
+        border = BorderStroke(1.dp, borderColor),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        imageVector = if (verified) Icons.Filled.VerifiedUser else Icons.Filled.Pin,
+                        contentDescription = null,
+                        tint = if (!verified && nightSafetyMode) Color.White else NusantaraColors.PrimaryFilled,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = if (verified) "PIN GoSafe Terverifikasi" else "PIN Verifikasi Penjemputan",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (verified) NusantaraColors.PrimaryFilled else titleColor,
+                    )
+                }
+                if (nightSafetyMode && !verified) {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = Color.White.copy(alpha = 0.16f),
+                    ) {
+                        Text(
+                            text = "Mode Malam",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        )
+                    }
+                }
+            }
+
+            if (verified) {
+                Text(
+                    text = "PIN $digits cocok dengan aplikasi mitra. Identitas kendaraan terkonfirmasi aman.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NusantaraColors.PrimaryFilled,
+                )
+            } else {
+                Text(
+                    text = if (nightSafetyMode) {
+                        "Mode Malam aktif: sebutkan 4 digit PIN ini kepada mitra sebelum masuk kendaraan."
+                    } else {
+                        "Sebutkan 4 digit PIN ini ke mitra untuk memastikan kendaraan yang benar."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = subtitleColor,
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    digits.forEach { digit ->
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (nightSafetyMode) Color.White.copy(alpha = 0.14f) else NusantaraColors.SurfaceCard,
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = if (nightSafetyMode) Color.White.copy(alpha = 0.3f) else NusantaraColors.Border,
+                            ),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = digit.toString(),
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = if (nightSafetyMode) Color.White else NusantaraColors.PrimaryFilled,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Button(
+                    onClick = onConfirmVerified,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 44.dp),
+                    shape = RoundedCornerShape(999.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (nightSafetyMode) Color.White else NusantaraColors.PrimaryFilled,
+                        contentColor = if (nightSafetyMode) NusantaraColors.SurfaceDark else Color.White,
+                    ),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.VerifiedUser,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.padding(horizontal = 4.dp))
+                    Text(
+                        text = "PIN Cocok & Sudah Naik",
+                        style = MaterialTheme.typography.labelLarge,
                     )
                 }
             }

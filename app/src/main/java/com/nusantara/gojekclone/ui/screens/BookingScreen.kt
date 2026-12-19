@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LocalOffer
@@ -32,10 +34,13 @@ import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -64,6 +69,7 @@ import com.nusantara.gojekclone.domain.rules.GoPayWalletRules
 import com.nusantara.gojekclone.domain.rules.JakartaPlaces
 import com.nusantara.gojekclone.domain.rules.MobilityFeatureRules
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
+import com.nusantara.gojekclone.domain.rules.SafetyPinAndTipRules
 import com.nusantara.gojekclone.ui.components.ErrorStateCard
 import com.nusantara.gojekclone.ui.components.Formatters
 import com.nusantara.gojekclone.ui.components.NetworkBanner
@@ -105,6 +111,7 @@ fun BookingScreen(
     var showPromoSheet by remember { mutableStateOf(false) }
     var searchingDriver by remember { mutableStateOf(false) }
     var searchStage by remember { mutableIntStateOf(0) }
+    var pickupNote by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     val origin = originPlace.name
@@ -161,6 +168,7 @@ fun BookingScreen(
             paymentMethod = paymentMethod,
             promoCode = effectivePromoCode,
             promoDiscount = effectiveDiscount,
+            pickupNote = pickupNote,
         )
         searchingDriver = false
         onTripStarted()
@@ -378,6 +386,89 @@ fun BookingScreen(
                         selectedService = ServiceType.GOCAR
                     },
                 )
+
+                // Pickup Note for Driver (Optional)
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = NusantaraColors.SurfaceCard,
+                    border = BorderStroke(1.dp, NusantaraColors.Border),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.EditNote,
+                                contentDescription = null,
+                                tint = NusantaraColors.PrimaryFilled,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(
+                                text = "Catatan Penjemputan (Opsional)",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = NusantaraColors.TextPrimary,
+                            )
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            SafetyPinAndTipRules.PICKUP_NOTE_PRESETS.forEach { preset ->
+                                val selected = pickupNote.equals(preset, ignoreCase = true)
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        pickupNote = if (selected) "" else preset
+                                    },
+                                    label = {
+                                        Text(
+                                            text = preset,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (selected) NusantaraColors.PrimaryFilled else NusantaraColors.TextSecondary,
+                                        )
+                                    },
+                                    modifier = Modifier.heightIn(min = 38.dp),
+                                    shape = RoundedCornerShape(999.dp),
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = NusantaraColors.PrimaryTint,
+                                        containerColor = NusantaraColors.Canvas,
+                                    ),
+                                )
+                            }
+                        }
+                        OutlinedTextField(
+                            value = pickupNote,
+                            onValueChange = { raw ->
+                                if (raw.length <= SafetyPinAndTipRules.MAX_PICKUP_NOTE_LEN) {
+                                    pickupNote = raw
+                                }
+                            },
+                            placeholder = {
+                                Text(
+                                    text = "Mis. pakai jaket biru di pintu utara...",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            supportingText = {
+                                Text(
+                                    text = "${pickupNote.length}/${SafetyPinAndTipRules.MAX_PICKUP_NOTE_LEN} karakter",
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
 
                 if (errorMessage != null) {
                     ErrorStateCard(

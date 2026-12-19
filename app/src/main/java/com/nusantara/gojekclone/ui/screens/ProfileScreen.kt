@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -77,6 +78,7 @@ fun ProfileScreen(
     contacts: List<EmergencyContact>,
     completedTripsCount: Int,
     onOpenActivity: () -> Unit,
+    onReplayOnboarding: () -> Unit,
     onSimulateNetwork: (NetworkQuality?) -> Unit,
     onOpenOfflineMode: () -> Unit,
     onSignedOut: () -> Unit,
@@ -337,6 +339,35 @@ fun ProfileScreen(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = "Buka Mode Sinyal Lemah",
+                    tint = NusantaraColors.TextSecondary,
+                )
+            }
+        }
+
+        // Replay Onboarding Guide Shortcut Row
+        Surface(
+            onClick = onReplayOnboarding,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = NusantaraColors.Canvas,
+            border = BorderStroke(1.dp, NusantaraColors.Border),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 58.dp)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(Icons.Filled.Info, contentDescription = null, tint = NusantaraColors.TertiaryBlue)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = "Lihat Panduan Fitur GoJake", style = MaterialTheme.typography.labelLarge)
+                    Text(text = "Putar ulang pengenalan 3 fitur unggulan (GoSafe, GoBareng, GoGreen)", style = MaterialTheme.typography.bodySmall)
+                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = "Buka panduan fitur GoJake",
                     tint = NusantaraColors.TextSecondary,
                 )
             }

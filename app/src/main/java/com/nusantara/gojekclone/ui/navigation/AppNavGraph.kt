@@ -1,5 +1,6 @@
 package com.nusantara.gojekclone.ui.navigation
 
+import android.content.Context
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -33,9 +34,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavType
@@ -61,11 +64,13 @@ import com.nusantara.gojekclone.ui.screens.HomeScreen
 import com.nusantara.gojekclone.ui.screens.LiveGuardianScreen
 import com.nusantara.gojekclone.ui.screens.LoginScreen
 import com.nusantara.gojekclone.ui.screens.OfflineModeScreen
+import com.nusantara.gojekclone.ui.screens.OnboardingScreen
 import com.nusantara.gojekclone.ui.screens.ProfileScreen
 import com.nusantara.gojekclone.ui.screens.TripSummaryScreen
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 
 object Routes {
+    const val ONBOARDING = "onboarding"
     const val LOGIN = "login"
     const val HOME = "home"
     const val COMMUTE = "commute"
@@ -94,7 +99,7 @@ object Routes {
 
     fun isPublicRoute(route: String?): Boolean {
         if (route == null) return false
-        return route == LOGIN || route == OFFLINE || route.startsWith("guardian/")
+        return route == ONBOARDING || route == LOGIN || route == OFFLINE || route.startsWith("guardian/")
     }
 }
 
@@ -120,7 +125,10 @@ fun AppNavGraph(
     onConsumedGuardianToken: () -> Unit,
 ) {
     val navController = rememberNavController()
+    val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
+    val onboardingPrefs = remember { context.getSharedPreferences("gojake_ui_prefs", Context.MODE_PRIVATE) }
+    val hasSeenOnboarding = remember { onboardingPrefs.getBoolean("onboarding_completed", false) }
     val authState by repository.authState.collectAsState()
     val signalState by repository.signalState.collectAsState()
     val activeTrip by repository.activeTrip.collectAsState()
@@ -159,7 +167,11 @@ fun AppNavGraph(
         }
     }
 
-    val startDestination = if (authState.isAuthenticated) Routes.HOME else Routes.LOGIN
+    val startDestination = when {
+        !hasSeenOnboarding -> Routes.ONBOARDING
+        authState.isAuthenticated -> Routes.HOME
+        else -> Routes.LOGIN
+    }
 
     Scaffold(
         containerColor = NusantaraColors.Canvas,
@@ -223,6 +235,18 @@ fun AppNavGraph(
                 popEnterTransition = { fadeIn(tween(200)) },
                 popExitTransition = { fadeOut(tween(180)) + slideOutHorizontally(tween(200)) { it / 12 } },
             ) {
+                composable(Routes.ONBOARDING) {
+                    OnboardingScreen(
+                        onFinished = {
+                            onboardingPrefs.edit().putBoolean("onboarding_completed", true).apply()
+                            val nextRoute = if (authState.isAuthenticated) Routes.HOME else Routes.LOGIN
+                            navController.navigate(nextRoute) {
+                                popUpTo(Routes.ONBOARDING) { inclusive = true }
+                            }
+                        },
+                    )
+                }
+
                 composable(Routes.LOGIN) {
                     LoginScreen(
                         repository = repository,
@@ -452,6 +476,7 @@ fun AppNavGraph(
                         contacts = emergencyContacts,
                         completedTripsCount = tripHistory.size,
                         onOpenActivity = { navController.navigate(Routes.ACTIVITY) },
+                        onReplayOnboarding = { navController.navigate(Routes.ONBOARDING) },
                         onSimulateNetwork = { q -> repository.setSimulatedNetwork(q) },
                         onOpenOfflineMode = { navController.navigate(Routes.OFFLINE) },
                         onSignedOut = {

@@ -32,6 +32,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
+            android:theme="@style/Theme.GoJake.Starting"
             android:windowSoftInputMode="adjustResize">
 
             <intent-filter>

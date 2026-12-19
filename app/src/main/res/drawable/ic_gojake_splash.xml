@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+
+    <!-- Subtle outer halo within Android 12 circular mask safe zone -->
+    <path
+        android:fillColor="#26FFFFFF"
+        android:pathData="M144,74 A70,70 0 1,1 143.99,74 Z" />
+
+    <!-- Crisp white inner medallion -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M144,92 A52,52 0 1,1 143.99,92 Z" />
+
+    <!-- Nusantara Emerald mobility compass pin inside medallion -->
+    <path
+        android:fillColor="#006E08"
+        android:pathData="M144,110 C127.43,110 114,123.43 114,140 C114,160.5 144,182 144,182 C144,182 174,160.5 174,140 C174,123.43 160.57,110 144,110 Z" />
+
+    <!-- Crisp white core ring representing live GPS safety dot -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M144,127 A13,13 0 1,1 143.99,127 Z" />
+    <path
+        android:fillColor="#00AA13"
+        android:pathData="M144,133 A7,7 0 1,1 143.99,133 Z" />
+</vector>

@@ -1,5 +1,6 @@
 package com.nusantara.gojekclone.data.repository
 
+import android.content.SharedPreferences
 import com.nusantara.gojekclone.data.device.CabinAudioRecorder
 import com.nusantara.gojekclone.data.device.LocationTracker
 import com.nusantara.gojekclone.data.device.NetworkMonitor
@@ -25,6 +26,7 @@ import com.nusantara.gojekclone.data.remote.RemoteActionResult
 import com.nusantara.gojekclone.data.remote.RemoteSyncGateway
 import com.nusantara.gojekclone.data.remote.SupabaseGateway
 import com.nusantara.gojekclone.data.security.AudioEncryptor
+import com.nusantara.gojekclone.domain.model.AppNotificationItem
 import com.nusantara.gojekclone.domain.model.AuthSessionState
 import com.nusantara.gojekclone.domain.model.CarpoolBookingRecord
 import com.nusantara.gojekclone.domain.model.CarpoolCoRider
@@ -42,11 +44,13 @@ import com.nusantara.gojekclone.domain.model.FallbackChannel
 import com.nusantara.gojekclone.domain.model.GuardianSnapshot
 import com.nusantara.gojekclone.domain.model.LatLng
 import com.nusantara.gojekclone.domain.model.NetworkQuality
+import com.nusantara.gojekclone.domain.model.NotificationCategory
 import com.nusantara.gojekclone.domain.model.OfflineOrderItem
 import com.nusantara.gojekclone.domain.model.PaymentMethod
 import com.nusantara.gojekclone.domain.model.SafetyAlertRecord
 import com.nusantara.gojekclone.domain.model.SafetyAlertStatus
 import com.nusantara.gojekclone.domain.model.SafetyTriggerType
+import com.nusantara.gojekclone.domain.model.SavedPlacesState
 import com.nusantara.gojekclone.domain.model.ServiceType
 import com.nusantara.gojekclone.domain.model.SignalSnapshot
 import com.nusantara.gojekclone.domain.model.SyncState
@@ -56,6 +60,7 @@ import com.nusantara.gojekclone.domain.rules.CommuteDispatchResult
 import com.nusantara.gojekclone.domain.rules.DriverChatRules
 import com.nusantara.gojekclone.domain.rules.JakartaPlaces
 import com.nusantara.gojekclone.domain.rules.MobilityFeatureRules
+import com.nusantara.gojekclone.domain.rules.NotificationRules
 import com.nusantara.gojekclone.domain.rules.OfflineEnqueueResult
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
 import com.nusantara.gojekclone.domain.rules.ValidationResult
@@ -160,6 +165,7 @@ class GoJakeRepository(
     private val cabinAudioRecorder: CabinAudioRecorder,
     private val networkMonitor: NetworkMonitor,
     val locationTracker: LocationTracker,
+    private val userPrefs: SharedPreferences? = null,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val syncCoordinator = OfflineSyncCoordinator(offlineOrderDao, supabaseGateway)
@@ -263,6 +269,19 @@ class GoJakeRepository(
 
     private val _driverTypingTripId = MutableStateFlow<String?>(null)
     val driverTypingTripId: StateFlow<String?> = _driverTypingTripId.asStateFlow()
+
+    private val _notifications = MutableStateFlow(NotificationRules.initialInbox())
+    val notifications: StateFlow<List<AppNotificationItem>> = _notifications.asStateFlow()
+
+    private val _savedPlaces = MutableStateFlow(
+        SavedPlacesState(
+            homeLabel = userPrefs?.getString("saved_home_label", null)?.takeIf { it.isNotBlank() }
+                ?: "Rumah (Fatmawati)",
+            officeLabel = userPrefs?.getString("saved_office_label", null)?.takeIf { it.isNotBlank() }
+                ?: "SCBD Tower 2, Jakarta Selatan",
+        ),
+    )
+    val savedPlaces: StateFlow<SavedPlacesState> = _savedPlaces.asStateFlow()
 
     val signalState: StateFlow<SignalSnapshot> = combine(
         networkMonitor.observeSignal(),
@@ -528,6 +547,50 @@ class GoJakeRepository(
         }
     }
 
+    fun markNotificationRead(id: String) {
+        _notifications.value = _notifications.value.map { item ->
+            if (item.id == id) item.copy(isRead = true) else item
+        }
+    }
+
+    fun markAllNotificationsRead() {
+        _notifications.value = _notifications.value.map { it.copy(isRead = true) }
+    }
+
+    fun pushNotification(
+        category: NotificationCategory,
+        title: String,
+        body: String,
+        actionRoute: String,
+        actionLabel: String,
+    ) {
+        val next = AppNotificationItem(
+            id = "notif-${UUID.randomUUID().toString().take(8)}",
+            category = category,
+            title = title,
+            body = body,
+            actionRoute = actionRoute,
+            actionLabel = actionLabel,
+            createdAtEpochMs = System.currentTimeMillis(),
+            isRead = false,
+        )
+        _notifications.value = listOf(next) + _notifications.value.take(24)
+    }
+
+    fun updateSavedHome(label: String) {
+        val clean = label.trim()
+        if (clean.isEmpty()) return
+        userPrefs?.edit()?.putString("saved_home_label", clean)?.apply()
+        _savedPlaces.value = _savedPlaces.value.copy(homeLabel = clean)
+    }
+
+    fun updateSavedOffice(label: String) {
+        val clean = label.trim()
+        if (clean.isEmpty()) return
+        userPrefs?.edit()?.putString("saved_office_label", clean)?.apply()
+        _savedPlaces.value = _savedPlaces.value.copy(officeLabel = clean)
+    }
+
     suspend fun updateTripTelemetry(
         coords: LatLng,
         speedKmh: Int,
@@ -612,6 +675,17 @@ class GoJakeRepository(
             alreadyCredited = credit.alreadyCredited,
         )
         _lastCompletedSummary.value = summary
+        pushNotification(
+            category = if (credit.pointsEarned > 0) NotificationCategory.ECO else NotificationCategory.TRIP,
+            title = "Perjalanan ${current.serviceType.label} Selesai",
+            body = if (credit.pointsEarned > 0) {
+                "Tiba di ${current.destinationLabel}. Kamu meraih +${credit.pointsEarned} Eco-Points (-${credit.co2SavedGram}g CO2)."
+            } else {
+                "Tiba di ${current.destinationLabel}. Struk pembayaran via ${current.paymentMethod.label} siap dilihat di Riwayat."
+            },
+            actionRoute = if (credit.pointsEarned > 0) "gogreen" else "activity",
+            actionLabel = if (credit.pointsEarned > 0) "Lihat Poin" else "Lihat Struk",
+        )
         return summary
     }
 

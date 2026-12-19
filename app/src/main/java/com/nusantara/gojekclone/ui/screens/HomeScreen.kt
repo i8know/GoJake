@@ -30,9 +30,9 @@ import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material.icons.filled.Train
 import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material3.Button
@@ -64,6 +64,7 @@ import com.nusantara.gojekclone.domain.model.CarpoolBookingRecord
 import com.nusantara.gojekclone.domain.model.EcoPointWallet
 import com.nusantara.gojekclone.domain.model.SafetyAlertRecord
 import com.nusantara.gojekclone.domain.model.SafetyAlertStatus
+import com.nusantara.gojekclone.domain.model.SavedPlacesState
 import com.nusantara.gojekclone.domain.model.ServiceType
 import com.nusantara.gojekclone.domain.model.SignalSnapshot
 import com.nusantara.gojekclone.domain.model.TripRecord
@@ -81,6 +82,8 @@ fun HomeScreen(
     activeAlert: SafetyAlertRecord?,
     activeCarpool: CarpoolBookingRecord?,
     ecoWallet: EcoPointWallet,
+    savedPlaces: SavedPlacesState,
+    unreadNotificationsCount: Int,
     pendingOfflineCount: Int,
     completedTripsCount: Int,
     onSelectService: (ServiceType, String?) -> Unit,
@@ -88,6 +91,7 @@ fun HomeScreen(
     onOpenGoBarengTracking: () -> Unit,
     onOpenActiveTrip: () -> Unit,
     onOpenActivity: () -> Unit,
+    onOpenNotifications: () -> Unit,
     onOpenCommute: () -> Unit,
     onOpenGoGreen: () -> Unit,
     onOpenProfile: () -> Unit,
@@ -191,6 +195,38 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
+                        Box {
+                            Surface(
+                                onClick = onOpenNotifications,
+                                modifier = Modifier.size(44.dp),
+                                shape = CircleShape,
+                                color = Color.White.copy(alpha = 0.16f),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Notifications,
+                                        contentDescription = "Kotak masuk notifikasi ($unreadNotificationsCount belum dibaca)",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                            }
+                            if (unreadNotificationsCount > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .size(18.dp)
+                                        .background(NusantaraColors.AlertRedFilled, CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = if (unreadNotificationsCount > 9) "9+" else unreadNotificationsCount.toString(),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color.White,
+                                    )
+                                }
+                            }
+                        }
                         Surface(
                             onClick = onOpenActivity,
                             modifier = Modifier.size(44.dp),
@@ -202,21 +238,6 @@ fun HomeScreen(
                                     imageVector = Icons.Filled.History,
                                     contentDescription = "Riwayat perjalanan ($completedTripsCount)",
                                     tint = Color.White,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                        }
-                        Surface(
-                            onClick = onOpenOfflineMode,
-                            modifier = Modifier.size(44.dp),
-                            shape = CircleShape,
-                            color = Color.White.copy(alpha = 0.16f),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Filled.SignalCellularAlt,
-                                    contentDescription = "Mode sinyal lemah dan antrean offline",
-                                    tint = if (signalState.recommendLiteMode) NusantaraColors.WarningBg else Color.White,
                                     modifier = Modifier.size(20.dp),
                                 )
                             }
@@ -295,11 +316,11 @@ fun HomeScreen(
                                 .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            QuickDestinationPill("Kantor (SCBD)", Icons.Filled.Apartment) {
-                                onSelectService(ServiceType.GOCAR, "SCBD Tower 2, Jakarta Selatan")
+                            QuickDestinationPill("Kantor", Icons.Filled.Apartment) {
+                                onSelectService(ServiceType.GOCAR, savedPlaces.officeLabel)
                             }
                             QuickDestinationPill("Rumah", Icons.Filled.Home) {
-                                onSelectService(ServiceType.GORIDE, "Rumah (Fatmawati)")
+                                onSelectService(ServiceType.GORIDE, savedPlaces.homeLabel)
                             }
                             QuickDestinationPill("MRT Fatmawati", Icons.Filled.Train) {
                                 onSelectService(ServiceType.GOGREEN_EV, "Stasiun MRT Fatmawati")

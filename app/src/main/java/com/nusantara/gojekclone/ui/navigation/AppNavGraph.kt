@@ -51,6 +51,7 @@ import com.nusantara.gojekclone.data.repository.GoJakeRepository
 import com.nusantara.gojekclone.domain.model.ServiceType
 import com.nusantara.gojekclone.domain.model.SyncState
 import com.nusantara.gojekclone.domain.rules.JakartaPlaces
+import com.nusantara.gojekclone.domain.rules.NotificationRules
 import com.nusantara.gojekclone.ui.screens.ActiveTripScreen
 import com.nusantara.gojekclone.ui.screens.ActivityScreen
 import com.nusantara.gojekclone.ui.screens.BookingScreen
@@ -63,6 +64,7 @@ import com.nusantara.gojekclone.ui.screens.GoGreenScreen
 import com.nusantara.gojekclone.ui.screens.HomeScreen
 import com.nusantara.gojekclone.ui.screens.LiveGuardianScreen
 import com.nusantara.gojekclone.ui.screens.LoginScreen
+import com.nusantara.gojekclone.ui.screens.NotificationsScreen
 import com.nusantara.gojekclone.ui.screens.OfflineModeScreen
 import com.nusantara.gojekclone.ui.screens.OnboardingScreen
 import com.nusantara.gojekclone.ui.screens.ProfileScreen
@@ -81,6 +83,7 @@ object Routes {
     const val ACTIVE_TRIP = "trip"
     const val DRIVER_CHAT = "driver-chat"
     const val ACTIVITY = "activity"
+    const val NOTIFICATIONS = "notifications"
     const val TRIP_SUMMARY = "trip-summary"
     const val GOBARENG = "gobareng"
     const val GOBARENG_TRACKING = "gobareng-tracking"
@@ -144,6 +147,9 @@ fun AppNavGraph(
     val emergencyContacts by repository.emergencyContacts.collectAsState()
     val chatByTrip by repository.chatByTrip.collectAsState()
     val driverTypingTripId by repository.driverTypingTripId.collectAsState()
+    val notifications by repository.notifications.collectAsState()
+    val savedPlaces by repository.savedPlaces.collectAsState()
+    val unreadNotificationsCount = NotificationRules.unreadCount(notifications)
     val activeTripMessages = activeTrip?.let { chatByTrip[it.tripId].orEmpty() }.orEmpty()
     val unreadChatCount = activeTripMessages.count { it.fromDriver && !it.isRead }
 
@@ -268,6 +274,8 @@ fun AppNavGraph(
                         activeAlert = activeAlert,
                         activeCarpool = activeCarpool,
                         ecoWallet = ecoWallet,
+                        savedPlaces = savedPlaces,
+                        unreadNotificationsCount = unreadNotificationsCount,
                         pendingOfflineCount = offlineOrders.count { it.syncState == SyncState.PEND },
                         completedTripsCount = tripHistory.size,
                         onSelectService = { svc, dest -> navController.navigate(Routes.booking(svc, dest)) },
@@ -275,6 +283,7 @@ fun AppNavGraph(
                         onOpenGoBarengTracking = { navController.navigate(Routes.GOBARENG_TRACKING) },
                         onOpenActiveTrip = { navController.navigate(Routes.ACTIVE_TRIP) },
                         onOpenActivity = { navController.navigate(Routes.ACTIVITY) },
+                        onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
                         onOpenCommute = {
                             navController.navigate(Routes.COMMUTE) {
                                 popUpTo(Routes.HOME) { saveState = true }
@@ -423,6 +432,27 @@ fun AppNavGraph(
                     )
                 }
 
+                composable(Routes.NOTIFICATIONS) {
+                    NotificationsScreen(
+                        items = notifications,
+                        onBack = { navController.popBackStack() },
+                        onMarkRead = { id -> repository.markNotificationRead(id) },
+                        onMarkAllRead = { repository.markAllNotificationsRead() },
+                        onNavigateRoute = { target ->
+                            when (target) {
+                                Routes.GOGREEN, Routes.PROFILE, Routes.COMMUTE, Routes.HOME -> {
+                                    navController.navigate(target) {
+                                        popUpTo(Routes.HOME) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                }
+                                else -> navController.navigate(target)
+                            }
+                        },
+                    )
+                }
+
                 composable(Routes.TRIP_SUMMARY) {
                     TripSummaryScreen(
                         repository = repository,
@@ -474,6 +504,7 @@ fun AppNavGraph(
                         authState = authState,
                         signalState = signalState,
                         contacts = emergencyContacts,
+                        savedPlaces = savedPlaces,
                         completedTripsCount = tripHistory.size,
                         onOpenActivity = { navController.navigate(Routes.ACTIVITY) },
                         onReplayOnboarding = { navController.navigate(Routes.ONBOARDING) },

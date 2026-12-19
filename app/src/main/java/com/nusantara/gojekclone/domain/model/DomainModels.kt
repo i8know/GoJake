@@ -262,3 +262,26 @@ data class DriverChatMessage(
     val sentAtEpochMs: Long,
     val isRead: Boolean = true,
 )
+
+enum class NotificationCategory(val label: String) {
+    PROMO("Promo"),
+    TRIP("Perjalanan"),
+    ECO("GoGreen"),
+    SAFETY("GoSafe"),
+}
+
+data class AppNotificationItem(
+    val id: String,
+    val category: NotificationCategory,
+    val title: String,
+    val body: String,
+    val actionRoute: String,
+    val actionLabel: String,
+    val createdAtEpochMs: Long,
+    val isRead: Boolean = false,
+)
+
+data class SavedPlacesState(
+    val homeLabel: String = "Rumah (Fatmawati)",
+    val officeLabel: String = "SCBD Tower 2, Jakarta Selatan",
+)

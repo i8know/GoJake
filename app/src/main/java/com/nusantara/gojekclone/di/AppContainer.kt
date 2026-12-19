@@ -31,5 +31,6 @@ class AppContainer(context: Context) {
         cabinAudioRecorder = cabinAudioRecorder,
         networkMonitor = networkMonitor,
         locationTracker = locationTracker,
+        userPrefs = context.getSharedPreferences("gojake_user_prefs", Context.MODE_PRIVATE),
     )
 }

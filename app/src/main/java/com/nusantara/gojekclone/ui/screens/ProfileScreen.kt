@@ -26,16 +26,19 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Apartment
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -58,15 +61,19 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nusantara.gojekclone.data.repository.GoJakeRepository
 import com.nusantara.gojekclone.domain.model.AuthSessionState
 import com.nusantara.gojekclone.domain.model.EmergencyContact
 import com.nusantara.gojekclone.domain.model.NetworkQuality
+import com.nusantara.gojekclone.domain.model.SavedPlacesState
 import com.nusantara.gojekclone.domain.model.SignalSnapshot
+import com.nusantara.gojekclone.domain.rules.JakartaPlaces
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
 import com.nusantara.gojekclone.ui.components.ErrorStateCard
+import com.nusantara.gojekclone.ui.components.PlacePickerSheet
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import kotlinx.coroutines.launch
 
@@ -76,6 +83,7 @@ fun ProfileScreen(
     authState: AuthSessionState,
     signalState: SignalSnapshot,
     contacts: List<EmergencyContact>,
+    savedPlaces: SavedPlacesState,
     completedTripsCount: Int,
     onOpenActivity: () -> Unit,
     onReplayOnboarding: () -> Unit,
@@ -91,6 +99,7 @@ fun ProfileScreen(
     var relation by remember { mutableStateOf("Keluarga") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var showNetworkSimulator by remember { mutableStateOf(false) }
+    var editingPlaceSlot by remember { mutableStateOf<String?>(null) } // "home" | "office"
 
     val displayName = authState.fullName ?: "Pengguna GoJake"
     val initials = displayName.split(" ").take(2).mapNotNull { it.firstOrNull() }.joinToString("").uppercase().ifEmpty { "GJ" }
@@ -138,6 +147,95 @@ fun ProfileScreen(
                             style = MaterialTheme.typography.labelSmall,
                             color = if (authState.isSandboxMode) NusantaraColors.WarningText else NusantaraColors.PrimaryFilled,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        )
+                    }
+                }
+            }
+        }
+
+        // Saved Personal Places Card (Rumah & Kantor)
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = NusantaraColors.Canvas,
+            border = BorderStroke(1.dp, NusantaraColors.Border),
+        ) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(text = "Alamat Tersimpan (Pintasan Beranda)", style = MaterialTheme.typography.titleMedium)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .background(NusantaraColors.PrimaryTint, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Filled.Home, contentDescription = null, tint = NusantaraColors.PrimaryFilled, modifier = Modifier.size(19.dp))
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = "Rumah", style = MaterialTheme.typography.labelLarge)
+                        Text(
+                            text = savedPlaces.homeLabel,
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Surface(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            editingPlaceSlot = "home"
+                        },
+                        shape = RoundedCornerShape(999.dp),
+                        color = NusantaraColors.PrimaryTint,
+                    ) {
+                        Text(
+                            text = "Ubah",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = NusantaraColors.PrimaryFilled,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        )
+                    }
+                }
+                HorizontalDivider(color = NusantaraColors.Border)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .background(NusantaraColors.InfoTint, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Filled.Apartment, contentDescription = null, tint = NusantaraColors.TertiaryBlue, modifier = Modifier.size(19.dp))
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = "Kantor", style = MaterialTheme.typography.labelLarge)
+                        Text(
+                            text = savedPlaces.officeLabel,
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Surface(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            editingPlaceSlot = "office"
+                        },
+                        shape = RoundedCornerShape(999.dp),
+                        color = NusantaraColors.InfoTint,
+                    ) {
+                        Text(
+                            text = "Ubah",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = NusantaraColors.TertiaryBlue,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         )
                     }
                 }
@@ -469,5 +567,25 @@ fun ProfileScreen(
             .align(Alignment.BottomCenter)
             .padding(horizontal = 16.dp, vertical = 12.dp),
     )
+    }
+
+    val activeSlot = editingPlaceSlot
+    if (activeSlot != null) {
+        val isHome = activeSlot == "home"
+        PlacePickerSheet(
+            title = if (isHome) "Atur Alamat Rumah" else "Atur Alamat Kantor",
+            placeholder = if (isHome) "Cari area rumah atau ketik alamat..." else "Cari gedung kantor atau kawasan...",
+            referenceCoords = JakartaPlaces.DEFAULT_ORIGIN.coords,
+            onSelectPlace = { chosen ->
+                if (isHome) repository.updateSavedHome(chosen.name) else repository.updateSavedOffice(chosen.name)
+                editingPlaceSlot = null
+                scope.launch {
+                    snackbarHostState.showSnackbar(
+                        if (isHome) "Alamat Rumah diperbarui ke ${chosen.name}." else "Alamat Kantor diperbarui ke ${chosen.name}.",
+                    )
+                }
+            },
+            onDismiss = { editingPlaceSlot = null },
+        )
     }
 }

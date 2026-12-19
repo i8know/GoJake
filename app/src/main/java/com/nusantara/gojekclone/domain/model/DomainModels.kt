@@ -286,7 +286,7 @@ data class SavedPlacesState(
     val officeLabel: String = "SCBD Tower 2, Jakarta Selatan",
 )
 
-enum class WalletTxType { TOP_UP, RIDE_PAYMENT, CASHBACK }
+enum class WalletTxType { TOP_UP, RIDE_PAYMENT, QRIS_MERCHANT, CASHBACK }
 
 data class WalletTransaction(
     val txId: String,
@@ -300,4 +300,21 @@ data class WalletTransaction(
 data class GoPayWalletState(
     val balance: Int = 185_000,
     val transactions: List<WalletTransaction> = emptyList(),
+)
+
+data class SupportTicket(
+    val ticketId: String,
+    val category: String,
+    val subject: String,
+    val details: String,
+    val status: String,
+    val createdAtEpochMs: Long,
+)
+
+data class QrisMerchant(
+    val merchantId: String,
+    val name: String,
+    val category: String,
+    val location: String,
+    val defaultAmount: Int,
 )

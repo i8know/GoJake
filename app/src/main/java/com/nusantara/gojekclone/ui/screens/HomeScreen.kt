@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Train
@@ -97,6 +98,7 @@ fun HomeScreen(
     onOpenActivity: () -> Unit,
     onOpenNotifications: () -> Unit,
     onOpenGoPay: () -> Unit,
+    onOpenQrisPay: () -> Unit,
     onOpenCommute: () -> Unit,
     onOpenGoGreen: () -> Unit,
     onOpenProfile: () -> Unit,
@@ -386,27 +388,53 @@ fun HomeScreen(
                         }
                     }
 
-                    Surface(
-                        onClick = onOpenGoPay,
-                        shape = RoundedCornerShape(999.dp),
-                        color = Color.White,
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Surface(
+                            onClick = onOpenQrisPay,
+                            shape = RoundedCornerShape(999.dp),
+                            color = Color.White.copy(alpha = 0.20f),
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.Add,
-                                contentDescription = null,
-                                tint = NusantaraColors.TertiaryBlue,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Text(
-                                text = "Isi Saldo",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = NusantaraColors.TertiaryBlue,
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.QrCode2,
+                                    contentDescription = "Bayar QRIS",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Text(
+                                    text = "QRIS",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = Color.White,
+                                )
+                            }
+                        }
+
+                        Surface(
+                            onClick = onOpenGoPay,
+                            shape = RoundedCornerShape(999.dp),
+                            color = Color.White,
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Add,
+                                    contentDescription = null,
+                                    tint = NusantaraColors.TertiaryBlue,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Text(
+                                    text = "Isi Saldo",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = NusantaraColors.TertiaryBlue,
+                                )
+                            }
                         }
                     }
                 }

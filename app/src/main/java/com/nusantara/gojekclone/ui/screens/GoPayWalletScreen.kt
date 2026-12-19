@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -71,6 +72,7 @@ fun GoPayWalletScreen(
     repository: GoJakeRepository,
     wallet: GoPayWalletState,
     onBack: () -> Unit,
+    onOpenQrisPay: () -> Unit,
     onBookRide: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -210,7 +212,7 @@ fun GoPayWalletScreen(
                             Surface(
                                 onClick = {
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onBookRide()
+                                    onOpenQrisPay()
                                 },
                                 modifier = Modifier
                                     .weight(1f)
@@ -220,19 +222,19 @@ fun GoPayWalletScreen(
                                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
                                     horizontalArrangement = Arrangement.Center,
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Filled.DirectionsCar,
+                                        imageVector = Icons.Filled.QrCode2,
                                         contentDescription = null,
                                         tint = Color.White,
                                         modifier = Modifier.size(18.dp),
                                     )
                                     Spacer(modifier = Modifier.padding(horizontal = 3.dp))
                                     Text(
-                                        text = "Pesan Trip",
+                                        text = "Bayar QRIS",
                                         style = MaterialTheme.typography.labelLarge,
                                         color = Color.White,
                                     )

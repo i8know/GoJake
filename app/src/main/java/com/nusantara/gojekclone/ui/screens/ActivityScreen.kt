@@ -20,11 +20,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -67,6 +68,7 @@ fun ActivityScreen(
     onBack: () -> Unit,
     onRebook: (ServiceType, String) -> Unit,
     onOpenGoBareng: () -> Unit,
+    onOpenHelpCenter: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
     var selectedFilter by remember { mutableStateOf<ServiceType?>(null) }
@@ -206,6 +208,10 @@ fun ActivityScreen(
         TripReceiptBottomSheet(
             trip = receiptTrip,
             onDismiss = { inspectedTrip = null },
+            onOpenHelp = {
+                inspectedTrip = null
+                onOpenHelpCenter()
+            },
             onRebook = {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 inspectedTrip = null
@@ -360,7 +366,7 @@ private fun TripHistoryCard(
                     border = BorderStroke(1.dp, NusantaraColors.Border),
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.ReceiptLong,
+                        imageVector = Icons.AutoMirrored.Filled.ReceiptLong,
                         contentDescription = null,
                         tint = NusantaraColors.TextPrimary,
                         modifier = Modifier.size(16.dp),
@@ -398,6 +404,7 @@ private fun TripHistoryCard(
 private fun TripReceiptBottomSheet(
     trip: TripRecord,
     onDismiss: () -> Unit,
+    onOpenHelp: () -> Unit,
     onRebook: () -> Unit,
 ) {
     ModalBottomSheet(
@@ -501,6 +508,28 @@ private fun TripReceiptBottomSheet(
                 Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.padding(horizontal = 4.dp))
                 Text(text = "Pesan Lagi Rute Ini", style = MaterialTheme.typography.labelLarge)
+            }
+
+            OutlinedButton(
+                onClick = onOpenHelp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 46.dp),
+                shape = RoundedCornerShape(999.dp),
+                border = BorderStroke(1.dp, NusantaraColors.Border),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.SupportAgent,
+                    contentDescription = null,
+                    tint = NusantaraColors.TextPrimary,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.padding(horizontal = 4.dp))
+                Text(
+                    text = "Laporkan Kendala Perjalanan Ini",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = NusantaraColors.TextPrimary,
+                )
             }
         }
     }

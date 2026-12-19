@@ -48,12 +48,14 @@ import com.nusantara.gojekclone.domain.model.NetworkQuality
 import com.nusantara.gojekclone.domain.model.NotificationCategory
 import com.nusantara.gojekclone.domain.model.OfflineOrderItem
 import com.nusantara.gojekclone.domain.model.PaymentMethod
+import com.nusantara.gojekclone.domain.model.QrisMerchant
 import com.nusantara.gojekclone.domain.model.SafetyAlertRecord
 import com.nusantara.gojekclone.domain.model.SafetyAlertStatus
 import com.nusantara.gojekclone.domain.model.SafetyTriggerType
 import com.nusantara.gojekclone.domain.model.SavedPlacesState
 import com.nusantara.gojekclone.domain.model.ServiceType
 import com.nusantara.gojekclone.domain.model.SignalSnapshot
+import com.nusantara.gojekclone.domain.model.SupportTicket
 import com.nusantara.gojekclone.domain.model.SyncState
 import com.nusantara.gojekclone.domain.model.TripRecord
 import com.nusantara.gojekclone.domain.model.VehiclePower
@@ -62,6 +64,7 @@ import com.nusantara.gojekclone.domain.model.WalletTxType
 import com.nusantara.gojekclone.domain.rules.CommuteDispatchResult
 import com.nusantara.gojekclone.domain.rules.DriverChatRules
 import com.nusantara.gojekclone.domain.rules.GoPayWalletRules
+import com.nusantara.gojekclone.domain.rules.HelpAndQrisRules
 import com.nusantara.gojekclone.domain.rules.JakartaPlaces
 import com.nusantara.gojekclone.domain.rules.MobilityFeatureRules
 import com.nusantara.gojekclone.domain.rules.NotificationRules
@@ -295,6 +298,9 @@ class GoJakeRepository(
         ),
     )
     val goPayWallet: StateFlow<GoPayWalletState> = _goPayWallet.asStateFlow()
+
+    private val _supportTickets = MutableStateFlow<List<SupportTicket>>(emptyList())
+    val supportTickets: StateFlow<List<SupportTicket>> = _supportTickets.asStateFlow()
 
     val signalState: StateFlow<SignalSnapshot> = combine(
         networkMonitor.observeSignal(),
@@ -553,6 +559,56 @@ class GoJakeRepository(
             balance = nextBalance,
             transactions = listOf(tx) + current.transactions.take(30),
         )
+    }
+
+    fun payQrisMerchant(merchant: QrisMerchant, amount: Int): ValidationResult {
+        val current = _goPayWallet.value
+        val check = HelpAndQrisRules.validateQrisPayment(current.balance, amount)
+        if (!check.ok) return check
+        val nextBalance = (current.balance - amount).coerceAtLeast(0)
+        userPrefs?.edit()?.putInt("gopay_balance", nextBalance)?.apply()
+        val tx = WalletTransaction(
+            txId = "tx-qris-${UUID.randomUUID().toString().take(8)}",
+            type = WalletTxType.QRIS_MERCHANT,
+            title = "Bayar QRIS • ${merchant.name}",
+            subtitle = merchant.location,
+            amountDelta = -amount,
+            createdAtEpochMs = System.currentTimeMillis(),
+        )
+        _goPayWallet.value = GoPayWalletState(
+            balance = nextBalance,
+            transactions = listOf(tx) + current.transactions.take(30),
+        )
+        pushNotification(
+            category = NotificationCategory.PROMO,
+            title = "Pembayaran QRIS Berhasil",
+            body = "Bayar Rp ${java.text.NumberFormat.getNumberInstance(java.util.Locale("in", "ID")).format(amount)} di ${merchant.name} via GoPay.",
+            actionRoute = "gopay",
+            actionLabel = "Lihat Mutasi",
+        )
+        return ValidationResult(ok = true)
+    }
+
+    fun submitSupportTicket(category: String, subject: String, details: String): Pair<ValidationResult, SupportTicket?> {
+        val check = HelpAndQrisRules.validateSupportTicket(subject, details)
+        if (!check.ok) return check to null
+        val ticket = SupportTicket(
+            ticketId = "TKT-GJ-${(10000..99999).random()}",
+            category = category,
+            subject = subject.trim(),
+            details = details.trim(),
+            status = "Diproses Tim Bantuan",
+            createdAtEpochMs = System.currentTimeMillis(),
+        )
+        _supportTickets.value = listOf(ticket) + _supportTickets.value.take(20)
+        pushNotification(
+            category = NotificationCategory.SAFETY,
+            title = "Laporan Bantuan Diterima (${ticket.ticketId})",
+            body = "Kategori ${ticket.category}: ${ticket.subject}. Tim kami akan segera menindaklanjuti.",
+            actionRoute = "help-center",
+            actionLabel = "Lihat Tiket",
+        )
+        return ValidationResult(ok = true) to ticket
     }
 
     fun ensureDriverGreeting(trip: TripRecord) {

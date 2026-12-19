@@ -62,6 +62,7 @@ import com.nusantara.gojekclone.ui.screens.GoBarengMatchScreen
 import com.nusantara.gojekclone.ui.screens.GoBarengTrackingScreen
 import com.nusantara.gojekclone.ui.screens.GoGreenScreen
 import com.nusantara.gojekclone.ui.screens.GoPayWalletScreen
+import com.nusantara.gojekclone.ui.screens.HelpCenterScreen
 import com.nusantara.gojekclone.ui.screens.HomeScreen
 import com.nusantara.gojekclone.ui.screens.LiveGuardianScreen
 import com.nusantara.gojekclone.ui.screens.LoginScreen
@@ -69,6 +70,7 @@ import com.nusantara.gojekclone.ui.screens.NotificationsScreen
 import com.nusantara.gojekclone.ui.screens.OfflineModeScreen
 import com.nusantara.gojekclone.ui.screens.OnboardingScreen
 import com.nusantara.gojekclone.ui.screens.ProfileScreen
+import com.nusantara.gojekclone.ui.screens.QrisPayScreen
 import com.nusantara.gojekclone.ui.screens.TripSummaryScreen
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 
@@ -86,6 +88,8 @@ object Routes {
     const val ACTIVITY = "activity"
     const val NOTIFICATIONS = "notifications"
     const val GOPAY = "gopay"
+    const val QRIS_PAY = "qris-pay"
+    const val HELP = "help-center"
     const val TRIP_SUMMARY = "trip-summary"
     const val GOBARENG = "gobareng"
     const val GOBARENG_TRACKING = "gobareng-tracking"
@@ -152,6 +156,7 @@ fun AppNavGraph(
     val notifications by repository.notifications.collectAsState()
     val savedPlaces by repository.savedPlaces.collectAsState()
     val goPayWallet by repository.goPayWallet.collectAsState()
+    val supportTickets by repository.supportTickets.collectAsState()
     val unreadNotificationsCount = NotificationRules.unreadCount(notifications)
     val activeTripMessages = activeTrip?.let { chatByTrip[it.tripId].orEmpty() }.orEmpty()
     val unreadChatCount = activeTripMessages.count { it.fromDriver && !it.isRead }
@@ -289,6 +294,7 @@ fun AppNavGraph(
                         onOpenActivity = { navController.navigate(Routes.ACTIVITY) },
                         onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
                         onOpenGoPay = { navController.navigate(Routes.GOPAY) },
+                        onOpenQrisPay = { navController.navigate(Routes.QRIS_PAY) },
                         onOpenCommute = {
                             navController.navigate(Routes.COMMUTE) {
                                 popUpTo(Routes.HOME) { saveState = true }
@@ -436,6 +442,7 @@ fun AppNavGraph(
                         onBack = { navController.popBackStack() },
                         onRebook = { svc, dest -> navController.navigate(Routes.booking(svc, dest)) },
                         onOpenGoBareng = { navController.navigate(Routes.GOBARENG) },
+                        onOpenHelpCenter = { navController.navigate(Routes.HELP) },
                     )
                 }
 
@@ -465,7 +472,25 @@ fun AppNavGraph(
                         repository = repository,
                         wallet = goPayWallet,
                         onBack = { navController.popBackStack() },
+                        onOpenQrisPay = { navController.navigate(Routes.QRIS_PAY) },
                         onBookRide = { navController.navigate(Routes.booking(ServiceType.GORIDE)) },
+                    )
+                }
+
+                composable(Routes.QRIS_PAY) {
+                    QrisPayScreen(
+                        repository = repository,
+                        wallet = goPayWallet,
+                        onBack = { navController.popBackStack() },
+                        onOpenGoPayTopUp = { navController.navigate(Routes.GOPAY) },
+                    )
+                }
+
+                composable(Routes.HELP) {
+                    HelpCenterScreen(
+                        repository = repository,
+                        tickets = supportTickets,
+                        onBack = { navController.popBackStack() },
                     )
                 }
 
@@ -522,7 +547,9 @@ fun AppNavGraph(
                         contacts = emergencyContacts,
                         savedPlaces = savedPlaces,
                         completedTripsCount = tripHistory.size,
+                        supportTicketCount = supportTickets.size,
                         onOpenActivity = { navController.navigate(Routes.ACTIVITY) },
+                        onOpenHelpCenter = { navController.navigate(Routes.HELP) },
                         onReplayOnboarding = { navController.navigate(Routes.ONBOARDING) },
                         onSimulateNetwork = { q -> repository.setSimulatedNetwork(q) },
                         onOpenOfflineMode = { navController.navigate(Routes.OFFLINE) },

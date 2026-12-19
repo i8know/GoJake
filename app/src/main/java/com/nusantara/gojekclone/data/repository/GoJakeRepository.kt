@@ -41,6 +41,7 @@ import com.nusantara.gojekclone.domain.model.EcoRewardCatalogItem
 import com.nusantara.gojekclone.domain.model.EcoTripRecord
 import com.nusantara.gojekclone.domain.model.EmergencyContact
 import com.nusantara.gojekclone.domain.model.FallbackChannel
+import com.nusantara.gojekclone.domain.model.GoPayWalletState
 import com.nusantara.gojekclone.domain.model.GuardianSnapshot
 import com.nusantara.gojekclone.domain.model.LatLng
 import com.nusantara.gojekclone.domain.model.NetworkQuality
@@ -56,8 +57,11 @@ import com.nusantara.gojekclone.domain.model.SignalSnapshot
 import com.nusantara.gojekclone.domain.model.SyncState
 import com.nusantara.gojekclone.domain.model.TripRecord
 import com.nusantara.gojekclone.domain.model.VehiclePower
+import com.nusantara.gojekclone.domain.model.WalletTransaction
+import com.nusantara.gojekclone.domain.model.WalletTxType
 import com.nusantara.gojekclone.domain.rules.CommuteDispatchResult
 import com.nusantara.gojekclone.domain.rules.DriverChatRules
+import com.nusantara.gojekclone.domain.rules.GoPayWalletRules
 import com.nusantara.gojekclone.domain.rules.JakartaPlaces
 import com.nusantara.gojekclone.domain.rules.MobilityFeatureRules
 import com.nusantara.gojekclone.domain.rules.NotificationRules
@@ -283,6 +287,15 @@ class GoJakeRepository(
     )
     val savedPlaces: StateFlow<SavedPlacesState> = _savedPlaces.asStateFlow()
 
+    private val _goPayWallet = MutableStateFlow(
+        GoPayWalletState(
+            balance = userPrefs?.getInt("gopay_balance", GoPayWalletRules.DEFAULT_INITIAL_BALANCE)
+                ?: GoPayWalletRules.DEFAULT_INITIAL_BALANCE,
+            transactions = GoPayWalletRules.initialTransactions(),
+        ),
+    )
+    val goPayWallet: StateFlow<GoPayWalletState> = _goPayWallet.asStateFlow()
+
     val signalState: StateFlow<SignalSnapshot> = combine(
         networkMonitor.observeSignal(),
         _manualNetworkOverride,
@@ -486,7 +499,60 @@ class GoJakeRepository(
         )
         localTripDao.upsert(trip.toEntity())
         ensureDriverGreeting(trip)
+        if (paymentMethod == PaymentMethod.GOPAY && fare > 0) {
+            debitGoPayForTrip(
+                serviceLabel = serviceType.label,
+                routeSubtitle = "${origin.trim()} ke ${destination.trim()}",
+                amount = fare,
+            )
+        }
         return trip
+    }
+
+    fun topUpGoPay(amount: Int, channel: String): ValidationResult {
+        val check = GoPayWalletRules.validateTopUp(amount)
+        if (!check.ok) return check
+        val current = _goPayWallet.value
+        val nextBalance = current.balance + amount
+        userPrefs?.edit()?.putInt("gopay_balance", nextBalance)?.apply()
+        val tx = WalletTransaction(
+            txId = "tx-topup-${UUID.randomUUID().toString().take(8)}",
+            type = WalletTxType.TOP_UP,
+            title = "Isi Saldo GoPay",
+            subtitle = "$channel • Berhasil",
+            amountDelta = amount,
+            createdAtEpochMs = System.currentTimeMillis(),
+        )
+        _goPayWallet.value = GoPayWalletState(
+            balance = nextBalance,
+            transactions = listOf(tx) + current.transactions.take(30),
+        )
+        pushNotification(
+            category = NotificationCategory.PROMO,
+            title = "Isi Saldo GoPay Berhasil",
+            body = "Saldo +Rp ${java.text.NumberFormat.getNumberInstance(java.util.Locale("in", "ID")).format(amount)} via $channel sudah masuk.",
+            actionRoute = "gopay",
+            actionLabel = "Lihat Saldo",
+        )
+        return ValidationResult(ok = true)
+    }
+
+    private fun debitGoPayForTrip(serviceLabel: String, routeSubtitle: String, amount: Int) {
+        val current = _goPayWallet.value
+        val nextBalance = (current.balance - amount).coerceAtLeast(0)
+        userPrefs?.edit()?.putInt("gopay_balance", nextBalance)?.apply()
+        val tx = WalletTransaction(
+            txId = "tx-ride-${UUID.randomUUID().toString().take(8)}",
+            type = WalletTxType.RIDE_PAYMENT,
+            title = "Pembayaran $serviceLabel",
+            subtitle = routeSubtitle,
+            amountDelta = -amount,
+            createdAtEpochMs = System.currentTimeMillis(),
+        )
+        _goPayWallet.value = GoPayWalletState(
+            balance = nextBalance,
+            transactions = listOf(tx) + current.transactions.take(30),
+        )
     }
 
     fun ensureDriverGreeting(trip: TripRecord) {

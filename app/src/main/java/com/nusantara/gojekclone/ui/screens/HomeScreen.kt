@@ -23,6 +23,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Apartment
 import androidx.compose.material.icons.filled.Commute
 import androidx.compose.material.icons.filled.DirectionsCar
@@ -69,6 +71,7 @@ import com.nusantara.gojekclone.domain.model.ServiceType
 import com.nusantara.gojekclone.domain.model.SignalSnapshot
 import com.nusantara.gojekclone.domain.model.TripRecord
 import com.nusantara.gojekclone.domain.rules.JakartaPlaces
+import com.nusantara.gojekclone.ui.components.Formatters
 import com.nusantara.gojekclone.ui.components.NetworkBanner
 import com.nusantara.gojekclone.ui.components.PlacePickerSheet
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
@@ -82,6 +85,7 @@ fun HomeScreen(
     activeAlert: SafetyAlertRecord?,
     activeCarpool: CarpoolBookingRecord?,
     ecoWallet: EcoPointWallet,
+    goPayBalance: Int,
     savedPlaces: SavedPlacesState,
     unreadNotificationsCount: Int,
     pendingOfflineCount: Int,
@@ -92,6 +96,7 @@ fun HomeScreen(
     onOpenActiveTrip: () -> Unit,
     onOpenActivity: () -> Unit,
     onOpenNotifications: () -> Unit,
+    onOpenGoPay: () -> Unit,
     onOpenCommute: () -> Unit,
     onOpenGoGreen: () -> Unit,
     onOpenProfile: () -> Unit,
@@ -335,6 +340,77 @@ fun HomeScreen(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            // GoPay Quick Balance & Top-Up Card (signature super-app strip)
+            Surface(
+                onClick = onOpenGoPay,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                color = NusantaraColors.TertiaryBlue,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .background(Color.White.copy(alpha = 0.18f), RoundedCornerShape(10.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.AccountBalanceWallet,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        Column {
+                            Text(
+                                text = "GOPAY",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White.copy(alpha = 0.85f),
+                            )
+                            Text(
+                                text = Formatters.rupiah(goPayBalance),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = Color.White,
+                            )
+                        }
+                    }
+
+                    Surface(
+                        onClick = onOpenGoPay,
+                        shape = RoundedCornerShape(999.dp),
+                        color = Color.White,
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Add,
+                                contentDescription = null,
+                                tint = NusantaraColors.TertiaryBlue,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = "Isi Saldo",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = NusantaraColors.TertiaryBlue,
+                            )
+                        }
+                    }
+                }
+            }
 
             // Active Trip / SOS Card when on trip
             if (activeTrip != null) {

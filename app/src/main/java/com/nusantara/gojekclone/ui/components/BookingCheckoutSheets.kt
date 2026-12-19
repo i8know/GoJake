@@ -66,7 +66,10 @@ fun paymentMethodIcon(method: PaymentMethod): ImageVector = when (method) {
 @Composable
 fun PaymentMethodSheet(
     selected: PaymentMethod,
+    goPayBalance: Int,
+    requiredFare: Int,
     onSelect: (PaymentMethod) -> Unit,
+    onOpenGoPayTopUp: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(
@@ -89,6 +92,15 @@ fun PaymentMethodSheet(
 
             PaymentMethod.entries.forEach { method ->
                 val active = method == selected
+                val isGoPayLow = method == PaymentMethod.GOPAY && goPayBalance < requiredFare
+                val dynamicSubtitle = when (method) {
+                    PaymentMethod.GOPAY -> if (isGoPayLow) {
+                        "Saldo ${Formatters.rupiah(goPayBalance)} (kurang untuk tarif ini)"
+                    } else {
+                        "Saldo ${Formatters.rupiah(goPayBalance)} • Instan"
+                    }
+                    else -> method.subtitle
+                }
                 Surface(
                     onClick = { onSelect(method) },
                     modifier = Modifier.fillMaxWidth(),
@@ -125,9 +137,21 @@ fun PaymentMethodSheet(
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(text = method.label, style = MaterialTheme.typography.titleMedium)
-                            Text(text = method.subtitle, style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                text = dynamicSubtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (isGoPayLow) NusantaraColors.WarningText else NusantaraColors.TextSecondary,
+                            )
                         }
-                        if (active) {
+                        if (isGoPayLow) {
+                            TextButton(onClick = onOpenGoPayTopUp) {
+                                Text(
+                                    text = "Isi Saldo",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = NusantaraColors.TertiaryBlue,
+                                )
+                            }
+                        } else if (active) {
                             Icon(
                                 imageVector = Icons.Filled.CheckCircle,
                                 contentDescription = "Metode terpilih",

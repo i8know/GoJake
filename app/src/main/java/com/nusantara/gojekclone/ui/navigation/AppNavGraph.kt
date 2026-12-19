@@ -61,6 +61,7 @@ import com.nusantara.gojekclone.ui.screens.DriverChatScreen
 import com.nusantara.gojekclone.ui.screens.GoBarengMatchScreen
 import com.nusantara.gojekclone.ui.screens.GoBarengTrackingScreen
 import com.nusantara.gojekclone.ui.screens.GoGreenScreen
+import com.nusantara.gojekclone.ui.screens.GoPayWalletScreen
 import com.nusantara.gojekclone.ui.screens.HomeScreen
 import com.nusantara.gojekclone.ui.screens.LiveGuardianScreen
 import com.nusantara.gojekclone.ui.screens.LoginScreen
@@ -84,6 +85,7 @@ object Routes {
     const val DRIVER_CHAT = "driver-chat"
     const val ACTIVITY = "activity"
     const val NOTIFICATIONS = "notifications"
+    const val GOPAY = "gopay"
     const val TRIP_SUMMARY = "trip-summary"
     const val GOBARENG = "gobareng"
     const val GOBARENG_TRACKING = "gobareng-tracking"
@@ -149,6 +151,7 @@ fun AppNavGraph(
     val driverTypingTripId by repository.driverTypingTripId.collectAsState()
     val notifications by repository.notifications.collectAsState()
     val savedPlaces by repository.savedPlaces.collectAsState()
+    val goPayWallet by repository.goPayWallet.collectAsState()
     val unreadNotificationsCount = NotificationRules.unreadCount(notifications)
     val activeTripMessages = activeTrip?.let { chatByTrip[it.tripId].orEmpty() }.orEmpty()
     val unreadChatCount = activeTripMessages.count { it.fromDriver && !it.isRead }
@@ -274,6 +277,7 @@ fun AppNavGraph(
                         activeAlert = activeAlert,
                         activeCarpool = activeCarpool,
                         ecoWallet = ecoWallet,
+                        goPayBalance = goPayWallet.balance,
                         savedPlaces = savedPlaces,
                         unreadNotificationsCount = unreadNotificationsCount,
                         pendingOfflineCount = offlineOrders.count { it.syncState == SyncState.PEND },
@@ -284,6 +288,7 @@ fun AppNavGraph(
                         onOpenActiveTrip = { navController.navigate(Routes.ACTIVE_TRIP) },
                         onOpenActivity = { navController.navigate(Routes.ACTIVITY) },
                         onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                        onOpenGoPay = { navController.navigate(Routes.GOPAY) },
                         onOpenCommute = {
                             navController.navigate(Routes.COMMUTE) {
                                 popUpTo(Routes.HOME) { saveState = true }
@@ -354,6 +359,7 @@ fun AppNavGraph(
                         repository = repository,
                         initialService = initialSvc,
                         initialDestination = initialDest,
+                        goPayBalance = goPayWallet.balance,
                         signalState = signalState,
                         onBack = { navController.popBackStack() },
                         onTripStarted = {
@@ -362,6 +368,7 @@ fun AppNavGraph(
                             }
                         },
                         onOpenGoBareng = { navController.navigate(Routes.GOBARENG) },
+                        onOpenGoPay = { navController.navigate(Routes.GOPAY) },
                         onRedirectOfflineMode = { navController.navigate(Routes.OFFLINE) },
                     )
                 }
@@ -450,6 +457,15 @@ fun AppNavGraph(
                                 else -> navController.navigate(target)
                             }
                         },
+                    )
+                }
+
+                composable(Routes.GOPAY) {
+                    GoPayWalletScreen(
+                        repository = repository,
+                        wallet = goPayWallet,
+                        onBack = { navController.popBackStack() },
+                        onBookRide = { navController.navigate(Routes.booking(ServiceType.GORIDE)) },
                     )
                 }
 

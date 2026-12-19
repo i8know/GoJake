@@ -60,6 +60,7 @@ import com.nusantara.gojekclone.domain.model.PaymentMethod
 import com.nusantara.gojekclone.domain.model.PromoVoucher
 import com.nusantara.gojekclone.domain.model.ServiceType
 import com.nusantara.gojekclone.domain.model.SignalSnapshot
+import com.nusantara.gojekclone.domain.rules.GoPayWalletRules
 import com.nusantara.gojekclone.domain.rules.JakartaPlaces
 import com.nusantara.gojekclone.domain.rules.MobilityFeatureRules
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
@@ -82,10 +83,12 @@ fun BookingScreen(
     repository: GoJakeRepository,
     initialService: ServiceType,
     initialDestination: String? = null,
+    goPayBalance: Int = GoPayWalletRules.DEFAULT_INITIAL_BALANCE,
     signalState: SignalSnapshot,
     onBack: () -> Unit,
     onTripStarted: () -> Unit,
     onOpenGoBareng: () -> Unit,
+    onOpenGoPay: () -> Unit,
     onRedirectOfflineMode: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
@@ -495,6 +498,44 @@ fun BookingScreen(
                 }
 
                 val degraded = !signalState.isConnected || signalState.recommendLiteMode
+                val goPayInsufficient = paymentMethod == PaymentMethod.GOPAY &&
+                    selectedService != ServiceType.GOBARENG &&
+                    !GoPayWalletRules.canPayWithGoPay(goPayBalance, activeFare)
+                if (goPayInsufficient) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        color = NusantaraColors.WarningBg,
+                        border = BorderStroke(1.dp, NusantaraColors.WarningBorder),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "Saldo GoPay (${Formatters.rupiah(goPayBalance)}) kurang dari tarif.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = NusantaraColors.WarningText,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Surface(
+                                onClick = onOpenGoPay,
+                                shape = RoundedCornerShape(999.dp),
+                                color = NusantaraColors.TertiaryBlue,
+                            ) {
+                                Text(
+                                    text = "Isi Saldo",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                )
+                            }
+                        }
+                    }
+                }
                 Button(
                     enabled = !searchingDriver,
                     onClick = {
@@ -512,6 +553,10 @@ fun BookingScreen(
                             onOpenGoBareng()
                             return@Button
                         }
+                        if (goPayInsufficient) {
+                            onOpenGoPay()
+                            return@Button
+                        }
                         searchingDriver = true
                     },
                     modifier = Modifier
@@ -519,7 +564,11 @@ fun BookingScreen(
                         .heightIn(min = 52.dp),
                     shape = RoundedCornerShape(999.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (degraded) NusantaraColors.WarningText else NusantaraColors.PrimaryFilled,
+                        containerColor = when {
+                            degraded -> NusantaraColors.WarningText
+                            goPayInsufficient -> NusantaraColors.TertiaryBlue
+                            else -> NusantaraColors.PrimaryFilled
+                        },
                         contentColor = Color.White,
                     ),
                 ) {
@@ -528,14 +577,14 @@ fun BookingScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
-                            text = if (degraded) {
-                                "Lanjutkan via Mode Hemat & SMS 3456"
-                            } else {
-                                "Pesan ${selectedService.label} • ${Formatters.rupiah(activeFare)}"
+                            text = when {
+                                degraded -> "Lanjutkan via Mode Hemat & SMS 3456"
+                                goPayInsufficient -> "Isi Saldo GoPay untuk Melanjutkan"
+                                else -> "Pesan ${selectedService.label} • ${Formatters.rupiah(activeFare)}"
                             },
                             style = MaterialTheme.typography.labelLarge,
                         )
-                        if (!degraded && effectiveDiscount > 0) {
+                        if (!degraded && !goPayInsufficient && effectiveDiscount > 0) {
                             Text(
                                 text = Formatters.rupiah(baseActiveFare),
                                 style = MaterialTheme.typography.labelSmall.copy(textDecoration = TextDecoration.LineThrough),
@@ -585,10 +634,16 @@ fun BookingScreen(
     if (showPaymentSheet) {
         PaymentMethodSheet(
             selected = paymentMethod,
+            goPayBalance = goPayBalance,
+            requiredFare = activeFare,
             onSelect = { chosen ->
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 paymentMethod = chosen
                 showPaymentSheet = false
+            },
+            onOpenGoPayTopUp = {
+                showPaymentSheet = false
+                onOpenGoPay()
             },
             onDismiss = { showPaymentSheet = false },
         )

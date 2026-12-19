@@ -285,3 +285,19 @@ data class SavedPlacesState(
     val homeLabel: String = "Rumah (Fatmawati)",
     val officeLabel: String = "SCBD Tower 2, Jakarta Selatan",
 )
+
+enum class WalletTxType { TOP_UP, RIDE_PAYMENT, CASHBACK }
+
+data class WalletTransaction(
+    val txId: String,
+    val type: WalletTxType,
+    val title: String,
+    val subtitle: String,
+    val amountDelta: Int,
+    val createdAtEpochMs: Long,
+)
+
+data class GoPayWalletState(
+    val balance: Int = 185_000,
+    val transactions: List<WalletTransaction> = emptyList(),
+)

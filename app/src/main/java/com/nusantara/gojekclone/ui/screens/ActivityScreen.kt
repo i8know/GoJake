@@ -74,6 +74,7 @@ import com.nusantara.gojekclone.ui.components.ReceiptDashedDivider
 import com.nusantara.gojekclone.ui.components.RouteTimelineCard
 import com.nusantara.gojekclone.ui.components.paymentMethodIcon
 import com.nusantara.gojekclone.ui.components.rememberResponsiveSpec
+import com.nusantara.gojekclone.ui.components.tactilePressScale
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 
 @Composable
@@ -142,7 +143,6 @@ fun ActivityScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
                 color = NusantaraColors.Canvas,
-                border = BorderStroke(1.dp, NusantaraColors.Border),
             ) {
                 Column(
                     modifier = Modifier
@@ -266,7 +266,7 @@ fun ActivityScreen(
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.labelMedium,
-                                color = if (selected) NusantaraColors.PrimaryFilled else NusantaraColors.TextSecondary,
+                                color = if (selected) NusantaraColors.PrimaryInk else NusantaraColors.TextSecondary,
                             )
                         },
                         modifier = Modifier.heightIn(min = 42.dp),
@@ -304,7 +304,7 @@ fun ActivityScreen(
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (selected) NusantaraColors.TertiaryBlue else NusantaraColors.TextSecondary,
+                                color = if (selected) NusantaraColors.TertiaryInk else NusantaraColors.TextSecondary,
                             )
                         },
                         modifier = Modifier.heightIn(min = 38.dp),
@@ -422,18 +422,19 @@ private fun TripHistoryCard(
     onRebook: () -> Unit,
 ) {
     val (svcIcon, svcTint, svcColor) = when (trip.serviceType) {
-        ServiceType.GORIDE -> Triple(Icons.Filled.TwoWheeler, NusantaraColors.PrimaryTint, NusantaraColors.PrimaryFilled)
-        ServiceType.GOCAR -> Triple(Icons.Filled.DirectionsCar, NusantaraColors.PrimaryTint, NusantaraColors.PrimaryFilled)
-        ServiceType.GOGREEN_EV -> Triple(Icons.Filled.Eco, NusantaraColors.EcoTint, NusantaraColors.SecondaryTeal)
-        ServiceType.GOBARENG -> Triple(Icons.Filled.Groups, NusantaraColors.InfoTint, NusantaraColors.TertiaryBlue)
+        ServiceType.GORIDE -> Triple(Icons.Filled.TwoWheeler, NusantaraColors.PrimaryTint, NusantaraColors.PrimaryInk)
+        ServiceType.GOCAR -> Triple(Icons.Filled.DirectionsCar, NusantaraColors.PrimaryTint, NusantaraColors.PrimaryInk)
+        ServiceType.GOGREEN_EV -> Triple(Icons.Filled.Eco, NusantaraColors.EcoTint, NusantaraColors.SecondaryInk)
+        ServiceType.GOBARENG -> Triple(Icons.Filled.Groups, NusantaraColors.InfoTint, NusantaraColors.TertiaryInk)
     }
 
     Surface(
         onClick = onOpenReceipt,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .tactilePressScale(0.985f),
         shape = RoundedCornerShape(18.dp),
         color = NusantaraColors.Canvas,
-        border = BorderStroke(1.dp, NusantaraColors.Border),
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
@@ -517,7 +518,7 @@ private fun TripHistoryCard(
                     Text(
                         text = meta,
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (trip.promoDiscount > 0) NusantaraColors.PrimaryFilled else NusantaraColors.TextSecondary,
+                        color = if (trip.promoDiscount > 0) NusantaraColors.PrimaryInk else NusantaraColors.TextSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -624,7 +625,6 @@ private fun TripReceiptBottomSheet(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
                 color = NusantaraColors.SurfaceCard,
-                border = BorderStroke(1.dp, NusantaraColors.Border),
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val subtotal = trip.finalFare + trip.promoDiscount

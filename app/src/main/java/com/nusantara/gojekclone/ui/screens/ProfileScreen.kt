@@ -152,7 +152,6 @@ fun ProfileScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             color = NusantaraColors.Canvas,
-            border = BorderStroke(1.dp, NusantaraColors.Border),
         ) {
             Row(
                 modifier = Modifier.padding(16.dp),
@@ -182,7 +181,7 @@ fun ProfileScreen(
                         Text(
                             text = if (authState.isSandboxMode) "Mode Sandbox Lokal" else "Akun Terverifikasi",
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (authState.isSandboxMode) NusantaraColors.WarningText else NusantaraColors.PrimaryFilled,
+                            color = if (authState.isSandboxMode) NusantaraColors.WarningText else NusantaraColors.PrimaryInk,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                         )
                     }
@@ -210,7 +209,6 @@ fun ProfileScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
             color = NusantaraColors.Canvas,
-            border = BorderStroke(1.dp, NusantaraColors.Border),
         ) {
             Column(
                 modifier = Modifier.padding(14.dp),
@@ -262,7 +260,6 @@ fun ProfileScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
             color = NusantaraColors.Canvas,
-            border = BorderStroke(1.dp, NusantaraColors.Border),
         ) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(text = "Alamat Tersimpan (Pintasan Beranda)", style = MaterialTheme.typography.titleMedium)
@@ -354,7 +351,6 @@ fun ProfileScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
             color = NusantaraColors.Canvas,
-            border = BorderStroke(1.dp, NusantaraColors.Border),
         ) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
@@ -423,10 +419,6 @@ fun ProfileScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
             color = if (nightSafetyMode) NusantaraColors.SurfaceDark else NusantaraColors.Canvas,
-            border = BorderStroke(
-                width = 1.dp,
-                color = if (nightSafetyMode) NusantaraColors.SurfaceDark else NusantaraColors.Border,
-            ),
         ) {
             Row(
                 modifier = Modifier
@@ -447,7 +439,7 @@ fun ProfileScreen(
                     Icon(
                         imageVector = Icons.Filled.NightsStay,
                         contentDescription = null,
-                        tint = if (nightSafetyMode) Color.White else NusantaraColors.PrimaryFilled,
+                        tint = if (nightSafetyMode) Color.White else NusantaraColors.PrimaryInk,
                         modifier = Modifier.size(20.dp),
                     )
                 }
@@ -500,48 +492,57 @@ fun ProfileScreen(
                 description = "Tambahkan hingga 3 kontak keluarga atau teman terpercaya agar mereka menerima tautan Live Guardian saat darurat.",
             )
         } else {
-            contacts.forEach { contact ->
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    color = NusantaraColors.Canvas,
-                    border = BorderStroke(1.dp, NusantaraColors.Border),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Box(
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                color = NusantaraColors.Canvas,
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    contacts.forEachIndexed { idx, contact ->
+                        Row(
                             modifier = Modifier
-                                .size(40.dp)
-                                .background(NusantaraColors.PrimaryTint, CircleShape),
-                            contentAlignment = Alignment.Center,
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Text(
-                                text = contact.name.take(1).uppercase(),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = NusantaraColors.PrimaryInk,
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .background(NusantaraColors.PrimaryTint, CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = contact.name.take(1).uppercase(),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = NusantaraColors.PrimaryInk,
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(text = contact.name, style = MaterialTheme.typography.titleMedium)
+                                Text(text = "${contact.phone} • ${contact.relation}", style = MaterialTheme.typography.bodySmall)
+                            }
+                            IconButton(
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    scope.launch {
+                                        repository.deleteEmergencyContact(contact.contactId)
+                                        snackbarHostState.showSnackbar("Kontak ${contact.name} dihapus.")
+                                    }
+                                },
+                                modifier = Modifier.size(48.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Delete,
+                                    contentDescription = "Hapus kontak ${contact.name}",
+                                    tint = NusantaraColors.AlertInk,
+                                )
+                            }
                         }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(text = contact.name, style = MaterialTheme.typography.titleMedium)
-                            Text(text = "${contact.phone} • ${contact.relation}", style = MaterialTheme.typography.bodySmall)
-                        }
-                        IconButton(
-                            onClick = {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                scope.launch {
-                                    repository.deleteEmergencyContact(contact.contactId)
-                                    snackbarHostState.showSnackbar("Kontak ${contact.name} dihapus.")
-                                }
-                            },
-                            modifier = Modifier.size(48.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Delete,
-                                contentDescription = "Hapus kontak ${contact.name}",
-                                tint = NusantaraColors.AlertInk,
+                        if (idx < contacts.lastIndex) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 14.dp),
+                                color = NusantaraColors.Border,
                             )
                         }
                     }
@@ -554,7 +555,6 @@ fun ProfileScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
                 color = NusantaraColors.Canvas,
-                border = BorderStroke(1.dp, NusantaraColors.Border),
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(text = "Tambah Kontak Darurat", style = MaterialTheme.typography.titleMedium)
@@ -624,153 +624,63 @@ fun ProfileScreen(
             }
         }
 
-        // Promo & Voucher Hub Shortcut Row
-        Surface(
-            onClick = onOpenPromoHub,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = NusantaraColors.Canvas,
-            border = BorderStroke(1.dp, NusantaraColors.Border),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 58.dp)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Icon(Icons.Filled.LocalOffer, contentDescription = null, tint = NusantaraColors.PrimaryInk)
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (ecoVoucherCount > 0) "Promo & Voucher Saya ($ecoVoucherCount GoGreen)" else "Promo & Voucher Saya",
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                    Text(text = "Salin kode promo perjalanan dan voucher Eco-Points aktif", style = MaterialTheme.typography.bodySmall)
-                }
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = "Buka Promo dan Voucher Saya",
-                    tint = NusantaraColors.TextSecondary,
-                )
-            }
-        }
+        Text(text = "Pengaturan & Layanan", style = MaterialTheme.typography.titleMedium)
 
-        // Trip History & Receipt Shortcut Row
+        // Unified Grouped Settings & Shortcuts Card (replaces 5 bordered boxes)
         Surface(
-            onClick = onOpenActivity,
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(18.dp),
             color = NusantaraColors.Canvas,
-            border = BorderStroke(1.dp, NusantaraColors.Border),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 58.dp)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Icon(Icons.Filled.History, contentDescription = null, tint = NusantaraColors.PrimaryInk)
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(text = "Riwayat Perjalanan ($completedTripsCount)", style = MaterialTheme.typography.labelLarge)
-                    Text(text = "Lihat struk pembayaran & pesan ulang rute 1-ketuk", style = MaterialTheme.typography.bodySmall)
-                }
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = "Buka Riwayat Perjalanan",
-                    tint = NusantaraColors.TextSecondary,
+            Column(modifier = Modifier.fillMaxWidth()) {
+                ProfileShortcutRow(
+                    icon = Icons.Filled.LocalOffer,
+                    iconTint = NusantaraColors.PrimaryInk,
+                    iconBg = NusantaraColors.PrimaryTint,
+                    title = if (ecoVoucherCount > 0) "Promo & Voucher Saya ($ecoVoucherCount GoGreen)" else "Promo & Voucher Saya",
+                    subtitle = "Salin kode promo perjalanan dan voucher Eco-Points aktif",
+                    contentDesc = "Buka Promo dan Voucher Saya",
+                    onClick = onOpenPromoHub,
                 )
-            }
-        }
-
-        // Low-Signal Mode Shortcut Row
-        Surface(
-            onClick = onOpenOfflineMode,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = NusantaraColors.Canvas,
-            border = BorderStroke(1.dp, NusantaraColors.Border),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 58.dp)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Icon(Icons.Filled.SignalCellularAlt, contentDescription = null, tint = NusantaraColors.SecondaryInk)
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(text = "Mode Sinyal Lemah & SMS 3456", style = MaterialTheme.typography.labelLarge)
-                    Text(text = "Antrean pesanan hemat data saat koneksi terbatas", style = MaterialTheme.typography.bodySmall)
-                }
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = "Buka Mode Sinyal Lemah",
-                    tint = NusantaraColors.TextSecondary,
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp), color = NusantaraColors.Border)
+                ProfileShortcutRow(
+                    icon = Icons.Filled.History,
+                    iconTint = NusantaraColors.PrimaryInk,
+                    iconBg = NusantaraColors.PrimaryTint,
+                    title = "Riwayat Perjalanan ($completedTripsCount)",
+                    subtitle = "Lihat struk pembayaran & pesan ulang rute 1-ketuk",
+                    contentDesc = "Buka Riwayat Perjalanan",
+                    onClick = onOpenActivity,
                 )
-            }
-        }
-
-        // Help Center & Issue Reporting Shortcut Row
-        Surface(
-            onClick = onOpenHelpCenter,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = NusantaraColors.Canvas,
-            border = BorderStroke(1.dp, NusantaraColors.Border),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 58.dp)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Icon(Icons.Filled.SupportAgent, contentDescription = null, tint = NusantaraColors.PrimaryInk)
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (supportTicketCount > 0) "Bantuan GoJake ($supportTicketCount tiket)" else "Bantuan GoJake & Laporan Kendala",
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                    Text(text = "FAQ perjalanan, barang tertinggal, dan kontak Satgas 1193", style = MaterialTheme.typography.bodySmall)
-                }
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = "Buka Pusat Bantuan GoJake",
-                    tint = NusantaraColors.TextSecondary,
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp), color = NusantaraColors.Border)
+                ProfileShortcutRow(
+                    icon = Icons.Filled.SignalCellularAlt,
+                    iconTint = NusantaraColors.SecondaryInk,
+                    iconBg = NusantaraColors.EcoTint,
+                    title = "Mode Sinyal Lemah & SMS 3456",
+                    subtitle = "Antrean pesanan hemat data saat koneksi terbatas",
+                    contentDesc = "Buka Mode Sinyal Lemah",
+                    onClick = onOpenOfflineMode,
                 )
-            }
-        }
-
-        // Replay Onboarding Guide Shortcut Row
-        Surface(
-            onClick = onReplayOnboarding,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = NusantaraColors.Canvas,
-            border = BorderStroke(1.dp, NusantaraColors.Border),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 58.dp)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Icon(Icons.Filled.Info, contentDescription = null, tint = NusantaraColors.TertiaryInk)
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(text = "Lihat Panduan Fitur GoJake", style = MaterialTheme.typography.labelLarge)
-                    Text(text = "Putar ulang pengenalan 3 fitur unggulan (GoSafe, GoBareng, GoGreen)", style = MaterialTheme.typography.bodySmall)
-                }
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = "Buka panduan fitur GoJake",
-                    tint = NusantaraColors.TextSecondary,
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp), color = NusantaraColors.Border)
+                ProfileShortcutRow(
+                    icon = Icons.Filled.SupportAgent,
+                    iconTint = NusantaraColors.PrimaryInk,
+                    iconBg = NusantaraColors.PrimaryTint,
+                    title = if (supportTicketCount > 0) "Bantuan GoJake ($supportTicketCount tiket)" else "Bantuan GoJake & Laporan Kendala",
+                    subtitle = "FAQ perjalanan, barang tertinggal, dan kontak Satgas 1193",
+                    contentDesc = "Buka Pusat Bantuan GoJake",
+                    onClick = onOpenHelpCenter,
+                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp), color = NusantaraColors.Border)
+                ProfileShortcutRow(
+                    icon = Icons.Filled.Info,
+                    iconTint = NusantaraColors.TertiaryInk,
+                    iconBg = NusantaraColors.InfoTint,
+                    title = "Lihat Panduan Fitur GoJake",
+                    subtitle = "Putar ulang pengenalan 3 fitur unggulan (GoSafe, GoBareng, GoGreen)",
+                    contentDesc = "Buka panduan fitur GoJake",
+                    onClick = onReplayOnboarding,
                 )
             }
         }
@@ -781,7 +691,6 @@ fun ProfileScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(14.dp),
             color = NusantaraColors.SurfaceCard,
-            border = BorderStroke(1.dp, NusantaraColors.Border),
         ) {
             Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                 Row(
@@ -825,7 +734,7 @@ fun ProfileScreen(
                                                 NetworkQuality.OFFLINE -> "Offline"
                                             },
                                             style = MaterialTheme.typography.labelMedium,
-                                            color = if (selected) NusantaraColors.PrimaryFilled else NusantaraColors.TextSecondary,
+                                            color = if (selected) NusantaraColors.PrimaryInk else NusantaraColors.TextSecondary,
                                         )
                                     },
                                     modifier = Modifier.heightIn(min = 44.dp),
@@ -909,6 +818,55 @@ fun ProfileScreen(
             },
             onDismiss = { showEditProfileSheet = false },
         )
+    }
+}
+
+@Composable
+private fun ProfileShortcutRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    iconTint: Color,
+    iconBg: Color,
+    title: String,
+    subtitle: String,
+    contentDesc: String,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        color = Color.Transparent,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 60.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .background(iconBg, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(19.dp),
+                )
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(text = title, style = MaterialTheme.typography.labelLarge)
+                Text(text = subtitle, style = MaterialTheme.typography.bodySmall)
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = contentDesc,
+                tint = NusantaraColors.TextSecondary,
+            )
+        }
     }
 }
 

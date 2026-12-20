@@ -241,7 +241,6 @@ fun GoGreenScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
             color = NusantaraColors.Canvas,
-            border = BorderStroke(1.dp, NusantaraColors.Border),
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
@@ -281,7 +280,7 @@ fun GoGreenScreen(
                         Text(
                             text = "${String.format("%.1f", value)} kg",
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (idx == weeklyBars.lastIndex) NusantaraColors.SecondaryTeal else NusantaraColors.TextSecondary,
+                            color = if (idx == weeklyBars.lastIndex) NusantaraColors.SecondaryInk else NusantaraColors.TextSecondary,
                         )
                     }
                 }
@@ -325,7 +324,7 @@ fun GoGreenScreen(
                         Text(
                             text = label,
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (idx == 3) NusantaraColors.SecondaryTeal else NusantaraColors.TextSecondary,
+                            color = if (idx == 3) NusantaraColors.SecondaryInk else NusantaraColors.TextSecondary,
                         )
                     }
                 }
@@ -373,11 +372,12 @@ fun GoGreenScreen(
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(18.dp),
-                            color = if (mission.isClaimed) NusantaraColors.EcoTint.copy(alpha = 0.5f) else NusantaraColors.Canvas,
-                            border = BorderStroke(
-                                width = if (canClaim) 1.5.dp else 1.dp,
-                                color = if (canClaim || mission.isClaimed) NusantaraColors.SecondaryTeal else NusantaraColors.Border,
-                            ),
+                            color = if (mission.isClaimed) NusantaraColors.EcoTint.copy(alpha = 0.55f) else NusantaraColors.Canvas,
+                            border = if (canClaim || mission.isClaimed) {
+                                BorderStroke(if (canClaim) 1.5.dp else 1.dp, NusantaraColors.SecondaryTeal)
+                            } else {
+                                null
+                            },
                         ) {
                             Column(
                                 modifier = Modifier.padding(14.dp),
@@ -508,7 +508,6 @@ fun GoGreenScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(18.dp),
                     color = NusantaraColors.Canvas,
-                    border = BorderStroke(1.dp, NusantaraColors.Border),
                 ) {
                     Row(
                         modifier = Modifier
@@ -630,7 +629,6 @@ fun GoGreenScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
                         color = NusantaraColors.Canvas,
-                        border = BorderStroke(1.dp, NusantaraColors.Border),
                     ) {
                         Row(
                             modifier = Modifier

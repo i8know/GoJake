@@ -203,7 +203,7 @@ fun AppNavGraph(
     val showNavRail = showMainNav && responsive.useNavigationRail
 
     LaunchedEffect(currentRoute) {
-        onDarkHeroHeaderChanged(currentRoute == Routes.HOME || currentRoute == Routes.LOGIN)
+        onDarkHeroHeaderChanged(currentRoute in setOf(Routes.HOME, Routes.LOGIN, Routes.ONBOARDING))
     }
 
     LaunchedEffect(incomingGuardianToken) {

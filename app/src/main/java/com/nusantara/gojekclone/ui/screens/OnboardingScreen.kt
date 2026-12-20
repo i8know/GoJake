@@ -3,7 +3,6 @@ package com.nusantara.gojekclone.ui.screens
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -20,10 +19,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Eco
@@ -45,6 +47,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -65,7 +71,8 @@ private data class OnboardingSlide(
     val pillFg: Color,
 )
 
-private val ONBOARDING_SLIDES = listOf(
+@Composable
+private fun onboardingSlides(): List<OnboardingSlide> = listOf(
     OnboardingSlide(
         badge = "PERLINDUNGAN GOSAFE 24/7",
         title = "Perjalanan Aman Setiap Saat",
@@ -75,7 +82,7 @@ private val ONBOARDING_SLIDES = listOf(
         topColor = NusantaraColors.PrimaryFilled,
         bottomColor = NusantaraColors.PrimaryDeep,
         pillBg = NusantaraColors.PrimaryTint,
-        pillFg = NusantaraColors.PrimaryFilled,
+        pillFg = NusantaraColors.PrimaryInk,
     ),
     OnboardingSlide(
         badge = "GOBARENG & GOCOMMUTE",
@@ -86,7 +93,7 @@ private val ONBOARDING_SLIDES = listOf(
         topColor = NusantaraColors.TertiaryBlue,
         bottomColor = Color(0xFF00485A),
         pillBg = NusantaraColors.InfoTint,
-        pillFg = NusantaraColors.TertiaryBlue,
+        pillFg = NusantaraColors.TertiaryInk,
     ),
     OnboardingSlide(
         badge = "GOGREEN EV & MODE HEMAT",
@@ -97,7 +104,7 @@ private val ONBOARDING_SLIDES = listOf(
         topColor = NusantaraColors.SecondaryTeal,
         bottomColor = NusantaraColors.SecondaryTealDeep,
         pillBg = NusantaraColors.EcoTint,
-        pillFg = NusantaraColors.SecondaryTeal,
+        pillFg = NusantaraColors.SecondaryInk,
     ),
 )
 
@@ -105,11 +112,12 @@ private val ONBOARDING_SLIDES = listOf(
 fun OnboardingScreen(
     onFinished: () -> Unit,
 ) {
-    val pagerState = rememberPagerState(pageCount = { ONBOARDING_SLIDES.size })
+    val slides = onboardingSlides()
+    val pagerState = rememberPagerState(pageCount = { slides.size })
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
-    val currentSlide = ONBOARDING_SLIDES[pagerState.currentPage]
-    val isLastPage = pagerState.currentPage == ONBOARDING_SLIDES.lastIndex
+    val currentSlide = slides[pagerState.currentPage]
+    val isLastPage = pagerState.currentPage == slides.lastIndex
 
     val ctaColor by animateColorAsState(
         targetValue = currentSlide.topColor,
@@ -122,6 +130,7 @@ fun OnboardingScreen(
             .fillMaxSize()
             .background(NusantaraColors.Canvas)
             .navigationBarsPadding(),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // Upper Curved Hero Pager
         HorizontalPager(
@@ -130,7 +139,7 @@ fun OnboardingScreen(
                 .weight(1f)
                 .fillMaxWidth(),
         ) { pageIdx ->
-            val slide = ONBOARDING_SLIDES[pageIdx]
+            val slide = slides[pageIdx]
             Column(
                 modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -144,6 +153,8 @@ fun OnboardingScreen(
                         .background(Brush.verticalGradient(listOf(slide.topColor, slide.bottomColor))),
                 ) {
                     Canvas(modifier = Modifier.fillMaxSize()) {
+                        val cx = size.width * 0.5f
+                        val cy = size.height * 0.54f
                         drawCircle(
                             color = Color.White.copy(alpha = 0.08f),
                             radius = size.width * 0.48f,
@@ -154,17 +165,84 @@ fun OnboardingScreen(
                             radius = size.width * 0.34f,
                             center = Offset(size.width * 0.12f, size.height * 0.88f),
                         )
-                        drawCircle(
-                            color = Color.White.copy(alpha = 0.07f),
-                            radius = size.minDimension * 0.36f,
-                            center = Offset(size.width * 0.5f, size.height * 0.54f),
-                        )
+                        // Product-connected Nusantara route / shield / EV vector motifs
+                        when (pageIdx) {
+                            0 -> {
+                                // GoSafe radar protection rings + safe route trace
+                                listOf(0.28f, 0.40f, 0.52f).forEachIndexed { ringIdx, scale ->
+                                    drawCircle(
+                                        color = Color.White.copy(alpha = 0.14f - ringIdx * 0.03f),
+                                        radius = size.minDimension * scale,
+                                        center = Offset(cx, cy),
+                                        style = Stroke(width = 1.5.dp.toPx()),
+                                    )
+                                }
+                                val route = Path().apply {
+                                    moveTo(size.width * 0.14f, size.height * 0.78f)
+                                    cubicTo(
+                                        size.width * 0.32f,
+                                        size.height * 0.66f,
+                                        size.width * 0.66f,
+                                        size.height * 0.44f,
+                                        size.width * 0.86f,
+                                        size.height * 0.28f,
+                                    )
+                                }
+                                drawPath(
+                                    path = route,
+                                    color = Color.White.copy(alpha = 0.22f),
+                                    style = Stroke(
+                                        width = 2.5.dp.toPx(),
+                                        cap = StrokeCap.Round,
+                                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f)),
+                                    ),
+                                )
+                                drawCircle(Color.White.copy(alpha = 0.45f), 5.dp.toPx(), Offset(size.width * 0.14f, size.height * 0.78f))
+                                drawCircle(Color.White.copy(alpha = 0.45f), 5.dp.toPx(), Offset(size.width * 0.86f, size.height * 0.28f))
+                            }
+                            1 -> {
+                                // GoBareng shared-corridor carpool curves + 3 pickup nodes
+                                val mainLine = Path().apply {
+                                    moveTo(size.width * 0.12f, size.height * 0.74f)
+                                    cubicTo(size.width * 0.38f, size.height * 0.62f, size.width * 0.62f, size.height * 0.42f, size.width * 0.88f, size.height * 0.30f)
+                                }
+                                val branchLine = Path().apply {
+                                    moveTo(size.width * 0.16f, size.height * 0.36f)
+                                    cubicTo(size.width * 0.34f, size.height * 0.44f, size.width * 0.42f, size.height * 0.56f, size.width * 0.50f, size.height * 0.54f)
+                                }
+                                drawPath(mainLine, Color.White.copy(alpha = 0.22f), style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
+                                drawPath(branchLine, Color.White.copy(alpha = 0.18f), style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+                                listOf(
+                                    Offset(size.width * 0.12f, size.height * 0.74f),
+                                    Offset(size.width * 0.16f, size.height * 0.36f),
+                                    Offset(size.width * 0.88f, size.height * 0.30f),
+                                ).forEach { pt ->
+                                    drawCircle(Color.White.copy(alpha = 0.42f), 5.dp.toPx(), pt)
+                                }
+                            }
+                            else -> {
+                                // GoGreen clean EV energy arcs
+                                listOf(0.32f, 0.46f).forEachIndexed { idx, scale ->
+                                    drawCircle(
+                                        color = Color.White.copy(alpha = 0.14f - idx * 0.04f),
+                                        radius = size.minDimension * scale,
+                                        center = Offset(cx, cy),
+                                        style = Stroke(
+                                            width = 2.dp.toPx(),
+                                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(18f, 14f)),
+                                        ),
+                                    )
+                                }
+                            }
+                        }
                     }
 
                     // Top Brand + Skip bar
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .widthIn(max = 520.dp)
+                            .align(Alignment.TopCenter)
                             .statusBarsPadding()
                             .padding(horizontal = 16.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -223,11 +301,13 @@ fun OnboardingScreen(
                     }
                 }
 
-                // Lower Typography & Feature Pills
+                // Lower Typography & Feature Pills (scrollable for compact screens / large font scales)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .widthIn(max = 520.dp)
                         .weight(0.95f)
+                        .verticalScroll(rememberScrollState())
                         .padding(horizontal = 24.dp, vertical = 22.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -268,13 +348,12 @@ fun OnboardingScreen(
                             Surface(
                                 shape = RoundedCornerShape(999.dp),
                                 color = NusantaraColors.SurfaceCard,
-                                border = BorderStroke(1.dp, NusantaraColors.Border),
                             ) {
                                 Text(
                                     text = chip,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = NusantaraColors.TextPrimary,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
                                 )
                             }
                         }
@@ -287,6 +366,7 @@ fun OnboardingScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .widthIn(max = 520.dp)
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -295,7 +375,7 @@ fun OnboardingScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ONBOARDING_SLIDES.indices.forEach { idx ->
+                slides.indices.forEach { idx ->
                     val selected = idx == pagerState.currentPage
                     val dotWidth by animateDpAsState(
                         targetValue = if (selected) 26.dp else 8.dp,

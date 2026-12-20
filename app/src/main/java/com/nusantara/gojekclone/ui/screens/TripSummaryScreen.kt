@@ -138,7 +138,6 @@ fun TripSummaryScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             color = NusantaraColors.Canvas,
-            border = BorderStroke(1.dp, NusantaraColors.Border),
         ) {
             Column(
                 modifier = Modifier.padding(18.dp),
@@ -194,7 +193,6 @@ fun TripSummaryScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
             color = NusantaraColors.Canvas,
-            border = BorderStroke(1.dp, NusantaraColors.Border),
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
@@ -297,7 +295,6 @@ fun TripSummaryScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
             color = NusantaraColors.Canvas,
-            border = BorderStroke(1.dp, NusantaraColors.Border),
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 DriverProfileCard(driver = trip.driver)
@@ -360,7 +357,7 @@ fun TripSummaryScreen(
                                 Text(
                                     text = tag,
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = if (active) NusantaraColors.PrimaryFilled else NusantaraColors.TextSecondary,
+                                    color = if (active) NusantaraColors.PrimaryInk else NusantaraColors.TextSecondary,
                                 )
                             },
                             modifier = Modifier.heightIn(min = 42.dp),
@@ -400,13 +397,13 @@ fun TripSummaryScreen(
                                 Icon(
                                     imageVector = if (tipAlreadyPaid > 0) Icons.Filled.CheckCircle else Icons.Filled.AccountBalanceWallet,
                                     contentDescription = null,
-                                    tint = if (tipAlreadyPaid > 0) NusantaraColors.PrimaryFilled else NusantaraColors.TertiaryBlue,
+                                    tint = if (tipAlreadyPaid > 0) NusantaraColors.PrimaryInk else NusantaraColors.TertiaryInk,
                                     modifier = Modifier.size(18.dp),
                                 )
                                 Text(
                                     text = if (tipAlreadyPaid > 0) "Tip Mitra Terkirim" else "Beri Tip via GoPay",
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = if (tipAlreadyPaid > 0) NusantaraColors.PrimaryFilled else NusantaraColors.TertiaryBlue,
+                                    color = if (tipAlreadyPaid > 0) NusantaraColors.PrimaryInk else NusantaraColors.TertiaryInk,
                                 )
                             }
                             if (tipAlreadyPaid == 0) {

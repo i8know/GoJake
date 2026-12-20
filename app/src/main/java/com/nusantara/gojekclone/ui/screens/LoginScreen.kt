@@ -18,10 +18,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -57,6 +60,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -99,92 +105,116 @@ fun LoginScreen(
             .fillMaxSize()
             .background(NusantaraColors.ScreenBg)
             .navigationBarsPadding()
+            .imePadding()
             .verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // Curved Nusantara Brand Hero Banner
-        Box(modifier = Modifier.fillMaxWidth()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(216.dp)
-                    .clip(RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp))
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(NusantaraColors.PrimaryFilled, NusantaraColors.PrimaryDeep),
-                        ),
+        // Dynamic Edge-to-Edge Curved Nusantara Brand Hero Banner
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(NusantaraColors.PrimaryFilled, NusantaraColors.PrimaryDeep),
                     ),
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawCircle(
-                        color = Color.White.copy(alpha = 0.08f),
-                        radius = size.width * 0.44f,
-                        center = Offset(size.width * 0.90f, size.height * 0.14f),
-                    )
-                    drawCircle(
-                        color = Color.White.copy(alpha = 0.05f),
-                        radius = size.width * 0.28f,
-                        center = Offset(size.width * 0.08f, size.height * 0.92f),
-                    )
-                }
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(horizontal = 20.dp, vertical = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .background(Color.White.copy(alpha = 0.18f), CircleShape),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.DirectionsCar,
-                                contentDescription = "Logo GoJake",
-                                tint = Color.White,
-                                modifier = Modifier.size(26.dp),
-                            )
-                        }
-                        Column {
-                            Text(
-                                text = "GoJake",
-                                style = MaterialTheme.typography.headlineLarge,
-                                color = Color.White,
-                            )
-                            Text(
-                                text = "Mobilitas Harian & Perlindungan GoSafe",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color.White.copy(alpha = 0.88f),
-                            )
-                        }
-                    }
-                    Text(
-                        text = when (activeTab) {
-                            AuthTab.SIGN_IN -> "Selamat datang kembali"
-                            AuthTab.SIGN_UP -> "Buat akun GoJake baru"
-                            AuthTab.EMAIL_OTP -> "Masuk cepat lewat kode OTP"
-                        },
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = Color.White,
+                ),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Canvas(modifier = Modifier.matchParentSize()) {
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.08f),
+                    radius = size.width * 0.44f,
+                    center = Offset(size.width * 0.90f, size.height * 0.14f),
+                )
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.05f),
+                    radius = size.width * 0.28f,
+                    center = Offset(size.width * 0.08f, size.height * 0.92f),
+                )
+                val routePath = Path().apply {
+                    moveTo(size.width * 0.64f, size.height * 0.94f)
+                    cubicTo(
+                        size.width * 0.72f,
+                        size.height * 0.52f,
+                        size.width * 0.84f,
+                        size.height * 0.46f,
+                        size.width * 0.96f,
+                        size.height * 0.18f,
                     )
                 }
+                drawPath(
+                    path = routePath,
+                    color = Color.White.copy(alpha = 0.12f),
+                    style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round),
+                )
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.22f),
+                    radius = 5.dp.toPx(),
+                    center = Offset(size.width * 0.85f, size.height * 0.36f),
+                )
             }
-
-            // Overlapping White Auth Form Card
-            Surface(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 178.dp, bottom = 20.dp),
-                shape = RoundedCornerShape(24.dp),
-                color = NusantaraColors.Canvas,
-                shadowElevation = 6.dp,
-                border = BorderStroke(1.dp, NusantaraColors.Border.copy(alpha = 0.7f)),
+                    .widthIn(max = 520.dp)
+                    .statusBarsPadding()
+                    .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 54.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .background(Color.White.copy(alpha = 0.18f), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.DirectionsCar,
+                            contentDescription = "Logo GoJake",
+                            tint = Color.White,
+                            modifier = Modifier.size(26.dp),
+                        )
+                    }
+                    Column {
+                        Text(
+                            text = "GoJake",
+                            style = MaterialTheme.typography.headlineLarge,
+                            color = Color.White,
+                        )
+                        Text(
+                            text = "Mobilitas Harian & Perlindungan GoSafe",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.88f),
+                        )
+                    }
+                }
+                Text(
+                    text = when (activeTab) {
+                        AuthTab.SIGN_IN -> "Selamat datang kembali"
+                        AuthTab.SIGN_UP -> "Buat akun GoJake baru"
+                        AuthTab.EMAIL_OTP -> "Masuk cepat lewat kode OTP"
+                    },
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = Color.White,
+                )
+            }
+        }
+
+        // Overlapping Elevated Auth Form Card (dynamically anchored below hero, centered on tablets)
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 520.dp)
+                .offset(y = (-30).dp)
+                .padding(horizontal = 16.dp),
+            shape = RoundedCornerShape(24.dp),
+            color = NusantaraColors.Canvas,
+            shadowElevation = 6.dp,
+        ) {
                 Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 20.dp)) {
                     Text(
                         text = "Pesan GoRide, GoCar, GoBareng, dan pantau rute aman dalam satu aplikasi.",
@@ -430,7 +460,6 @@ fun LoginScreen(
                 color = NusantaraColors.TextPrimary,
             )
         }
-                }
             }
         }
     }

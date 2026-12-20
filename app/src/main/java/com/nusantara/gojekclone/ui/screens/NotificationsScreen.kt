@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,7 +51,12 @@ import com.nusantara.gojekclone.domain.rules.NotificationRules
 import com.nusantara.gojekclone.ui.components.AppTopBar
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
 import com.nusantara.gojekclone.ui.components.Formatters
+import com.nusantara.gojekclone.ui.components.rememberResponsiveSpec
+import com.nusantara.gojekclone.ui.components.tactilePressScale
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 @Composable
 fun NotificationsScreen(
@@ -61,10 +67,18 @@ fun NotificationsScreen(
     onNavigateRoute: (String) -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
+    val spec = rememberResponsiveSpec()
     var selectedCategory by remember { mutableStateOf<NotificationCategory?>(null) }
     val unread = NotificationRules.unreadCount(items)
     val filtered = remember(items, selectedCategory) {
         NotificationRules.filterByCategory(items, selectedCategory)
+    }
+    val (todayItems, earlierItems) = remember(filtered) {
+        val today = LocalDate.now()
+        val zone = ZoneId.systemDefault()
+        filtered.partition { notif ->
+            Instant.ofEpochMilli(notif.createdAtEpochMs).atZone(zone).toLocalDate() == today
+        }
     }
 
     Column(
@@ -95,11 +109,18 @@ fun NotificationsScreen(
             },
         )
 
-        Column(
+        Box(
             modifier = Modifier
                 .weight(1f)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = spec.maxContentWidthDp.dp)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(horizontal = spec.horizontalPaddingDp.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val categories: List<Pair<NotificationCategory?, String>> = listOf(
@@ -127,7 +148,7 @@ fun NotificationsScreen(
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.labelMedium,
-                                color = if (selected) NusantaraColors.PrimaryFilled else NusantaraColors.TextSecondary,
+                                color = if (selected) NusantaraColors.PrimaryInk else NusantaraColors.TextSecondary,
                             )
                         },
                         modifier = Modifier.heightIn(min = 42.dp),
@@ -150,19 +171,47 @@ fun NotificationsScreen(
                     },
                 )
             } else {
-                filtered.forEach { notif ->
-                    NotificationCard(
-                        item = notif,
-                        onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onMarkRead(notif.id)
-                            onNavigateRoute(notif.actionRoute)
-                        },
+                if (todayItems.isNotEmpty()) {
+                    Text(
+                        text = "HARI INI",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = NusantaraColors.TextSecondary,
                     )
+                    todayItems.forEach { notif ->
+                        NotificationCard(
+                            item = notif,
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onMarkRead(notif.id)
+                                onNavigateRoute(notif.actionRoute)
+                            },
+                        )
+                    }
+                }
+                if (earlierItems.isNotEmpty()) {
+                    if (todayItems.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                    }
+                    Text(
+                        text = "SEBELUMNYA",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = NusantaraColors.TextSecondary,
+                    )
+                    earlierItems.forEach { notif ->
+                        NotificationCard(
+                            item = notif,
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onMarkRead(notif.id)
+                                onNavigateRoute(notif.actionRoute)
+                            },
+                        )
+                    }
                 }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
+        }
         }
     }
 }
@@ -173,21 +222,20 @@ private fun NotificationCard(
     onClick: () -> Unit,
 ) {
     val (icon, bg, fg) = when (item.category) {
-        NotificationCategory.PROMO -> Triple(Icons.Filled.LocalOffer, NusantaraColors.PrimaryTint, NusantaraColors.PrimaryFilled)
-        NotificationCategory.TRIP -> Triple(Icons.Filled.DirectionsCar, NusantaraColors.InfoTint, NusantaraColors.TertiaryBlue)
-        NotificationCategory.ECO -> Triple(Icons.Filled.Eco, NusantaraColors.EcoTint, NusantaraColors.SecondaryTeal)
-        NotificationCategory.SAFETY -> Triple(Icons.Filled.Shield, NusantaraColors.PrimaryTint, NusantaraColors.PrimaryFilled)
+        NotificationCategory.PROMO -> Triple(Icons.Filled.LocalOffer, NusantaraColors.PrimaryTint, NusantaraColors.PrimaryInk)
+        NotificationCategory.TRIP -> Triple(Icons.Filled.DirectionsCar, NusantaraColors.InfoTint, NusantaraColors.TertiaryInk)
+        NotificationCategory.ECO -> Triple(Icons.Filled.Eco, NusantaraColors.EcoTint, NusantaraColors.SecondaryInk)
+        NotificationCategory.SAFETY -> Triple(Icons.Filled.Shield, NusantaraColors.PrimaryTint, NusantaraColors.PrimaryInk)
     }
 
     Surface(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .tactilePressScale(0.985f),
         shape = RoundedCornerShape(18.dp),
-        color = if (item.isRead) NusantaraColors.Canvas else NusantaraColors.PrimaryTint.copy(alpha = 0.24f),
-        border = BorderStroke(
-            width = if (item.isRead) 1.dp else 1.5.dp,
-            color = if (item.isRead) NusantaraColors.Border else NusantaraColors.PrimaryAccent.copy(alpha = 0.6f),
-        ),
+        color = if (item.isRead) NusantaraColors.Canvas else NusantaraColors.PrimaryTint.copy(alpha = 0.28f),
+        border = if (item.isRead) null else BorderStroke(1.dp, NusantaraColors.PrimaryAccent.copy(alpha = 0.55f)),
     ) {
         Row(
             modifier = Modifier

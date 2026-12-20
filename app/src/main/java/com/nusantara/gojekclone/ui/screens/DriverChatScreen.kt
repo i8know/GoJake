@@ -1,6 +1,5 @@
 package com.nusantara.gojekclone.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -64,6 +63,8 @@ import com.nusantara.gojekclone.domain.model.TripRecord
 import com.nusantara.gojekclone.domain.rules.DriverChatRules
 import com.nusantara.gojekclone.ui.components.AppTopBar
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
+import com.nusantara.gojekclone.ui.components.rememberResponsiveSpec
+import com.nusantara.gojekclone.ui.components.tactilePressScale
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import java.time.Instant
 import java.time.ZoneId
@@ -82,6 +83,7 @@ fun DriverChatScreen(
 ) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
+    val spec = rememberResponsiveSpec()
     var draft by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
 
@@ -89,7 +91,7 @@ fun DriverChatScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(NusantaraColors.Canvas)
+                .background(NusantaraColors.ScreenBg)
                 .statusBarsPadding(),
         ) {
             AppTopBar(title = "Chat Mitra", onBack = onBack)
@@ -129,7 +131,7 @@ fun DriverChatScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF4F7F5))
+            .background(NusantaraColors.ScreenBg)
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding(),
@@ -236,31 +238,38 @@ fun DriverChatScreen(
         }
 
         // Message List
-        LazyColumn(
-            state = listState,
+        Box(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            items(messages, key = { it.messageId }) { msg ->
-                ChatMessageBubble(message = msg)
-            }
-            if (isDriverTyping) {
-                item(key = "typing-indicator") {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
-                        Surface(
-                            shape = RoundedCornerShape(topStart = 4.dp, topEnd = 16.dp, bottomEnd = 16.dp, bottomStart = 16.dp),
-                            color = NusantaraColors.Canvas,
-                            border = BorderStroke(1.dp, NusantaraColors.Border),
-                        ) {
-                            Text(
-                                text = "${activeTrip.driver.name.substringBefore(" ")} sedang mengetik...",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = NusantaraColors.TextSecondary,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            )
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = spec.maxContentWidthDp.dp),
+                contentPadding = PaddingValues(horizontal = spec.horizontalPaddingDp.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                items(messages, key = { it.messageId }) { msg ->
+                    ChatMessageBubble(message = msg)
+                }
+                if (isDriverTyping) {
+                    item(key = "typing-indicator") {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+                            Surface(
+                                shape = RoundedCornerShape(topStart = 4.dp, topEnd = 18.dp, bottomEnd = 18.dp, bottomStart = 18.dp),
+                                color = NusantaraColors.Canvas,
+                                shadowElevation = 1.dp,
+                            ) {
+                                Text(
+                                    text = "${activeTrip.driver.name.substringBefore(" ")} sedang mengetik...",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = NusantaraColors.TextSecondary,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -271,77 +280,86 @@ fun DriverChatScreen(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = NusantaraColors.Canvas,
-            shadowElevation = 8.dp,
+            shadowElevation = 6.dp,
         ) {
-            Column(
-                modifier = Modifier.padding(top = 8.dp, bottom = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center,
             ) {
-                HorizontalDivider(thickness = 1.dp, color = NusantaraColors.Border)
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        .widthIn(max = spec.maxContentWidthDp.dp)
+                        .padding(top = 8.dp, bottom = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    DriverChatRules.QUICK_REPLIES.forEach { reply ->
-                        Surface(
-                            onClick = {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                repository.sendDriverChatMessage(activeTrip, reply)
-                            },
-                            shape = RoundedCornerShape(999.dp),
-                            color = NusantaraColors.PrimaryTint,
-                            border = BorderStroke(1.dp, NusantaraColors.PrimaryAccent.copy(alpha = 0.45f)),
-                        ) {
-                            Text(
-                                text = reply,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = NusantaraColors.PrimaryInk,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        DriverChatRules.QUICK_REPLIES.forEach { reply ->
+                            Surface(
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    repository.sendDriverChatMessage(activeTrip, reply)
+                                },
+                                modifier = Modifier.tactilePressScale(0.96f),
+                                shape = RoundedCornerShape(999.dp),
+                                color = NusantaraColors.PrimaryTint,
+                            ) {
+                                Text(
+                                    text = reply,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = NusantaraColors.PrimaryInk,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                )
+                            }
                         }
                     }
-                }
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    OutlinedTextField(
-                        value = draft,
-                        onValueChange = { draft = it },
-                        placeholder = { Text("Tulis pesan ke mitra...", style = MaterialTheme.typography.bodyMedium) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(999.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = NusantaraColors.PrimaryFilled,
-                            unfocusedBorderColor = NusantaraColors.Border,
-                            focusedContainerColor = NusantaraColors.SurfaceCard,
-                            unfocusedContainerColor = NusantaraColors.SurfaceCard,
-                        ),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                        keyboardActions = KeyboardActions(onSend = { sendCurrentDraft() }),
-                        modifier = Modifier.weight(1f),
-                    )
-                    Surface(
-                        onClick = { sendCurrentDraft() },
-                        enabled = draft.isNotBlank(),
-                        modifier = Modifier.size(48.dp),
-                        shape = CircleShape,
-                        color = if (draft.isNotBlank()) NusantaraColors.PrimaryFilled else NusantaraColors.Border,
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Send,
-                                contentDescription = "Kirim pesan",
-                                tint = Color.White,
-                                modifier = Modifier.size(20.dp),
-                            )
+                        OutlinedTextField(
+                            value = draft,
+                            onValueChange = { draft = it },
+                            placeholder = { Text("Tulis pesan ke mitra...", style = MaterialTheme.typography.bodyMedium) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(999.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = NusantaraColors.PrimaryFilled,
+                                unfocusedBorderColor = Color.Transparent,
+                                focusedContainerColor = NusantaraColors.SurfaceCard,
+                                unfocusedContainerColor = NusantaraColors.SurfaceCard,
+                            ),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                            keyboardActions = KeyboardActions(onSend = { sendCurrentDraft() }),
+                            modifier = Modifier.weight(1f),
+                        )
+                        Surface(
+                            onClick = { sendCurrentDraft() },
+                            enabled = draft.isNotBlank(),
+                            modifier = Modifier
+                                .size(48.dp)
+                                .tactilePressScale(0.94f),
+                            shape = CircleShape,
+                            color = if (draft.isNotBlank()) NusantaraColors.PrimaryFilled else NusantaraColors.Border,
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.Send,
+                                    contentDescription = "Kirim pesan",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -369,8 +387,7 @@ private fun ChatMessageBubble(message: DriverChatMessage) {
                 RoundedCornerShape(topStart = 4.dp, topEnd = 18.dp, bottomEnd = 18.dp, bottomStart = 18.dp)
             },
             color = if (fromUser) NusantaraColors.PrimaryFilled else NusantaraColors.Canvas,
-            border = if (fromUser) null else BorderStroke(1.dp, NusantaraColors.Border),
-            shadowElevation = if (fromUser) 1.dp else 0.dp,
+            shadowElevation = 1.dp,
         ) {
             Column(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,6 +37,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -64,6 +66,7 @@ import com.nusantara.gojekclone.domain.rules.HelpAndQrisRules
 import com.nusantara.gojekclone.ui.components.AppTopBar
 import com.nusantara.gojekclone.ui.components.ErrorStateCard
 import com.nusantara.gojekclone.ui.components.Formatters
+import com.nusantara.gojekclone.ui.components.rememberResponsiveSpec
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import kotlinx.coroutines.launch
 
@@ -77,6 +80,7 @@ fun HelpCenterScreen(
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val spec = rememberResponsiveSpec()
 
     var expandedFaqId by remember { mutableStateOf<String?>(HelpAndQrisRules.FAQ_ITEMS.first().id) }
     var selectedCategory by remember { mutableStateOf(HelpAndQrisRules.TICKET_CATEGORIES.first()) }
@@ -94,11 +98,18 @@ fun HelpCenterScreen(
         ) {
             AppTopBar(title = "Bantuan GoJake", onBack = onBack)
 
-            Column(
+            Box(
                 modifier = Modifier
                     .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = spec.maxContentWidthDp.dp)
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
+                    .padding(horizontal = spec.horizontalPaddingDp.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 // Emergency Satgas 1193 Quick Strip
@@ -144,49 +155,59 @@ fun HelpCenterScreen(
 
                 Text(text = "Pertanyaan Populer (FAQ)", style = MaterialTheme.typography.titleMedium)
 
-                HelpAndQrisRules.FAQ_ITEMS.forEach { faq ->
-                    val expanded = expandedFaqId == faq.id
-                    Surface(
-                        onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            expandedFaqId = if (expanded) null else faq.id
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        color = NusantaraColors.Canvas,
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = if (expanded) NusantaraColors.PrimaryAccent else NusantaraColors.Border,
-                        ),
-                    ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Row(
+                // Unified Grouped FAQ Accordion Card (replaces individual bordered boxes)
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    color = NusantaraColors.Canvas,
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        HelpAndQrisRules.FAQ_ITEMS.forEachIndexed { idx, faq ->
+                            val expanded = expandedFaqId == faq.id
+                            Surface(
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    expandedFaqId = if (expanded) null else faq.id
+                                },
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
+                                color = Color.Transparent,
                             ) {
-                                Text(
-                                    text = faq.question,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = NusantaraColors.TextPrimary,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Icon(
-                                    imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                                    contentDescription = if (expanded) "Tutup jawaban" else "Buka jawaban",
-                                    tint = NusantaraColors.TextSecondary,
-                                )
+                                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text = faq.question,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = if (expanded) NusantaraColors.PrimaryInk else NusantaraColors.TextPrimary,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        Icon(
+                                            imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                                            contentDescription = if (expanded) "Tutup jawaban" else "Buka jawaban",
+                                            tint = if (expanded) NusantaraColors.PrimaryInk else NusantaraColors.TextSecondary,
+                                        )
+                                    }
+                                    AnimatedVisibility(
+                                        visible = expanded,
+                                        enter = expandVertically(tween(200)) + fadeIn(tween(180)),
+                                        exit = shrinkVertically(tween(180)) + fadeOut(tween(150)),
+                                    ) {
+                                        Text(
+                                            text = faq.answer,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = NusantaraColors.TextSecondary,
+                                            modifier = Modifier.padding(top = 8.dp),
+                                        )
+                                    }
+                                }
                             }
-                            AnimatedVisibility(
-                                visible = expanded,
-                                enter = expandVertically(tween(200)) + fadeIn(tween(180)),
-                                exit = shrinkVertically(tween(180)) + fadeOut(tween(150)),
-                            ) {
-                                Text(
-                                    text = faq.answer,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = NusantaraColors.TextSecondary,
-                                    modifier = Modifier.padding(top = 8.dp),
+                            if (idx < HelpAndQrisRules.FAQ_ITEMS.lastIndex) {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                    color = NusantaraColors.Border,
                                 )
                             }
                         }
@@ -198,7 +219,6 @@ fun HelpCenterScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(18.dp),
                     color = NusantaraColors.Canvas,
-                    border = BorderStroke(1.dp, NusantaraColors.Border),
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
@@ -227,7 +247,7 @@ fun HelpCenterScreen(
                                         Text(
                                             text = cat,
                                             style = MaterialTheme.typography.labelMedium,
-                                            color = if (active) NusantaraColors.PrimaryFilled else NusantaraColors.TextSecondary,
+                                            color = if (active) NusantaraColors.PrimaryInk else NusantaraColors.TextSecondary,
                                         )
                                     },
                                     modifier = Modifier.heightIn(min = 40.dp),
@@ -302,7 +322,6 @@ fun HelpCenterScreen(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),
                             color = NusantaraColors.Canvas,
-                            border = BorderStroke(1.dp, NusantaraColors.Border),
                         ) {
                             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Row(
@@ -337,6 +356,7 @@ fun HelpCenterScreen(
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
+            }
             }
         }
 

@@ -117,6 +117,7 @@ fun ActiveTripScreen(
     activeTrip: TripRecord?,
     activeAlert: SafetyAlertRecord?,
     tripExtras: TripSafetyExtras? = null,
+    favoriteDriverIds: Set<String> = emptySet(),
     nightSafetyMode: Boolean = false,
     emergencyContactCount: Int,
     unreadChatCount: Int = 0,
@@ -1047,9 +1048,20 @@ fun ActiveTripScreen(
     }
 
     if (showDriverDetail) {
+        val driverIsFav = activeTrip.driver.driverId in favoriteDriverIds
         DriverDetailBottomSheet(
             driver = activeTrip.driver,
             stats = repository.driverStatsFor(activeTrip.driver),
+            isFavorite = driverIsFav,
+            onToggleFavorite = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                val added = repository.toggleFavoriteDriver(activeTrip.driver.driverId)
+                scope.launch {
+                    snackbarHostState.showSnackbar(
+                        if (added) "${activeTrip.driver.name} disimpan ke Mitra Favorit." else "${activeTrip.driver.name} dihapus dari Mitra Favorit.",
+                    )
+                }
+            },
             onDismiss = { showDriverDetail = false },
         )
     }

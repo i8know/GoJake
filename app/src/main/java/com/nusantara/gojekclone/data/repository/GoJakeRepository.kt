@@ -351,6 +351,11 @@ class GoJakeRepository(
     )
     val userProfilePrefs: StateFlow<UserProfilePrefs> = _userProfilePrefs.asStateFlow()
 
+    private val _favoriteDriverIds = MutableStateFlow(
+        userPrefs?.getStringSet("favorite_driver_ids", emptySet())?.toSet().orEmpty(),
+    )
+    val favoriteDriverIds: StateFlow<Set<String>> = _favoriteDriverIds.asStateFlow()
+
     val signalState: StateFlow<SignalSnapshot> = combine(
         networkMonitor.observeSignal(),
         _manualNetworkOverride,
@@ -661,6 +666,15 @@ class GoJakeRepository(
     fun setNightSafetyMode(enabled: Boolean) {
         userPrefs?.edit()?.putBoolean("night_safety_mode", enabled)?.apply()
         _nightSafetyMode.value = enabled
+    }
+
+    fun toggleFavoriteDriver(driverId: String): Boolean {
+        val current = _favoriteDriverIds.value
+        val added = driverId !in current
+        val next = if (added) current + driverId else current - driverId
+        _favoriteDriverIds.value = next
+        userPrefs?.edit()?.putStringSet("favorite_driver_ids", next)?.apply()
+        return added
     }
 
     fun confirmTripPinVerified(tripId: String) {

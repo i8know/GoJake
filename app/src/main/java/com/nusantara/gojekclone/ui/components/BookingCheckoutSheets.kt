@@ -28,6 +28,8 @@ import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.QrCode2
@@ -554,6 +556,8 @@ fun SearchingDriverOverlay(
 fun DriverDetailBottomSheet(
     driver: DriverInfo,
     stats: DriverStatsSummary,
+    isFavorite: Boolean = false,
+    onToggleFavorite: (() -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(
@@ -685,18 +689,49 @@ fun DriverDetailBottomSheet(
                 }
             }
 
-            Button(
-                onClick = onDismiss,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp),
-                shape = RoundedCornerShape(999.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = NusantaraColors.PrimaryFilled,
-                    contentColor = Color.White,
-                ),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(text = "Tutup Profil Mitra", style = MaterialTheme.typography.labelLarge)
+                if (onToggleFavorite != null) {
+                    OutlinedButton(
+                        onClick = onToggleFavorite,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp),
+                        shape = RoundedCornerShape(999.dp),
+                        border = BorderStroke(
+                            width = 1.5.dp,
+                            color = if (isFavorite) NusantaraColors.AlertRedFilled else NusantaraColors.PrimaryFilled,
+                        ),
+                    ) {
+                        Icon(
+                            imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                            contentDescription = null,
+                            tint = if (isFavorite) NusantaraColors.AlertRedFilled else NusantaraColors.PrimaryFilled,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.padding(horizontal = 3.dp))
+                        Text(
+                            text = if (isFavorite) "Favorit" else "Simpan",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (isFavorite) NusantaraColors.AlertRedFilled else NusantaraColors.PrimaryFilled,
+                        )
+                    }
+                }
+                Button(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(999.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = NusantaraColors.PrimaryFilled,
+                        contentColor = Color.White,
+                    ),
+                ) {
+                    Text(text = "Tutup", style = MaterialTheme.typography.labelLarge)
+                }
             }
         }
     }

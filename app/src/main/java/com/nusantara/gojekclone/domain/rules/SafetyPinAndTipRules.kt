@@ -77,6 +77,67 @@ object SafetyPinAndTipRules {
         return clamped >= 20 || clamped < 5
     }
 
+    fun evaluateGoSafeReadiness(
+        emergencyContactCount: Int,
+        nightSafetyMode: Boolean,
+        goPayPinEnabled: Boolean,
+        hasLocationPermission: Boolean,
+    ): GoSafeReadiness {
+        val items = listOf(
+            GoSafeCheckItem(
+                id = "contacts",
+                title = "Kontak Darurat Live Guardian",
+                subtitle = if (emergencyContactCount > 0) "$emergencyContactCount kontak terpercaya terdaftar" else "Tambahkan minimal 1 kontak keluarga",
+                done = emergencyContactCount > 0,
+                actionLabel = "Atur",
+            ),
+            GoSafeCheckItem(
+                id = "night",
+                title = "Mode Perjalanan Malam & PIN Wajib",
+                subtitle = if (nightSafetyMode) "Perlindungan ekstra & PIN kontras gelap aktif" else "Aktifkan untuk keamanan ekstra di malam hari",
+                done = nightSafetyMode,
+                actionLabel = "Aktifkan",
+            ),
+            GoSafeCheckItem(
+                id = "gopay_pin",
+                title = "PIN Keamanan GoPay 6-Digit",
+                subtitle = if (goPayPinEnabled) "Melindungi setiap transaksi Transfer & QRIS" else "Aktifkan PIN 6-digit di Dompet GoPay",
+                done = goPayPinEnabled,
+                actionLabel = "Buka GoPay",
+            ),
+            GoSafeCheckItem(
+                id = "gps",
+                title = "Izin Lokasi GPS Akurat",
+                subtitle = if (hasLocationPermission) "GPS perangkat siap memantau deviasi rute" else "Izinkan akses GPS untuk pelacakan akurat",
+                done = hasLocationPermission,
+                actionLabel = "Izinkan",
+            ),
+        )
+        val completed = items.count { it.done }
+        val pct = completed * 25
+        val label = when {
+            pct >= 100 -> "Maksimal"
+            pct >= 75 -> "Kuat"
+            pct >= 50 -> "Cukup"
+            else -> "Perlu Dilengkapi"
+        }
+        return GoSafeReadiness(scorePct = pct, levelLabel = label, items = items)
+    }
+
     private fun formatId(value: Int): String =
         NumberFormat.getNumberInstance(Locale("in", "ID")).format(value)
 }
+
+data class GoSafeCheckItem(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val done: Boolean,
+    val actionLabel: String,
+)
+
+data class GoSafeReadiness(
+    val scorePct: Int,
+    val levelLabel: String,
+    val items: List<GoSafeCheckItem>,
+)

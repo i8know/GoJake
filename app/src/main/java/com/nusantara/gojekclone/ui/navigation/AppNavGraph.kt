@@ -173,6 +173,7 @@ fun AppNavGraph(
     val claimedEcoMissions by repository.claimedEcoMissions.collectAsState()
     val recentPlaceLabels by repository.recentPlaceLabels.collectAsState()
     val userProfilePrefs by repository.userProfilePrefs.collectAsState()
+    val favoriteDriverIds by repository.favoriteDriverIds.collectAsState()
     val unreadNotificationsCount = NotificationRules.unreadCount(notifications)
     val activeTripMessages = activeTrip?.let { chatByTrip[it.tripId].orEmpty() }.orEmpty()
     val unreadChatCount = activeTripMessages.count { it.fromDriver && !it.isRead }
@@ -304,6 +305,8 @@ fun AppNavGraph(
                         savedPlaces = savedPlaces,
                         recentPlaceLabels = recentPlaceLabels,
                         nightSafetyMode = nightSafetyMode,
+                        emergencyContactCount = emergencyContacts.size,
+                        goPayPinEnabled = goPayPinEnabled,
                         unreadNotificationsCount = unreadNotificationsCount,
                         pendingOfflineCount = offlineOrders.count { it.syncState == SyncState.PEND },
                         completedTripsCount = tripHistory.size,
@@ -316,6 +319,7 @@ fun AppNavGraph(
                             navController.navigate(Routes.booking(targetService, promoCode = voucher.code))
                         },
                         onOpenPromoHub = { navController.navigate(Routes.PROMO_HUB) },
+                        onEnableNightSafetyMode = { repository.setNightSafetyMode(true) },
                         onOpenGoBareng = { navController.navigate(Routes.GOBARENG) },
                         onOpenGoBarengTracking = { navController.navigate(Routes.GOBARENG_TRACKING) },
                         onOpenActiveTrip = { navController.navigate(Routes.ACTIVE_TRIP) },
@@ -403,6 +407,7 @@ fun AppNavGraph(
                         initialPromoCode = initialPromo,
                         goPayBalance = goPayWallet.balance,
                         recentPlaceLabels = recentPlaceLabels,
+                        favoriteDriverIds = favoriteDriverIds,
                         signalState = signalState,
                         onBack = { navController.popBackStack() },
                         onTripStarted = {
@@ -434,6 +439,7 @@ fun AppNavGraph(
                         booking = activeCarpool,
                         activeTrip = activeTrip,
                         tripExtras = activeCarpool?.let { tripExtrasById[it.tripId] },
+                        favoriteDriverIds = favoriteDriverIds,
                         nightSafetyMode = nightSafetyMode,
                         unreadChatCount = unreadChatCount,
                         onBack = { navController.popBackStack() },
@@ -453,6 +459,7 @@ fun AppNavGraph(
                         activeTrip = activeTrip,
                         activeAlert = activeAlert,
                         tripExtras = activeTrip?.let { tripExtrasById[it.tripId] },
+                        favoriteDriverIds = favoriteDriverIds,
                         nightSafetyMode = nightSafetyMode,
                         emergencyContactCount = emergencyContacts.size,
                         unreadChatCount = unreadChatCount,
@@ -612,6 +619,7 @@ fun AppNavGraph(
                         contacts = emergencyContacts,
                         savedPlaces = savedPlaces,
                         userProfilePrefs = userProfilePrefs,
+                        favoriteDriverIds = favoriteDriverIds,
                         nightSafetyMode = nightSafetyMode,
                         completedTripsCount = tripHistory.size,
                         supportTicketCount = supportTickets.size,

@@ -21,10 +21,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.TwoWheeler
@@ -35,9 +37,12 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,6 +59,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nusantara.gojekclone.data.device.NativeIntents
+import com.nusantara.gojekclone.domain.model.PaymentMethod
 import com.nusantara.gojekclone.domain.model.ServiceType
 import com.nusantara.gojekclone.domain.model.TripRecord
 import com.nusantara.gojekclone.domain.model.VehiclePower
@@ -79,10 +85,17 @@ fun ActivityScreen(
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     var selectedFilter by remember { mutableStateOf<ServiceType?>(null) }
+    var selectedPaymentFilter by remember { mutableStateOf<PaymentMethod?>(null) }
+    var searchQuery by remember { mutableStateOf("") }
     var inspectedTrip by remember { mutableStateOf<TripRecord?>(null) }
 
-    val filteredTrips = remember(trips, selectedFilter) {
-        TripHistoryRules.filterByService(trips, selectedFilter)
+    val filteredTrips = remember(trips, selectedFilter, selectedPaymentFilter, searchQuery) {
+        TripHistoryRules.filterTrips(
+            trips = trips,
+            serviceFilter = selectedFilter,
+            paymentFilter = selectedPaymentFilter,
+            query = searchQuery,
+        )
     }
     val stats = remember(filteredTrips) {
         TripHistoryRules.computeStats(filteredTrips)
@@ -182,6 +195,41 @@ fun ActivityScreen(
                 }
             }
 
+            // Fast Search Field (Destination, Driver Name, Plate, or Promo Code)
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text("Cari tujuan, nama mitra, atau plat...", style = MaterialTheme.typography.bodySmall) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Filled.Search,
+                        contentDescription = null,
+                        tint = NusantaraColors.PrimaryFilled,
+                        modifier = Modifier.size(19.dp),
+                    )
+                },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = "Hapus pencarian riwayat",
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = NusantaraColors.PrimaryFilled,
+                    unfocusedBorderColor = NusantaraColors.Border,
+                    focusedContainerColor = NusantaraColors.Canvas,
+                    unfocusedContainerColor = NusantaraColors.Canvas,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+
             // Service Filter Chips
             val filters: List<Pair<ServiceType?, String>> = listOf(
                 null to "Semua",
@@ -221,13 +269,62 @@ fun ActivityScreen(
                 }
             }
 
+            // Payment Method Filter Chips
+            val payFilters: List<Pair<PaymentMethod?, String>> = listOf(
+                null to "Semua Bayar",
+                PaymentMethod.GOPAY to "GoPay",
+                PaymentMethod.QRIS to "QRIS",
+                PaymentMethod.CASH to "Tunai",
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                payFilters.forEach { (method, label) ->
+                    val selected = selectedPaymentFilter == method
+                    FilterChip(
+                        selected = selected,
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            selectedPaymentFilter = method
+                        },
+                        label = {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (selected) NusantaraColors.TertiaryBlue else NusantaraColors.TextSecondary,
+                            )
+                        },
+                        modifier = Modifier.heightIn(min = 38.dp),
+                        shape = RoundedCornerShape(999.dp),
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = NusantaraColors.InfoTint,
+                            containerColor = NusantaraColors.Canvas,
+                        ),
+                    )
+                }
+            }
+
             if (filteredTrips.isEmpty()) {
+                val hasActiveFilter = selectedFilter != null || selectedPaymentFilter != null || searchQuery.isNotBlank()
                 EmptyStateCard(
-                    title = if (selectedFilter == null) "Belum Ada Riwayat Perjalanan" else "Belum Ada Perjalanan ${selectedFilter?.label}",
-                    description = "Selesaikan satu perjalanan untuk melihat struk lengkap dan memesan ulang rute dengan 1 ketukan.",
-                    actionLabel = if (selectedFilter != null) "Tampilkan Semua" else "Kembali ke Beranda",
+                    title = if (hasActiveFilter) "Tidak Ada Riwayat yang Cocok" else "Belum Ada Riwayat Perjalanan",
+                    description = if (hasActiveFilter) {
+                        "Coba ubah kata kunci pencarian atau reset filter layanan dan metode pembayaran."
+                    } else {
+                        "Selesaikan satu perjalanan untuk melihat struk lengkap dan memesan ulang rute dengan 1 ketukan."
+                    },
+                    actionLabel = if (hasActiveFilter) "Reset Semua Filter" else "Kembali ke Beranda",
                     onAction = {
-                        if (selectedFilter != null) selectedFilter = null else onBack()
+                        if (hasActiveFilter) {
+                            selectedFilter = null
+                            selectedPaymentFilter = null
+                            searchQuery = ""
+                        } else {
+                            onBack()
+                        }
                     },
                 )
             } else {

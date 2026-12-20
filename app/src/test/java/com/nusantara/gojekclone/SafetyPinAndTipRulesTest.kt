@@ -82,4 +82,25 @@ class SafetyPinAndTipRulesTest {
         assertFalse(SafetyPinAndTipRules.isNightHours(14))
         assertFalse(SafetyPinAndTipRules.isNightHours(19))
     }
+
+    @Test
+    fun goSafeReadinessScoreReflectsFourSafetyPillars() {
+        val full = SafetyPinAndTipRules.evaluateGoSafeReadiness(
+            emergencyContactCount = 2,
+            nightSafetyMode = true,
+            goPayPinEnabled = true,
+            hasLocationPermission = true,
+        )
+        assertEquals(100, full.scorePct)
+        assertEquals("Maksimal", full.levelLabel)
+
+        val partial = SafetyPinAndTipRules.evaluateGoSafeReadiness(
+            emergencyContactCount = 1,
+            nightSafetyMode = false,
+            goPayPinEnabled = true,
+            hasLocationPermission = false,
+        )
+        assertEquals(50, partial.scorePct)
+        assertEquals("Cukup", partial.levelLabel)
+    }
 }

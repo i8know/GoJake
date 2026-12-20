@@ -1,5 +1,9 @@
 package com.nusantara.gojekclone.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -13,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,6 +31,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Apartment
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Commute
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Eco
@@ -43,9 +49,11 @@ import androidx.compose.material.icons.filled.Train
 import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -62,9 +70,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.nusantara.gojekclone.domain.model.AuthSessionState
 import com.nusantara.gojekclone.domain.model.CarpoolBookingRecord
 import com.nusantara.gojekclone.domain.model.EcoPointWallet
@@ -75,8 +85,10 @@ import com.nusantara.gojekclone.domain.model.SavedPlacesState
 import com.nusantara.gojekclone.domain.model.ServiceType
 import com.nusantara.gojekclone.domain.model.SignalSnapshot
 import com.nusantara.gojekclone.domain.model.TripRecord
+import com.nusantara.gojekclone.domain.rules.GoSafeReadiness
 import com.nusantara.gojekclone.domain.rules.JakartaPlaces
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
+import com.nusantara.gojekclone.domain.rules.SafetyPinAndTipRules
 import com.nusantara.gojekclone.ui.components.Formatters
 import com.nusantara.gojekclone.ui.components.NetworkBanner
 import com.nusantara.gojekclone.ui.components.PlacePickerSheet
@@ -97,12 +109,15 @@ fun HomeScreen(
     savedPlaces: SavedPlacesState,
     recentPlaceLabels: List<String> = emptyList(),
     nightSafetyMode: Boolean = false,
+    emergencyContactCount: Int = 0,
+    goPayPinEnabled: Boolean = true,
     unreadNotificationsCount: Int,
     pendingOfflineCount: Int,
     completedTripsCount: Int,
     onSelectService: (ServiceType, String?) -> Unit,
     onApplyPromo: (PromoVoucher) -> Unit = {},
     onOpenPromoHub: () -> Unit = {},
+    onEnableNightSafetyMode: () -> Unit = {},
     onOpenGoBareng: () -> Unit,
     onOpenGoBarengTracking: () -> Unit,
     onOpenActiveTrip: () -> Unit,
@@ -115,10 +130,31 @@ fun HomeScreen(
     onOpenProfile: () -> Unit,
     onOpenOfflineMode: () -> Unit,
 ) {
+    val context = LocalContext.current
     val firstName = (authState.fullName ?: "Penumpang").substringBefore(" ")
     val userInitials = firstName.take(2).uppercase()
     val ecoProgress = (ecoWallet.pointBalance % 500) / 500f
     var showDestinationPicker by remember { mutableStateOf(false) }
+    var showGoSafeCheckup by remember { mutableStateOf(false) }
+    var hasLocationPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED,
+        )
+    }
+    val locationPermLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        hasLocationPermission = granted
+    }
+    val goSafeReadiness = remember(emergencyContactCount, nightSafetyMode, goPayPinEnabled, hasLocationPermission) {
+        SafetyPinAndTipRules.evaluateGoSafeReadiness(
+            emergencyContactCount = emergencyContactCount,
+            nightSafetyMode = nightSafetyMode,
+            goPayPinEnabled = goPayPinEnabled,
+            hasLocationPermission = hasLocationPermission,
+        )
+    }
     val greeting = when (LocalTime.now().hour) {
         in 4..10 -> "Selamat pagi"
         in 11..14 -> "Selamat siang"
@@ -640,9 +676,9 @@ fun HomeScreen(
                 }
             }
 
-            // GoSafe Active Shield Strip + Low-Signal Strip (SCR-01)
+            // GoSafe Active Shield Strip + Readiness Score (SCR-01)
             Surface(
-                onClick = onOpenProfile,
+                onClick = { showGoSafeCheckup = true },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
                 color = NusantaraColors.Canvas,
@@ -674,11 +710,14 @@ fun HomeScreen(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Text(text = "GoSafe Aktif", style = MaterialTheme.typography.titleMedium)
-                            Surface(shape = RoundedCornerShape(6.dp), color = NusantaraColors.PrimaryTint) {
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = if (goSafeReadiness.scorePct >= 75) NusantaraColors.PrimaryTint else NusantaraColors.WarningBg,
+                            ) {
                                 Text(
-                                    text = "AES-256",
+                                    text = "${goSafeReadiness.scorePct}%",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = NusantaraColors.PrimaryFilled,
+                                    color = if (goSafeReadiness.scorePct >= 75) NusantaraColors.PrimaryFilled else NusantaraColors.WarningText,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                 )
                             }
@@ -694,13 +733,13 @@ fun HomeScreen(
                             }
                         }
                         Text(
-                            text = "Deteksi deviasi rute, rekaman aman & kontak darurat",
+                            text = "Kesiapan ${goSafeReadiness.levelLabel} • ketuk untuk cek keamanan",
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = "Kelola kontak darurat GoSafe",
+                        contentDescription = "Buka cek skor kesiapan GoSafe",
                         tint = NusantaraColors.TextSecondary,
                     )
                 }
@@ -1016,6 +1055,156 @@ fun HomeScreen(
             },
             onDismiss = { showDestinationPicker = false },
         )
+    }
+
+    if (showGoSafeCheckup) {
+        GoSafeCheckupSheet(
+            readiness = goSafeReadiness,
+            onActionItem = { itemId ->
+                when (itemId) {
+                    "contacts" -> {
+                        showGoSafeCheckup = false
+                        onOpenProfile()
+                    }
+                    "night" -> onEnableNightSafetyMode()
+                    "gopay_pin" -> {
+                        showGoSafeCheckup = false
+                        onOpenGoPay()
+                    }
+                    "gps" -> locationPermLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                }
+            },
+            onDismiss = { showGoSafeCheckup = false },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun GoSafeCheckupSheet(
+    readiness: GoSafeReadiness,
+    onActionItem: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = NusantaraColors.Canvas,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(start = 18.dp, end = 18.dp, bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column {
+                    Text(
+                        text = "SKOR KESIAPAN GOSAFE",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = NusantaraColors.PrimaryFilled,
+                    )
+                    Text(
+                        text = "${readiness.scorePct}% • ${readiness.levelLabel}",
+                        style = MaterialTheme.typography.headlineSmall,
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .background(NusantaraColors.PrimaryTint, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Shield,
+                        contentDescription = null,
+                        tint = NusantaraColors.PrimaryFilled,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            }
+
+            LinearProgressIndicator(
+                progress = { (readiness.scorePct / 100f).coerceIn(0.08f, 1f) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(999.dp)),
+                color = NusantaraColors.PrimaryFilled,
+                trackColor = NusantaraColors.PrimaryTint,
+                strokeCap = StrokeCap.Round,
+            )
+
+            readiness.items.forEach { item ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (item.done) NusantaraColors.PrimaryTint.copy(alpha = 0.45f) else NusantaraColors.SurfaceCard,
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = if (item.done) NusantaraColors.PrimaryAccent else NusantaraColors.Border,
+                    ),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(
+                            imageVector = if (item.done) Icons.Filled.CheckCircle else Icons.Filled.Shield,
+                            contentDescription = null,
+                            tint = if (item.done) NusantaraColors.PrimaryFilled else NusantaraColors.WarningText,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(text = item.title, style = MaterialTheme.typography.labelLarge)
+                            Text(text = item.subtitle, style = MaterialTheme.typography.bodySmall)
+                        }
+                        if (!item.done) {
+                            Surface(
+                                onClick = { onActionItem(item.id) },
+                                shape = RoundedCornerShape(999.dp),
+                                color = NusantaraColors.PrimaryFilled,
+                            ) {
+                                Text(
+                                    text = item.actionLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                )
+                            }
+                        } else {
+                            Text(
+                                text = "Aktif",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = NusantaraColors.PrimaryFilled,
+                            )
+                        }
+                    }
+                }
+            }
+
+            Button(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+                shape = RoundedCornerShape(999.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = NusantaraColors.PrimaryFilled,
+                    contentColor = Color.White,
+                ),
+            ) {
+                Text(text = "Selesai", style = MaterialTheme.typography.labelLarge)
+            }
+        }
     }
 }
 

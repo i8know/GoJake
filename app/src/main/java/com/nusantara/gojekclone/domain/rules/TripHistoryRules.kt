@@ -1,5 +1,6 @@
 package com.nusantara.gojekclone.domain.rules
 
+import com.nusantara.gojekclone.domain.model.PaymentMethod
 import com.nusantara.gojekclone.domain.model.ServiceType
 import com.nusantara.gojekclone.domain.model.TripRecord
 import kotlin.math.roundToInt
@@ -15,9 +16,33 @@ object TripHistoryRules {
     fun filterByService(
         trips: List<TripRecord>,
         serviceFilter: ServiceType?,
+    ): List<TripRecord> = filterTrips(
+        trips = trips,
+        serviceFilter = serviceFilter,
+        paymentFilter = null,
+        query = "",
+    )
+
+    fun filterTrips(
+        trips: List<TripRecord>,
+        serviceFilter: ServiceType?,
+        paymentFilter: PaymentMethod?,
+        query: String,
     ): List<TripRecord> {
-        val base = if (serviceFilter == null) trips else trips.filter { it.serviceType == serviceFilter }
-        return base.sortedByDescending { it.createdAtEpochMs }
+        val cleanQuery = query.trim().lowercase()
+        return trips
+            .filter { trip ->
+                val svcOk = serviceFilter == null || trip.serviceType == serviceFilter
+                val payOk = paymentFilter == null || trip.paymentMethod == paymentFilter
+                val textOk = cleanQuery.isEmpty() ||
+                    trip.originLabel.lowercase().contains(cleanQuery) ||
+                    trip.destinationLabel.lowercase().contains(cleanQuery) ||
+                    trip.driver.name.lowercase().contains(cleanQuery) ||
+                    trip.driver.vehiclePlate.lowercase().contains(cleanQuery) ||
+                    trip.promoCode.orEmpty().lowercase().contains(cleanQuery)
+                svcOk && payOk && textOk
+            }
+            .sortedByDescending { it.createdAtEpochMs }
     }
 
     fun computeStats(trips: List<TripRecord>): TripHistoryStats {

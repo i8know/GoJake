@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LocalOffer
@@ -70,6 +71,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nusantara.gojekclone.data.repository.GoJakeRepository
+import com.nusantara.gojekclone.domain.model.DriverInfo
 import com.nusantara.gojekclone.domain.model.PaymentMethod
 import com.nusantara.gojekclone.domain.model.PromoVoucher
 import com.nusantara.gojekclone.domain.model.ServiceType
@@ -103,6 +105,7 @@ fun BookingScreen(
     initialPromoCode: String? = null,
     goPayBalance: Int = GoPayWalletRules.DEFAULT_INITIAL_BALANCE,
     recentPlaceLabels: List<String> = emptyList(),
+    favoriteDriverIds: Set<String> = emptySet(),
     signalState: SignalSnapshot,
     onBack: () -> Unit,
     onTripStarted: () -> Unit,
@@ -140,7 +143,12 @@ fun BookingScreen(
     var searchingDriver by remember { mutableStateOf(false) }
     var searchStage by remember { mutableIntStateOf(0) }
     var pickupNote by remember { mutableStateOf("") }
+    var preferredFavDriver by remember { mutableStateOf<DriverInfo?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    val favoriteDrivers = remember(favoriteDriverIds) {
+        repository.driverCatalog.filter { it.driverId in favoriteDriverIds }
+    }
 
     val origin = originPlace.name
     val destination = destinationPlace.name
@@ -194,6 +202,7 @@ fun BookingScreen(
             evOnly = evOnly,
             distanceKm = distanceKm,
             customFare = activeFare,
+            preferredDriver = preferredFavDriver,
             paymentMethod = paymentMethod,
             promoCode = effectivePromoCode,
             promoDiscount = effectiveDiscount,
@@ -476,6 +485,54 @@ fun BookingScreen(
                                 }
                             },
                         )
+                    }
+                }
+
+                if (favoriteDrivers.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "Prioritaskan Mitra Favorit (Opsional)",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = NusantaraColors.TextPrimary,
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            favoriteDrivers.forEach { fav ->
+                                val selected = preferredFavDriver?.driverId == fav.driverId
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        preferredFavDriver = if (selected) null else fav
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Filled.Favorite,
+                                            contentDescription = null,
+                                            tint = if (selected) NusantaraColors.AlertRedFilled else NusantaraColors.TextSecondary,
+                                            modifier = Modifier.size(15.dp),
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            text = "${fav.name.substringBefore(" ")} (${fav.serviceTier})",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (selected) NusantaraColors.PrimaryFilled else NusantaraColors.TextPrimary,
+                                        )
+                                    },
+                                    modifier = Modifier.heightIn(min = 38.dp),
+                                    shape = RoundedCornerShape(999.dp),
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = NusantaraColors.PrimaryTint,
+                                        containerColor = NusantaraColors.SurfaceCard,
+                                    ),
+                                )
+                            }
+                        }
                     }
                 }
 

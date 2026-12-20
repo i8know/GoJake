@@ -70,6 +70,7 @@ fun GoBarengTrackingScreen(
     booking: CarpoolBookingRecord?,
     activeTrip: TripRecord?,
     tripExtras: TripSafetyExtras? = null,
+    favoriteDriverIds: Set<String> = emptySet(),
     nightSafetyMode: Boolean = false,
     unreadChatCount: Int = 0,
     onBack: () -> Unit,
@@ -458,6 +459,11 @@ fun GoBarengTrackingScreen(
         DriverDetailBottomSheet(
             driver = booking.driver,
             stats = repository.driverStatsFor(booking.driver),
+            isFavorite = booking.driver.driverId in favoriteDriverIds,
+            onToggleFavorite = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                repository.toggleFavoriteDriver(booking.driver.driverId)
+            },
             onDismiss = { showDriverDetail = false },
         )
     }

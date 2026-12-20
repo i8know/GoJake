@@ -79,4 +79,17 @@ class TripHistoryRulesTest {
         assertEquals(15_000, stats.totalPromoSavings)
         assertEquals(46_000, stats.totalSpent)
     }
+
+    @Test
+    fun filterTrips_matchesPaymentMethodAndKeywordQuery() {
+        val t1 = sampleTrip("t1", ServiceType.GORIDE, 4.2, 16_000, 5_000, 1_000L)
+            .copy(paymentMethod = PaymentMethod.CASH, destinationLabel = "Blok M Plaza")
+        val t2 = sampleTrip("t2", ServiceType.GOGREEN_EV, 7.4, 30_000, 10_000, 3_000L)
+            .copy(paymentMethod = PaymentMethod.GOPAY, destinationLabel = "SCBD Tower 2")
+        val trips = listOf(t1, t2)
+
+        assertEquals(listOf("t1"), TripHistoryRules.filterTrips(trips, null, PaymentMethod.CASH, "").map { it.tripId })
+        assertEquals(listOf("t2"), TripHistoryRules.filterTrips(trips, null, null, "scbd").map { it.tripId })
+        assertEquals(listOf("t2"), TripHistoryRules.filterTrips(trips, null, PaymentMethod.GOPAY, "2025 evg").map { it.tripId })
+    }
 }

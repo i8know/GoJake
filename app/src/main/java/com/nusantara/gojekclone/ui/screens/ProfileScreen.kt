@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Apartment
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
@@ -92,6 +93,7 @@ fun ProfileScreen(
     contacts: List<EmergencyContact>,
     savedPlaces: SavedPlacesState,
     userProfilePrefs: UserProfilePrefs = UserProfilePrefs(),
+    favoriteDriverIds: Set<String> = emptySet(),
     nightSafetyMode: Boolean = false,
     completedTripsCount: Int,
     supportTicketCount: Int,
@@ -272,6 +274,78 @@ fun ProfileScreen(
                             color = NusantaraColors.TertiaryBlue,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         )
+                    }
+                }
+            }
+        }
+
+        // Favorite Drivers List Card
+        val favoriteDrivers = remember(favoriteDriverIds) {
+            repository.driverCatalog.filter { it.driverId in favoriteDriverIds }
+        }
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = NusantaraColors.Canvas,
+            border = BorderStroke(1.dp, NusantaraColors.Border),
+        ) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(text = "Mitra Favorit Saya (${favoriteDrivers.size})", style = MaterialTheme.typography.titleMedium)
+                    Text(text = "Prioritas Pemesanan", style = MaterialTheme.typography.labelSmall, color = NusantaraColors.PrimaryFilled)
+                }
+                if (favoriteDrivers.isEmpty()) {
+                    Text(
+                        text = "Belum ada mitra favorit. Ketuk kartu profil mitra saat perjalanan aktif untuk menyimpan ke daftar favorit.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NusantaraColors.TextSecondary,
+                    )
+                } else {
+                    favoriteDrivers.forEach { fav ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .background(NusantaraColors.PrimaryTint, CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(text = fav.initials, style = MaterialTheme.typography.labelLarge, color = NusantaraColors.PrimaryFilled)
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(text = fav.name, style = MaterialTheme.typography.labelLarge)
+                                Text(
+                                    text = "${fav.vehicleModel} • ${fav.vehiclePlate} • ★ ${String.format("%.2f", fav.rating)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    repository.toggleFavoriteDriver(fav.driverId)
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar("${fav.name} dihapus dari Mitra Favorit.")
+                                    }
+                                },
+                                modifier = Modifier.size(40.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Favorite,
+                                    contentDescription = "Hapus ${fav.name} dari favorit",
+                                    tint = NusantaraColors.AlertRedFilled,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
                     }
                 }
             }

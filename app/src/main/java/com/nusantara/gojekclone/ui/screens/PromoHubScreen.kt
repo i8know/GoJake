@@ -53,8 +53,10 @@ import com.nusantara.gojekclone.domain.model.PromoVoucher
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
 import com.nusantara.gojekclone.ui.components.AppTopBar
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
+import com.nusantara.gojekclone.ui.components.ReceiptDashedDivider
 import com.nusantara.gojekclone.ui.components.SegmentedPillBar
 import com.nusantara.gojekclone.ui.components.rememberResponsiveSpec
+import com.nusantara.gojekclone.ui.components.tactilePressScale
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import kotlinx.coroutines.launch
 
@@ -118,91 +120,104 @@ fun PromoHubScreen(
 
                 if (selectedTab == 0) {
                     allPromos.forEach { voucher ->
-                        val accentColor = if (voucher.evOnly) NusantaraColors.SecondaryTeal else NusantaraColors.PrimaryFilled
+                        val accentFill = if (voucher.evOnly) NusantaraColors.SecondaryTeal else NusantaraColors.PrimaryFilled
+                        val accentInk = if (voucher.evOnly) NusantaraColors.SecondaryInk else NusantaraColors.PrimaryInk
                         val tintColor = if (voucher.evOnly) NusantaraColors.EcoTint else NusantaraColors.PrimaryTint
 
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(18.dp),
                             color = NusantaraColors.Canvas,
-                            border = BorderStroke(1.dp, NusantaraColors.Border),
                         ) {
-                            Column(
-                                modifier = Modifier.padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                // Top colored coupon accent bar
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(4.dp)
+                                        .background(accentFill),
+                                )
+                                Column(
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(46.dp)
-                                            .background(tintColor, RoundedCornerShape(12.dp)),
-                                        contentAlignment = Alignment.Center,
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     ) {
-                                        Icon(
-                                            imageVector = if (voucher.evOnly) Icons.Filled.Eco else Icons.Filled.LocalOffer,
-                                            contentDescription = null,
-                                            tint = accentColor,
-                                            modifier = Modifier.size(22.dp),
-                                        )
-                                    }
-                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        Surface(shape = RoundedCornerShape(6.dp), color = tintColor) {
-                                            Text(
-                                                text = voucher.code,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = accentColor,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                        Box(
+                                            modifier = Modifier
+                                                .size(46.dp)
+                                                .background(tintColor, RoundedCornerShape(12.dp)),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Icon(
+                                                imageVector = if (voucher.evOnly) Icons.Filled.Eco else Icons.Filled.LocalOffer,
+                                                contentDescription = null,
+                                                tint = accentInk,
+                                                modifier = Modifier.size(22.dp),
                                             )
                                         }
-                                        Text(text = voucher.title, style = MaterialTheme.typography.titleMedium)
-                                        Text(text = voucher.subtitle, style = MaterialTheme.typography.bodySmall)
-                                    }
-                                }
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    OutlinedButton(
-                                        onClick = { copyToClipboard(voucher.code) },
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .heightIn(min = 44.dp),
-                                        shape = RoundedCornerShape(999.dp),
-                                        border = BorderStroke(1.dp, NusantaraColors.Border),
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.ContentCopy,
-                                            contentDescription = null,
-                                            tint = NusantaraColors.TextPrimary,
-                                            modifier = Modifier.size(16.dp),
-                                        )
-                                        Spacer(modifier = Modifier.padding(horizontal = 3.dp))
-                                        Text(
-                                            text = "Salin Kode",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = NusantaraColors.TextPrimary,
-                                        )
+                                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Surface(shape = RoundedCornerShape(6.dp), color = tintColor) {
+                                                Text(
+                                                    text = voucher.code,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = accentInk,
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                                )
+                                            }
+                                            Text(text = voucher.title, style = MaterialTheme.typography.titleMedium)
+                                            Text(text = voucher.subtitle, style = MaterialTheme.typography.bodySmall)
+                                        }
                                     }
 
-                                    Button(
-                                        onClick = {
-                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            onUsePromo(voucher)
-                                        },
-                                        modifier = Modifier
-                                            .weight(1.1f)
-                                            .heightIn(min = 44.dp),
-                                        shape = RoundedCornerShape(999.dp),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = accentColor,
-                                            contentColor = Color.White,
-                                        ),
+                                    ReceiptDashedDivider(modifier = Modifier.padding(vertical = 2.dp))
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
-                                        Text(text = "Pakai Sekarang", style = MaterialTheme.typography.labelMedium)
+                                        OutlinedButton(
+                                            onClick = { copyToClipboard(voucher.code) },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .heightIn(min = 44.dp)
+                                                .tactilePressScale(0.97f),
+                                            shape = RoundedCornerShape(999.dp),
+                                            border = BorderStroke(1.dp, NusantaraColors.Border),
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.ContentCopy,
+                                                contentDescription = null,
+                                                tint = NusantaraColors.TextPrimary,
+                                                modifier = Modifier.size(16.dp),
+                                            )
+                                            Spacer(modifier = Modifier.padding(horizontal = 3.dp))
+                                            Text(
+                                                text = "Salin Kode",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = NusantaraColors.TextPrimary,
+                                            )
+                                        }
+
+                                        Button(
+                                            onClick = {
+                                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                onUsePromo(voucher)
+                                            },
+                                            modifier = Modifier
+                                                .weight(1.1f)
+                                                .heightIn(min = 44.dp)
+                                                .tactilePressScale(0.97f),
+                                            shape = RoundedCornerShape(999.dp),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = accentFill,
+                                                contentColor = Color.White,
+                                            ),
+                                        ) {
+                                            Text(text = "Pakai Sekarang", style = MaterialTheme.typography.labelMedium)
+                                        }
                                     }
                                 }
                             }

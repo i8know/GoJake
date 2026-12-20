@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -65,6 +66,7 @@ import com.nusantara.gojekclone.ui.components.AppTopBar
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
 import com.nusantara.gojekclone.ui.components.ErrorStateCard
 import com.nusantara.gojekclone.ui.components.Formatters
+import com.nusantara.gojekclone.ui.components.rememberResponsiveSpec
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import java.util.UUID
 import kotlinx.coroutines.launch
@@ -81,6 +83,7 @@ fun OfflineModeScreen(
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val spec = rememberResponsiveSpec()
 
     var origin by remember { mutableStateOf("Stasiun Sudirman Gate Barat") }
     var destination by remember { mutableStateOf("Kantor SCBD Tower 2") }
@@ -136,11 +139,18 @@ fun OfflineModeScreen(
             }
         }
 
-        Column(
+        Box(
             modifier = Modifier
                 .weight(1f)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = spec.maxContentWidthDp.dp)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(horizontal = spec.horizontalPaddingDp.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             // Fast Low-Data Route Card (SCR-12)
@@ -148,7 +158,6 @@ fun OfflineModeScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
                 color = NusantaraColors.Canvas,
-                border = BorderStroke(1.dp, NusantaraColors.Border),
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
@@ -197,12 +206,11 @@ fun OfflineModeScreen(
                                 onClick = { destination = preset },
                                 shape = RoundedCornerShape(999.dp),
                                 color = if (destination == preset) NusantaraColors.PrimaryTint else NusantaraColors.SurfaceCard,
-                                border = BorderStroke(1.dp, NusantaraColors.Border),
                             ) {
                                 Text(
                                     text = preset,
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = if (destination == preset) NusantaraColors.PrimaryFilled else NusantaraColors.TextPrimary,
+                                    color = if (destination == preset) NusantaraColors.PrimaryInk else NusantaraColors.TextPrimary,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                 )
                             }
@@ -248,7 +256,6 @@ fun OfflineModeScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
                 color = NusantaraColors.Canvas,
-                border = BorderStroke(1.dp, NusantaraColors.Border),
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
@@ -329,7 +336,6 @@ fun OfflineModeScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
                         color = NusantaraColors.Canvas,
-                        border = BorderStroke(1.dp, NusantaraColors.Border),
                     ) {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(
@@ -345,7 +351,7 @@ fun OfflineModeScreen(
                                     Text(
                                         text = if (isSynced) "Tersinkron" else "Menunggu Sinyal",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (isSynced) NusantaraColors.PrimaryFilled else NusantaraColors.WarningText,
+                                        color = if (isSynced) NusantaraColors.PrimaryInk else NusantaraColors.WarningText,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                     )
                                 }
@@ -380,6 +386,7 @@ fun OfflineModeScreen(
                 }
             }
         }
+        }
 
         // Sticky CTA
         Surface(
@@ -387,7 +394,13 @@ fun OfflineModeScreen(
             color = NusantaraColors.Canvas,
             shadowElevation = 10.dp,
         ) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = spec.maxContentWidthDp.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            ) {
                 Button(
                     onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -426,6 +439,7 @@ fun OfflineModeScreen(
                     Text(text = "Kirim Pesanan & Terima Info via SMS", style = MaterialTheme.typography.labelLarge)
                 }
             }
+            }
         }
     }
 
@@ -454,10 +468,7 @@ private fun OfflineServiceOption(
         modifier = modifier.heightIn(min = 108.dp),
         shape = RoundedCornerShape(16.dp),
         color = if (selected) NusantaraColors.PrimaryTint.copy(alpha = 0.5f) else NusantaraColors.Canvas,
-        border = BorderStroke(
-            width = if (selected) 2.dp else 1.dp,
-            color = if (selected) NusantaraColors.PrimaryAccent else NusantaraColors.Border,
-        ),
+        border = if (selected) BorderStroke(1.5.dp, NusantaraColors.PrimaryAccent) else null,
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(

@@ -4,6 +4,8 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -426,7 +428,9 @@ fun HomeScreen(
             // GoPay Quick Balance & Top-Up Card (signature super-app strip)
             Surface(
                 onClick = onOpenGoPay,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .tactilePressScale(0.985f),
                 shape = RoundedCornerShape(18.dp),
                 color = NusantaraColors.TertiaryBlue,
             ) {
@@ -929,11 +933,16 @@ fun HomeScreen(
             ) {
                 SafetyAndOfflineRules.PROMO_CATALOG.forEachIndexed { idx, _ ->
                     val active = idx == activePromoIdx
+                    val dotWidth by animateDpAsState(
+                        targetValue = if (active) 20.dp else 6.dp,
+                        animationSpec = tween(220),
+                        label = "promoDotWidth$idx",
+                    )
                     Box(
                         modifier = Modifier
                             .padding(horizontal = 3.dp)
                             .height(6.dp)
-                            .width(if (active) 18.dp else 6.dp)
+                            .width(dotWidth)
                             .clip(RoundedCornerShape(999.dp))
                             .background(if (active) NusantaraColors.PrimaryInk else NusantaraColors.DragHandle),
                     )
@@ -950,7 +959,9 @@ fun HomeScreen(
                             onSelectService(lastCompletedTrip.serviceType, lastCompletedTrip.destinationLabel)
                         }
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .tactilePressScale(0.985f),
                     shape = RoundedCornerShape(18.dp),
                     color = NusantaraColors.Canvas,
                     border = BorderStroke(1.dp, NusantaraColors.PrimaryAccent.copy(alpha = 0.55f)),

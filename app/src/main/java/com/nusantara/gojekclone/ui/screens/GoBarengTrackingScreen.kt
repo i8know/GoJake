@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -89,7 +90,7 @@ fun GoBarengTrackingScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(NusantaraColors.Canvas)
+                .background(NusantaraColors.ScreenBg)
                 .statusBarsPadding(),
         ) {
             AppTopBar(title = "Pelacakan GoBareng", onBack = onBack)
@@ -204,11 +205,18 @@ fun GoBarengTrackingScreen(
             }
         }
 
-        Column(
+        Box(
             modifier = Modifier
                 .weight(1f)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = spec.maxContentWidthDp.dp)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = spec.horizontalPaddingDp.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // Shared Route Sequence Card (SCR-07)
@@ -216,7 +224,6 @@ fun GoBarengTrackingScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
                 color = NusantaraColors.Canvas,
-                border = BorderStroke(1.dp, NusantaraColors.Border),
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
@@ -348,7 +355,6 @@ fun GoBarengTrackingScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
                 color = NusantaraColors.Canvas,
-                border = BorderStroke(1.dp, NusantaraColors.Border),
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
@@ -397,15 +403,18 @@ fun GoBarengTrackingScreen(
 
             Spacer(modifier = Modifier.padding(bottom = 8.dp))
         }
+        }
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = NusantaraColors.Canvas,
             shadowElevation = 10.dp,
         ) {
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .widthIn(max = spec.maxContentWidthDp.dp)
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -453,6 +462,7 @@ fun GoBarengTrackingScreen(
                 ) {
                     Text(text = "Selesaikan Trip", style = MaterialTheme.typography.labelLarge)
                 }
+            }
             }
         }
     }

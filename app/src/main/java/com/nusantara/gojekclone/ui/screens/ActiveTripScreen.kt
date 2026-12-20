@@ -716,7 +716,7 @@ fun ActiveTripScreen(
                                 "Laporan Darurat Selesai (${activeAlert.satgasTicketId})"
                             },
                             style = MaterialTheme.typography.titleMedium,
-                            color = if (sosOpen) NusantaraColors.OnAlertRedContainer else NusantaraColors.PrimaryFilled,
+                            color = if (sosOpen) NusantaraColors.OnAlertRedContainer else NusantaraColors.PrimaryInk,
                         )
                         Text(
                             text = "Audio terenkripsi aman • retensi hingga ${activeAlert.audioRetentionUntilIso.take(10)}",
@@ -1283,13 +1283,13 @@ internal fun GoSafePinVerificationCard(
                     Icon(
                         imageVector = if (verified) Icons.Filled.VerifiedUser else Icons.Filled.Pin,
                         contentDescription = null,
-                        tint = if (!verified && nightSafetyMode) Color.White else NusantaraColors.PrimaryFilled,
+                        tint = if (!verified && nightSafetyMode) Color.White else NusantaraColors.PrimaryInk,
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
                         text = if (verified) "PIN GoSafe Terverifikasi" else "PIN Verifikasi Penjemputan",
                         style = MaterialTheme.typography.titleMedium,
-                        color = if (verified) NusantaraColors.PrimaryFilled else titleColor,
+                        color = if (verified) NusantaraColors.PrimaryInk else titleColor,
                     )
                 }
                 if (nightSafetyMode && !verified) {
@@ -1345,7 +1345,7 @@ internal fun GoSafePinVerificationCard(
                                 Text(
                                     text = digit.toString(),
                                     style = MaterialTheme.typography.headlineSmall,
-                                    color = if (nightSafetyMode) Color.White else NusantaraColors.PrimaryFilled,
+                                    color = if (nightSafetyMode) Color.White else NusantaraColors.PrimaryInk,
                                 )
                             }
                         }
@@ -1428,7 +1428,7 @@ private fun CancelTripBottomSheet(
                             "Tidak ada saldo GoPay yang terpotong untuk pembayaran ${paymentMethod.label}."
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (refundAmount > 0) NusantaraColors.PrimaryFilled else NusantaraColors.TextPrimary,
+                    color = if (refundAmount > 0) NusantaraColors.PrimaryInk else NusantaraColors.TextPrimary,
                     modifier = Modifier.padding(12.dp),
                 )
             }

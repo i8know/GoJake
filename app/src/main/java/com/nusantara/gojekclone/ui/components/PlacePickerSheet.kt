@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Train
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +51,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -147,7 +149,7 @@ fun PlacePickerSheet(
                             Text(
                                 text = cat,
                                 style = MaterialTheme.typography.labelMedium,
-                                color = if (selected) NusantaraColors.PrimaryFilled else NusantaraColors.TextSecondary,
+                                color = if (selected) NusantaraColors.PrimaryInk else NusantaraColors.TextSecondary,
                             )
                         },
                         modifier = Modifier.heightIn(min = 40.dp),
@@ -200,8 +202,7 @@ fun PlacePickerSheet(
                                             onSelectPlace(resolved)
                                         },
                                         shape = RoundedCornerShape(999.dp),
-                                        color = NusantaraColors.PrimaryTint.copy(alpha = 0.65f),
-                                        border = BorderStroke(1.dp, NusantaraColors.PrimaryAccent.copy(alpha = 0.5f)),
+                                        color = NusantaraColors.PrimaryTint.copy(alpha = 0.72f),
                                     ) {
                                         Text(
                                             text = recentLabel,
@@ -262,64 +263,66 @@ fun PlacePickerSheet(
 
                 items(results, key = { it.id }) { place ->
                     val approxKm = JakartaPlaces.estimateRoadDistanceKm(referenceCoords, place.coords)
-                    Surface(
-                        onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onSelectPlace(place)
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                        color = NusantaraColors.Canvas,
-                        border = BorderStroke(1.dp, NusantaraColors.Border),
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 11.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Surface(
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelectPlace(place)
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color.Transparent,
                         ) {
-                            Box(
+                            Row(
                                 modifier = Modifier
-                                    .size(38.dp)
-                                    .background(NusantaraColors.SurfaceCard, CircleShape),
-                                contentAlignment = Alignment.Center,
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 4.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
-                                Icon(
-                                    imageVector = categoryIcon(place.category),
-                                    contentDescription = null,
-                                    tint = NusantaraColors.PrimaryInk,
-                                    modifier = Modifier.size(19.dp),
-                                )
-                            }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = place.name,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = NusantaraColors.TextPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    text = place.area,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = NusantaraColors.TextSecondary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            Surface(
-                                shape = RoundedCornerShape(999.dp),
-                                color = NusantaraColors.SurfaceCard,
-                            ) {
-                                Text(
-                                    text = "${String.format("%.1f", approxKm)} km",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = NusantaraColors.TextSecondary,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .background(NusantaraColors.SurfaceCard, CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = categoryIcon(place.category),
+                                        contentDescription = null,
+                                        tint = NusantaraColors.PrimaryInk,
+                                        modifier = Modifier.size(19.dp),
+                                    )
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = place.name,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = NusantaraColors.TextPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = place.area,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = NusantaraColors.TextSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = NusantaraColors.SurfaceCard,
+                                ) {
+                                    Text(
+                                        text = "${String.format("%.1f", approxKm)} km",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = NusantaraColors.TextSecondary,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    )
+                                }
                             }
                         }
+                        HorizontalDivider(color = NusantaraColors.Border.copy(alpha = 0.7f))
                     }
                 }
 

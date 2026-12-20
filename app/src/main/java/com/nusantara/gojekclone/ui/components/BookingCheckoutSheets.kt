@@ -115,13 +115,12 @@ fun PaymentMethodSheet(
                 }
                 Surface(
                     onClick = { onSelect(method) },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .tactilePressScale(0.985f),
                     shape = RoundedCornerShape(16.dp),
                     color = if (active) NusantaraColors.PrimaryTint.copy(alpha = 0.5f) else NusantaraColors.SurfaceCard,
-                    border = BorderStroke(
-                        width = if (active) 2.dp else 1.dp,
-                        color = if (active) NusantaraColors.PrimaryAccent else NusantaraColors.Border,
-                    ),
+                    border = if (active) BorderStroke(1.5.dp, NusantaraColors.PrimaryAccent) else null,
                 ) {
                     Row(
                         modifier = Modifier
@@ -143,7 +142,7 @@ fun PaymentMethodSheet(
                             Icon(
                                 imageVector = paymentMethodIcon(method),
                                 contentDescription = null,
-                                tint = if (method == PaymentMethod.GOPAY) NusantaraColors.TertiaryBlue else NusantaraColors.PrimaryFilled,
+                                tint = if (method == PaymentMethod.GOPAY) NusantaraColors.TertiaryInk else NusantaraColors.PrimaryInk,
                                 modifier = Modifier.size(20.dp),
                             )
                         }
@@ -281,17 +280,16 @@ fun PromoVoucherSheet(
                 Surface(
                     onClick = { if (eval.eligible) onSelect(voucher) },
                     enabled = eval.eligible,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .tactilePressScale(0.985f),
                     shape = RoundedCornerShape(16.dp),
                     color = when {
                         active -> NusantaraColors.PrimaryTint.copy(alpha = 0.55f)
-                        eval.eligible -> NusantaraColors.Canvas
-                        else -> NusantaraColors.SurfaceCard
+                        eval.eligible -> NusantaraColors.SurfaceCard
+                        else -> NusantaraColors.SurfaceCard.copy(alpha = 0.6f)
                     },
-                    border = BorderStroke(
-                        width = if (active) 2.dp else 1.dp,
-                        color = if (active) NusantaraColors.PrimaryAccent else NusantaraColors.Border,
-                    ),
+                    border = if (active) BorderStroke(1.5.dp, NusantaraColors.PrimaryAccent) else null,
                 ) {
                     Row(
                         modifier = Modifier
@@ -312,7 +310,7 @@ fun PromoVoucherSheet(
                             Icon(
                                 imageVector = if (voucher.evOnly) Icons.Filled.Eco else Icons.Filled.LocalOffer,
                                 contentDescription = null,
-                                tint = if (voucher.evOnly) NusantaraColors.SecondaryTeal else NusantaraColors.PrimaryFilled,
+                                tint = if (voucher.evOnly) NusantaraColors.SecondaryInk else NusantaraColors.PrimaryInk,
                                 modifier = Modifier.size(22.dp),
                             )
                         }
@@ -328,7 +326,7 @@ fun PromoVoucherSheet(
                                     Text(
                                         text = voucher.code,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (voucher.evOnly) NusantaraColors.SecondaryTeal else NusantaraColors.PrimaryFilled,
+                                        color = if (voucher.evOnly) NusantaraColors.SecondaryInk else NusantaraColors.PrimaryInk,
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                     )
                                 }
@@ -490,7 +488,7 @@ fun SearchingDriverOverlay(
                                 Text(
                                     text = label,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (reached) NusantaraColors.PrimaryFilled else NusantaraColors.TextSecondary,
+                                    color = if (reached) NusantaraColors.PrimaryInk else NusantaraColors.TextSecondary,
                                 )
                             }
                         }
@@ -501,7 +499,6 @@ fun SearchingDriverOverlay(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
                     color = NusantaraColors.SurfaceCard,
-                    border = BorderStroke(1.dp, NusantaraColors.Border),
                 ) {
                     Row(
                         modifier = Modifier
@@ -673,7 +670,6 @@ fun DriverDetailBottomSheet(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
                 color = NusantaraColors.SurfaceCard,
-                border = BorderStroke(1.dp, NusantaraColors.Border),
             ) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
@@ -708,14 +704,14 @@ fun DriverDetailBottomSheet(
                         Icon(
                             imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                             contentDescription = null,
-                            tint = if (isFavorite) NusantaraColors.AlertRedFilled else NusantaraColors.PrimaryFilled,
+                            tint = if (isFavorite) NusantaraColors.AlertInk else NusantaraColors.PrimaryInk,
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(modifier = Modifier.padding(horizontal = 3.dp))
                         Text(
                             text = if (isFavorite) "Favorit" else "Simpan",
                             style = MaterialTheme.typography.labelLarge,
-                            color = if (isFavorite) NusantaraColors.AlertRedFilled else NusantaraColors.PrimaryFilled,
+                            color = if (isFavorite) NusantaraColors.AlertInk else NusantaraColors.PrimaryInk,
                         )
                     }
                 }
@@ -747,7 +743,6 @@ private fun DriverMetricTile(
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
         color = NusantaraColors.SurfaceCard,
-        border = BorderStroke(1.dp, NusantaraColors.Border),
     ) {
         Column(
             modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),

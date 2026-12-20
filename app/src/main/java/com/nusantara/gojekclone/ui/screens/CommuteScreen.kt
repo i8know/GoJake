@@ -1,6 +1,5 @@
 package com.nusantara.gojekclone.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +27,7 @@ import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -170,7 +170,6 @@ fun CommuteScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             color = NusantaraColors.Canvas,
-            border = BorderStroke(1.dp, NusantaraColors.Border),
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
@@ -185,7 +184,7 @@ fun CommuteScreen(
                         Text(
                             text = if (isActive) "PAKET AKTIF • ${subscription.quotaTotal} TRIP" else "PAKET DIJEDA",
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (isActive) NusantaraColors.PrimaryFilled else NusantaraColors.WarningText,
+                            color = if (isActive) NusantaraColors.PrimaryInk else NusantaraColors.WarningText,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                         )
                     }
@@ -306,19 +305,27 @@ fun CommuteScreen(
 
         Text(text = "Pengaturan Rute & Rutinitas", style = MaterialTheme.typography.titleMedium)
 
-        CommuteSettingsRow(
-            title = "Atur Rute & Titik Singgah",
-            subtitle = "${subscription.waypoints.size} titik: " + subscription.waypoints.joinToString(" -> ") { it.addressLabel.substringBefore(",") },
-            icon = Icons.Filled.EditLocationAlt,
-            onClick = onConfigureRoute,
-        )
-
-        CommuteSettingsRow(
-            title = "Driver Langganan Terhubung",
-            subtitle = favoriteDriver?.let { "${it.name} (${it.rating}) • Prioritas 10 detik" } ?: "Otomatis driver rating tertinggi",
-            icon = Icons.Filled.Schedule,
-            onClick = onConfigureRoute,
-        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = NusantaraColors.Canvas,
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                CommuteSettingsRow(
+                    title = "Atur Rute & Titik Singgah",
+                    subtitle = "${subscription.waypoints.size} titik: " + subscription.waypoints.joinToString(" -> ") { it.addressLabel.substringBefore(",") },
+                    icon = Icons.Filled.EditLocationAlt,
+                    onClick = onConfigureRoute,
+                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp), color = NusantaraColors.Border)
+                CommuteSettingsRow(
+                    title = "Driver Langganan Terhubung",
+                    subtitle = favoriteDriver?.let { "${it.name} (${it.rating}) • Prioritas 10 detik" } ?: "Otomatis driver rating tertinggi",
+                    icon = Icons.Filled.Schedule,
+                    onClick = onConfigureRoute,
+                )
+            }
+        }
 
         if (dispatchError != null) {
             ErrorStateCard(
@@ -384,7 +391,6 @@ private fun CommuteBenefitTile(
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
         color = NusantaraColors.Canvas,
-        border = BorderStroke(1.dp, NusantaraColors.Border),
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
@@ -408,9 +414,7 @@ private fun CommuteSettingsRow(
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = NusantaraColors.Canvas,
-        border = BorderStroke(1.dp, NusantaraColors.Border),
+        color = Color.Transparent,
     ) {
         Row(
             modifier = Modifier

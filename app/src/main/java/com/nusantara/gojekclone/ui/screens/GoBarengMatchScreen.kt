@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -58,6 +59,7 @@ import com.nusantara.gojekclone.ui.components.ErrorStateCard
 import com.nusantara.gojekclone.ui.components.Formatters
 import com.nusantara.gojekclone.ui.components.RouteTimelineCard
 import com.nusantara.gojekclone.ui.components.RouteVectorCanvas
+import com.nusantara.gojekclone.ui.components.rememberResponsiveSpec
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import kotlinx.coroutines.launch
 
@@ -70,6 +72,7 @@ fun GoBarengMatchScreen(
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     val signalState by repository.signalState.collectAsState()
+    val spec = rememberResponsiveSpec()
 
     var origin by remember { mutableStateOf("Stasiun MRT Fatmawati") }
     var destination by remember { mutableStateOf("SCBD Tower 2, Jakarta Selatan") }
@@ -104,11 +107,18 @@ fun GoBarengMatchScreen(
     ) {
         AppTopBar(title = "Konfirmasi GoBareng", onBack = onBack)
 
-        Column(
+        Box(
             modifier = Modifier
                 .weight(1f)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = spec.maxContentWidthDp.dp)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(horizontal = spec.horizontalPaddingDp.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             // Corridor match pill & headline (SCR-06)
@@ -183,7 +193,6 @@ fun GoBarengMatchScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
                 color = NusantaraColors.Canvas,
-                border = BorderStroke(1.dp, NusantaraColors.Border),
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
@@ -215,7 +224,7 @@ fun GoBarengMatchScreen(
                                     Text(
                                         text = label,
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = if (selected) NusantaraColors.TertiaryBlue else NusantaraColors.TextSecondary,
+                                        color = if (selected) NusantaraColors.TertiaryInk else NusantaraColors.TextSecondary,
                                     )
                                 },
                                 modifier = Modifier.heightIn(min = 44.dp),
@@ -320,7 +329,6 @@ fun GoBarengMatchScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(18.dp),
                     color = NusantaraColors.Canvas,
-                    border = BorderStroke(1.dp, NusantaraColors.Border),
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
@@ -417,6 +425,7 @@ fun GoBarengMatchScreen(
 
             Spacer(modifier = Modifier.height(6.dp))
         }
+        }
 
         // Sticky CTA Bar
         Surface(
@@ -424,7 +433,13 @@ fun GoBarengMatchScreen(
             color = NusantaraColors.Canvas,
             shadowElevation = 10.dp,
         ) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = spec.maxContentWidthDp.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            ) {
                 Button(
                     enabled = quote.eligible && !submitting,
                     onClick = {
@@ -467,6 +482,7 @@ fun GoBarengMatchScreen(
                         style = MaterialTheme.typography.labelLarge,
                     )
                 }
+            }
             }
         }
     }
@@ -512,7 +528,7 @@ private fun CoRiderSeatRow(
                 Text(
                     text = badge,
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (highlighted) NusantaraColors.PrimaryFilled else NusantaraColors.TextSecondary,
+                    color = if (highlighted) NusantaraColors.PrimaryInk else NusantaraColors.TextSecondary,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }

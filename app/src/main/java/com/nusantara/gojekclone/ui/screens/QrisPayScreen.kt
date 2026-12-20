@@ -1,5 +1,11 @@
 package com.nusantara.gojekclone.ui.screens
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -64,6 +70,7 @@ import com.nusantara.gojekclone.ui.components.Formatters
 import com.nusantara.gojekclone.ui.components.GoPayPinSheet
 import com.nusantara.gojekclone.ui.components.ReceiptDashedDivider
 import com.nusantara.gojekclone.ui.components.rememberResponsiveSpec
+import com.nusantara.gojekclone.ui.components.tactilePressScale
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 
 @Composable
@@ -116,7 +123,6 @@ fun QrisPayScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(22.dp),
                     color = NusantaraColors.Canvas,
-                    border = BorderStroke(1.dp, NusantaraColors.Border),
                 ) {
                     Column(
                         modifier = Modifier.padding(20.dp),
@@ -187,17 +193,27 @@ fun QrisPayScreen(
                 return@Column
             }
 
-            // Stylized QRIS Viewfinder Card
+            // Stylized QRIS Viewfinder Card with subtle animated scan beam
+            val scanTransition = rememberInfiniteTransition(label = "qrisScan")
+            val scanProgress by scanTransition.animateFloat(
+                initialValue = 0.08f,
+                targetValue = 0.92f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 1900, easing = LinearEasing),
+                    repeatMode = RepeatMode.Reverse,
+                ),
+                label = "qrisScanLine",
+            )
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(172.dp)
+                    .height(178.dp)
                     .clip(RoundedCornerShape(22.dp))
                     .background(NusantaraColors.SurfaceDark),
                 contentAlignment = Alignment.Center,
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    val frameSize = size.minDimension * 0.62f
+                    val frameSize = size.minDimension * 0.66f
                     val left = (size.width - frameSize) / 2f
                     val top = (size.height - frameSize) / 2f
                     val right = left + frameSize
@@ -218,6 +234,31 @@ fun QrisPayScreen(
                     // Bottom-right
                     drawLine(accent, Offset(right - corner, bottom), Offset(right, bottom), stroke, StrokeCap.Round)
                     drawLine(accent, Offset(right, bottom - corner), Offset(right, bottom), stroke, StrokeCap.Round)
+
+                    // Sweeping emerald scan beam
+                    val beamY = top + frameSize * scanProgress
+                    drawLine(
+                        color = accent.copy(alpha = 0.55f),
+                        start = Offset(left + 14f, beamY),
+                        end = Offset(right - 14f, beamY),
+                        strokeWidth = 3f,
+                        cap = StrokeCap.Round,
+                    )
+                }
+
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(12.dp),
+                    shape = RoundedCornerShape(999.dp),
+                    color = Color.White.copy(alpha = 0.14f),
+                ) {
+                    Text(
+                        text = "QRIS • GPN",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
                 }
 
                 Column(
@@ -236,7 +277,7 @@ fun QrisPayScreen(
                         color = Color.White,
                     )
                     Text(
-                        text = "QRIS Nasional • Saldo GoPay ${Formatters.rupiah(wallet.balance)}",
+                        text = "Saldo GoPay ${Formatters.rupiah(wallet.balance)}",
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.White.copy(alpha = 0.85f),
                     )
@@ -255,13 +296,12 @@ fun QrisPayScreen(
                         amountText = merchant.defaultAmount.toString()
                         errorMessage = null
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .tactilePressScale(0.985f),
                     shape = RoundedCornerShape(16.dp),
                     color = if (active) NusantaraColors.InfoTint.copy(alpha = 0.5f) else NusantaraColors.Canvas,
-                    border = BorderStroke(
-                        width = if (active) 2.dp else 1.dp,
-                        color = if (active) NusantaraColors.TertiaryBlue else NusantaraColors.Border,
-                    ),
+                    border = if (active) BorderStroke(1.5.dp, NusantaraColors.TertiaryBlue) else null,
                 ) {
                     Row(
                         modifier = Modifier
@@ -301,7 +341,6 @@ fun QrisPayScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
                 color = NusantaraColors.Canvas,
-                border = BorderStroke(1.dp, NusantaraColors.Border),
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
@@ -321,6 +360,7 @@ fun QrisPayScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         listOf(15_000, 25_000, 50_000).forEach { quick ->
+                            val isQuickSelected = parsedAmount == quick
                             Surface(
                                 onClick = {
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -329,13 +369,17 @@ fun QrisPayScreen(
                                 },
                                 modifier = Modifier
                                     .weight(1f)
-                                    .heightIn(min = 40.dp),
+                                    .heightIn(min = 40.dp)
+                                    .tactilePressScale(0.96f),
                                 shape = RoundedCornerShape(999.dp),
-                                color = NusantaraColors.SurfaceCard,
-                                border = BorderStroke(1.dp, NusantaraColors.Border),
+                                color = if (isQuickSelected) NusantaraColors.InfoTint else NusantaraColors.SurfaceCard,
                             ) {
                                 Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 8.dp)) {
-                                    Text(text = "${quick / 1000}rb", style = MaterialTheme.typography.labelMedium)
+                                    Text(
+                                        text = "${quick / 1000}rb",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (isQuickSelected) NusantaraColors.TertiaryInk else NusantaraColors.TextPrimary,
+                                    )
                                 }
                             }
                         }

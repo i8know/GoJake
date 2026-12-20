@@ -9,6 +9,9 @@ import android.graphics.Paint
 import android.graphics.drawable.BitmapDrawable
 import android.view.MotionEvent
 import android.view.ViewGroup
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -50,6 +53,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.nusantara.gojekclone.domain.model.LatLng
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
+import kotlinx.coroutines.delay
 import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.tileprovider.tilesource.XYTileSource
@@ -95,6 +99,12 @@ fun InteractiveOsmMapLayer(
     val latestOnMapTap by rememberUpdatedState(onMapTap)
     var useVoyagerStyle by remember { mutableStateOf(false) }
     var mapViewRef by remember { mutableStateOf<MapView?>(null) }
+    var mapWarmReady by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        delay(550L)
+        mapWarmReady = true
+    }
 
     val pickupIcon = remember { createRoutePinDrawable(context, NusantaraColors.PrimaryFilled.toArgb(), 22) }
     val stopoverIcon = remember { createRoutePinDrawable(context, NusantaraColors.TertiaryBlue.toArgb(), 22) }
@@ -281,6 +291,33 @@ fun InteractiveOsmMapLayer(
             modifier = Modifier.fillMaxSize(),
         )
 
+        // Brief shimmer overlay while OSM MapView inflates initial tiles
+        AnimatedVisibility(
+            visible = !mapWarmReady,
+            exit = fadeOut(tween(300)),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .shimmerEffect(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = NusantaraColors.Canvas.copy(alpha = 0.92f),
+                    shadowElevation = 2.dp,
+                ) {
+                    Text(
+                        text = "Menyiapkan peta rute...",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = NusantaraColors.TextSecondary,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                    )
+                }
+            }
+        }
+
         // Tactile Zoom + Recenter + Style Toggle Controls (right-center, clear of top/bottom badges)
         Surface(
             modifier = Modifier
@@ -288,8 +325,7 @@ fun InteractiveOsmMapLayer(
                 .padding(end = 10.dp),
             shape = RoundedCornerShape(14.dp),
             color = NusantaraColors.Canvas.copy(alpha = 0.96f),
-            shadowElevation = 4.dp,
-            border = BorderStroke(1.dp, NusantaraColors.Border),
+            shadowElevation = 5.dp,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 IconButton(
@@ -347,7 +383,7 @@ fun InteractiveOsmMapLayer(
                     Icon(
                         imageVector = Icons.Filled.Layers,
                         contentDescription = "Ganti gaya peta OSM atau Voyager",
-                        tint = if (useVoyagerStyle) NusantaraColors.SecondaryTeal else NusantaraColors.TextSecondary,
+                        tint = if (useVoyagerStyle) NusantaraColors.SecondaryInk else NusantaraColors.TextSecondary,
                         modifier = Modifier.size(17.dp),
                     )
                 }

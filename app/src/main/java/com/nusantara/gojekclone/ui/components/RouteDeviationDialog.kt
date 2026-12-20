@@ -1,7 +1,9 @@
 package com.nusantara.gojekclone.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
@@ -40,22 +44,31 @@ fun RouteDeviationDialog(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
             color = NusantaraColors.Canvas,
-            border = BorderStroke(1.5.dp, NusantaraColors.AlertRedAccent),
+            shadowElevation = 12.dp,
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.Warning,
-                        contentDescription = "Peringatan anomali perjalanan",
-                        tint = NusantaraColors.AlertInk,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .background(NusantaraColors.AlertRedContainer, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Warning,
+                            contentDescription = "Peringatan anomali perjalanan",
+                            tint = NusantaraColors.AlertInk,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
                     Text(
                         text = if (isStopAnomaly) "Berhenti Tanpa Rencana Terdeteksi" else "Deviasi Rute Terdeteksi",
                         style = MaterialTheme.typography.headlineSmall,
                         color = NusantaraColors.AlertInk,
+                        modifier = Modifier.weight(1f),
                     )
                 }
 

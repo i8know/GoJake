@@ -3,6 +3,7 @@ package com.nusantara.gojekclone.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -57,6 +59,7 @@ import com.nusantara.gojekclone.ui.components.ErrorStateCard
 import com.nusantara.gojekclone.ui.components.LoadingStateCard
 import com.nusantara.gojekclone.ui.components.RouteTimelineCard
 import com.nusantara.gojekclone.ui.components.RouteVectorCanvas
+import com.nusantara.gojekclone.ui.components.rememberResponsiveSpec
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 
 @Composable
@@ -68,6 +71,7 @@ fun LiveGuardianScreen(
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val signalState by repository.signalState.collectAsState()
+    val spec = rememberResponsiveSpec()
     var loading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var snapshot by remember { mutableStateOf<GuardianSnapshot?>(null) }
@@ -212,8 +216,15 @@ fun LiveGuardianScreen(
                         }
                     }
 
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.TopCenter,
+                    ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = spec.maxContentWidthDp.dp)
+                            .padding(horizontal = spec.horizontalPaddingDp.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         RouteVectorCanvas(
@@ -266,13 +277,12 @@ fun LiveGuardianScreen(
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(16.dp),
                                 color = NusantaraColors.Canvas,
-                                border = BorderStroke(1.dp, NusantaraColors.Border),
                             ) {
                                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Icon(
                                         imageVector = Icons.Filled.MyLocation,
                                         contentDescription = null,
-                                        tint = if (data.deviationKm > 1.0) NusantaraColors.AlertRedFilled else NusantaraColors.PrimaryFilled,
+                                        tint = if (data.deviationKm > 1.0) NusantaraColors.AlertInk else NusantaraColors.PrimaryInk,
                                     )
                                     Text(
                                         text = "Deviasi ${String.format("%.2f", data.deviationKm)} km",
@@ -341,6 +351,7 @@ fun LiveGuardianScreen(
                         }
 
                         Spacer(modifier = Modifier.padding(bottom = 12.dp))
+                    }
                     }
                 }
             }

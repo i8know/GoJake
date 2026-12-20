@@ -2,7 +2,6 @@ package com.nusantara.gojekclone.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -108,7 +107,6 @@ fun SegmentedPillBar(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(999.dp),
         color = NusantaraColors.SurfaceCard,
-        border = BorderStroke(1.dp, NusantaraColors.Border),
     ) {
         Row(
             modifier = Modifier.padding(4.dp),

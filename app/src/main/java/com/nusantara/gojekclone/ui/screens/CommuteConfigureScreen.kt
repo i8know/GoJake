@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +56,7 @@ import com.nusantara.gojekclone.domain.model.CommuteWaypoint
 import com.nusantara.gojekclone.domain.rules.MobilityFeatureRules
 import com.nusantara.gojekclone.ui.components.AppTopBar
 import com.nusantara.gojekclone.ui.components.ErrorStateCard
+import com.nusantara.gojekclone.ui.components.rememberResponsiveSpec
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import java.util.UUID
 import kotlinx.coroutines.launch
@@ -66,6 +69,7 @@ fun CommuteConfigureScreen(
 ) {
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
+    val spec = rememberResponsiveSpec()
     var packageName by remember(subscription?.subId) {
         mutableStateOf(subscription?.packageName ?: "Paket Komuter Prioritas SCBD")
     }
@@ -106,18 +110,24 @@ fun CommuteConfigureScreen(
     ) {
         AppTopBar(title = "Rute Multi-Stop & Driver Favorit", onBack = onBack)
 
-        Column(
+        Box(
             modifier = Modifier
                 .weight(1f)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = spec.maxContentWidthDp.dp)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(horizontal = spec.horizontalPaddingDp.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
                 color = NusantaraColors.Canvas,
-                border = BorderStroke(1.dp, NusantaraColors.Border),
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(text = "Detail Paket Komuter", style = MaterialTheme.typography.titleMedium)
@@ -156,52 +166,61 @@ fun CommuteConfigureScreen(
                 style = MaterialTheme.typography.titleMedium,
             )
 
-            waypoints.forEachIndexed { idx, wp ->
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    color = NusantaraColors.Canvas,
-                    border = BorderStroke(1.dp, NusantaraColors.Border),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Box(
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                color = NusantaraColors.Canvas,
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    waypoints.forEachIndexed { idx, wp ->
+                        Row(
                             modifier = Modifier
-                                .size(30.dp)
-                                .background(NusantaraColors.PrimaryFilled, CircleShape),
-                            contentAlignment = Alignment.Center,
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Text(
-                                text = "${idx + 1}",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = Color.White,
-                            )
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = wp.addressLabel,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = NusantaraColors.TextPrimary,
-                            )
-                            Text(
-                                text = "Toleransi tunggu ${wp.waitLimitSec / 60} menit",
-                                style = MaterialTheme.typography.labelSmall,
-                            )
-                        }
-                        if (waypoints.size > 1) {
-                            IconButton(
-                                onClick = { waypoints.removeAt(idx) },
-                                modifier = Modifier.size(48.dp),
+                            Box(
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .background(NusantaraColors.PrimaryFilled, CircleShape),
+                                contentAlignment = Alignment.Center,
                             ) {
-                                Icon(
-                                    Icons.Filled.Delete,
-                                    contentDescription = "Hapus titik ${wp.addressLabel}",
-                                    tint = NusantaraColors.AlertInk,
+                                Text(
+                                    text = "${idx + 1}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = Color.White,
                                 )
                             }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = wp.addressLabel,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = NusantaraColors.TextPrimary,
+                                )
+                                Text(
+                                    text = "Toleransi tunggu ${wp.waitLimitSec / 60} menit",
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
+                            }
+                            if (waypoints.size > 1) {
+                                IconButton(
+                                    onClick = { waypoints.removeAt(idx) },
+                                    modifier = Modifier.size(48.dp),
+                                ) {
+                                    Icon(
+                                        Icons.Filled.Delete,
+                                        contentDescription = "Hapus titik ${wp.addressLabel}",
+                                        tint = NusantaraColors.AlertInk,
+                                    )
+                                }
+                            }
+                        }
+                        if (idx < waypoints.lastIndex) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 14.dp),
+                                color = NusantaraColors.Border,
+                            )
                         }
                     }
                 }
@@ -259,10 +278,7 @@ fun CommuteConfigureScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                     color = if (selected) NusantaraColors.PrimaryTint.copy(alpha = 0.5f) else NusantaraColors.Canvas,
-                    border = BorderStroke(
-                        width = if (selected) 2.dp else 1.dp,
-                        color = if (selected) NusantaraColors.PrimaryAccent else NusantaraColors.Border,
-                    ),
+                    border = if (selected) BorderStroke(1.5.dp, NusantaraColors.PrimaryAccent) else null,
                 ) {
                     Row(
                         modifier = Modifier.padding(14.dp),
@@ -308,13 +324,20 @@ fun CommuteConfigureScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
         }
+        }
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = NusantaraColors.Canvas,
             shadowElevation = 10.dp,
         ) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = spec.maxContentWidthDp.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            ) {
                 Button(
                     onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -345,6 +368,7 @@ fun CommuteConfigureScreen(
                 ) {
                     Text(text = "Simpan Perubahan Rute", style = MaterialTheme.typography.labelLarge)
                 }
+            }
             }
         }
     }

@@ -34,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,12 +50,14 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.nusantara.gojekclone.domain.model.LatLng
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
+import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polyline
 
@@ -81,16 +84,20 @@ fun InteractiveOsmMapLayer(
     deviationKm: Double,
     isSosActive: Boolean,
     vehiclePlate: String?,
+    stopoverPoint: LatLng? = null,
+    onMapTap: ((LatLng) -> Unit)? = null,
     bottomOverlayPadding: Dp = 12.dp,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val haptics = LocalHapticFeedback.current
+    val latestOnMapTap by rememberUpdatedState(onMapTap)
     var useVoyagerStyle by remember { mutableStateOf(false) }
     var mapViewRef by remember { mutableStateOf<MapView?>(null) }
 
     val pickupIcon = remember { createRoutePinDrawable(context, NusantaraColors.PrimaryFilled.toArgb(), 22) }
+    val stopoverIcon = remember { createRoutePinDrawable(context, NusantaraColors.TertiaryBlue.toArgb(), 22) }
     val destIcon = remember { createRoutePinDrawable(context, NusantaraColors.AlertRedFilled.toArgb(), 22) }
     val normalVehicleIcon = remember { createVehiclePinDrawable(context, isAlert = false) }
     val alertVehicleIcon = remember { createVehiclePinDrawable(context, isAlert = true) }
@@ -174,6 +181,24 @@ fun InteractiveOsmMapLayer(
                 runCatching {
                     map.overlays.clear()
 
+                    if (latestOnMapTap != null) {
+                        val tapOverlay = MapEventsOverlay(
+                            object : MapEventsReceiver {
+                                override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean {
+                                    if (p != null) {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        latestOnMapTap?.invoke(LatLng(p.latitude, p.longitude))
+                                        return true
+                                    }
+                                    return false
+                                }
+
+                                override fun longPressHelper(p: GeoPoint?): Boolean = false
+                            },
+                        )
+                        map.overlays.add(tapOverlay)
+                    }
+
                     val geoCorridor = plannedCorridor.map { GeoPoint(it.lat, it.lng) }
                     val vehicleGeo = GeoPoint(currentPosition.lat, currentPosition.lng)
                     val alertState = isSosActive || deviationKm > 1.0
@@ -213,6 +238,16 @@ fun InteractiveOsmMapLayer(
                             title = "Tujuan Akhir"
                         }
                         map.overlays.add(startMarker)
+                        if (stopoverPoint != null) {
+                            val stopMarker = Marker(map).apply {
+                                infoWindow = null
+                                position = GeoPoint(stopoverPoint.lat, stopoverPoint.lng)
+                                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                                icon = stopoverIcon
+                                title = "Titik Singgah"
+                            }
+                            map.overlays.add(stopMarker)
+                        }
                         map.overlays.add(endMarker)
                     }
 

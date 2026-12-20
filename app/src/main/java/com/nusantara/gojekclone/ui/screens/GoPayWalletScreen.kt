@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Add
@@ -35,6 +36,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -80,6 +82,7 @@ fun GoPayWalletScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var filterTab by remember { mutableIntStateOf(0) } // 0 = Semua, 1 = Masuk, 2 = Keluar
     var showTopUpSheet by remember { mutableStateOf(false) }
+    var showTransferSheet by remember { mutableStateOf(false) }
 
     val visibleTx = remember(wallet.transactions, filterTab) {
         when (filterTab) {
@@ -176,7 +179,7 @@ fun GoPayWalletScreen(
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Surface(
                                 onClick = {
@@ -190,7 +193,7 @@ fun GoPayWalletScreen(
                                 color = Color.White,
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
                                     horizontalArrangement = Arrangement.Center,
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
@@ -198,13 +201,47 @@ fun GoPayWalletScreen(
                                         imageVector = Icons.Filled.Add,
                                         contentDescription = null,
                                         tint = NusantaraColors.TertiaryBlue,
-                                        modifier = Modifier.size(18.dp),
+                                        modifier = Modifier.size(16.dp),
                                     )
-                                    Spacer(modifier = Modifier.padding(horizontal = 3.dp))
+                                    Spacer(modifier = Modifier.padding(horizontal = 2.dp))
                                     Text(
                                         text = "Isi Saldo",
-                                        style = MaterialTheme.typography.labelLarge,
+                                        style = MaterialTheme.typography.labelMedium,
                                         color = NusantaraColors.TertiaryBlue,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+
+                            Surface(
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    showTransferSheet = true
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 46.dp),
+                                shape = RoundedCornerShape(999.dp),
+                                color = Color.White.copy(alpha = 0.18f),
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.Send,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(15.dp),
+                                    )
+                                    Spacer(modifier = Modifier.padding(horizontal = 2.dp))
+                                    Text(
+                                        text = "Transfer",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = Color.White,
+                                        maxLines = 1,
                                     )
                                 }
                             }
@@ -222,7 +259,7 @@ fun GoPayWalletScreen(
                                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
                                     horizontalArrangement = Arrangement.Center,
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
@@ -230,13 +267,14 @@ fun GoPayWalletScreen(
                                         imageVector = Icons.Filled.QrCode2,
                                         contentDescription = null,
                                         tint = Color.White,
-                                        modifier = Modifier.size(18.dp),
+                                        modifier = Modifier.size(16.dp),
                                     )
-                                    Spacer(modifier = Modifier.padding(horizontal = 3.dp))
+                                    Spacer(modifier = Modifier.padding(horizontal = 2.dp))
                                     Text(
-                                        text = "Bayar QRIS",
-                                        style = MaterialTheme.typography.labelLarge,
+                                        text = "QRIS",
+                                        style = MaterialTheme.typography.labelMedium,
                                         color = Color.White,
+                                        maxLines = 1,
                                     )
                                 }
                             }
@@ -328,6 +366,24 @@ fun GoPayWalletScreen(
                 }
             },
             onDismiss = { showTopUpSheet = false },
+        )
+    }
+
+    if (showTransferSheet) {
+        TransferGoPaySheet(
+            currentBalance = wallet.balance,
+            onConfirmTransfer = { name, phone, amount, note ->
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                val res = repository.transferGoPay(name, phone, amount, note)
+                if (res.ok) {
+                    showTransferSheet = false
+                    scope.launch {
+                        snackbarHostState.showSnackbar("Transfer ${Formatters.rupiah(amount)} ke $name berhasil!")
+                    }
+                }
+                res.errorMessage
+            },
+            onDismiss = { showTransferSheet = false },
         )
     }
 }
@@ -507,6 +563,184 @@ private fun TopUpGoPaySheet(
             ) {
                 Text(
                     text = "Konfirmasi Isi Saldo • ${Formatters.rupiah(selectedNominal)}",
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TransferGoPaySheet(
+    currentBalance: Int,
+    onConfirmTransfer: (name: String, phone: String, amount: Int, note: String) -> String?,
+    onDismiss: () -> Unit,
+) {
+    val haptics = LocalHapticFeedback.current
+    var recipientName by remember { mutableStateOf(GoPayWalletRules.QUICK_CONTACTS.first().name) }
+    var recipientPhone by remember { mutableStateOf(GoPayWalletRules.QUICK_CONTACTS.first().phone) }
+    var selectedNominal by remember { mutableIntStateOf(25_000) }
+    var note by remember { mutableStateOf("Patungan GoBareng") }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = NusantaraColors.Canvas,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(text = "Transfer & Patungan GoPay", style = MaterialTheme.typography.headlineSmall)
+                Surface(shape = RoundedCornerShape(999.dp), color = NusantaraColors.InfoTint) {
+                    Text(
+                        text = Formatters.rupiah(currentBalance),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = NusantaraColors.TertiaryBlue,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
+            }
+
+            Text(text = "Kontak Cepat", style = MaterialTheme.typography.labelLarge)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                GoPayWalletRules.QUICK_CONTACTS.forEach { contact ->
+                    val active = recipientPhone == contact.phone
+                    Surface(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            recipientName = contact.name
+                            recipientPhone = contact.phone
+                            note = contact.tag
+                            errorMsg = null
+                        },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (active) NusantaraColors.InfoTint else NusantaraColors.SurfaceCard,
+                        border = BorderStroke(
+                            width = if (active) 1.5.dp else 1.dp,
+                            color = if (active) NusantaraColors.TertiaryBlue else NusantaraColors.Border,
+                        ),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = contact.name.substringBefore(" "),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (active) NusantaraColors.TertiaryBlue else NusantaraColors.TextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = contact.tag,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = NusantaraColors.TextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+
+            OutlinedTextField(
+                value = recipientName,
+                onValueChange = {
+                    recipientName = it
+                    errorMsg = null
+                },
+                label = { Text("Nama / Nomor Tujuan GoPay") },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                GoPayWalletRules.TRANSFER_PRESETS.forEach { nominal ->
+                    val active = selectedNominal == nominal
+                    Surface(
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            selectedNominal = nominal
+                            errorMsg = null
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 44.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (active) NusantaraColors.TertiaryBlue else NusantaraColors.SurfaceCard,
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = if (active) NusantaraColors.TertiaryBlue else NusantaraColors.Border,
+                        ),
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 8.dp)) {
+                            Text(
+                                text = "${nominal / 1000}rb",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (active) Color.White else NusantaraColors.TextPrimary,
+                            )
+                        }
+                    }
+                }
+            }
+
+            OutlinedTextField(
+                value = note,
+                onValueChange = { if (it.length <= 40) note = it },
+                label = { Text("Catatan (Opsional)") },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            if (errorMsg != null) {
+                Text(
+                    text = errorMsg.orEmpty(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = NusantaraColors.AlertRedFilled,
+                )
+            }
+
+            Button(
+                onClick = {
+                    errorMsg = onConfirmTransfer(recipientName, recipientPhone, selectedNominal, note)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp),
+                shape = RoundedCornerShape(999.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = NusantaraColors.TertiaryBlue,
+                    contentColor = Color.White,
+                ),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.Send,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.padding(horizontal = 4.dp))
+                Text(
+                    text = "Kirim ${Formatters.rupiah(selectedNominal)} Sekarang",
                     style = MaterialTheme.typography.labelLarge,
                 )
             }

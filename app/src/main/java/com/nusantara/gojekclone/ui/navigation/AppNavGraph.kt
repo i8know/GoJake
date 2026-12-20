@@ -160,6 +160,7 @@ fun AppNavGraph(
     val nightSafetyMode by repository.nightSafetyMode.collectAsState()
     val tripExtrasById by repository.tripExtrasById.collectAsState()
     val claimedEcoMissions by repository.claimedEcoMissions.collectAsState()
+    val recentPlaceLabels by repository.recentPlaceLabels.collectAsState()
     val unreadNotificationsCount = NotificationRules.unreadCount(notifications)
     val activeTripMessages = activeTrip?.let { chatByTrip[it.tripId].orEmpty() }.orEmpty()
     val unreadChatCount = activeTripMessages.count { it.fromDriver && !it.isRead }
@@ -287,11 +288,15 @@ fun AppNavGraph(
                         ecoWallet = ecoWallet,
                         goPayBalance = goPayWallet.balance,
                         savedPlaces = savedPlaces,
+                        recentPlaceLabels = recentPlaceLabels,
                         nightSafetyMode = nightSafetyMode,
                         unreadNotificationsCount = unreadNotificationsCount,
                         pendingOfflineCount = offlineOrders.count { it.syncState == SyncState.PEND },
                         completedTripsCount = tripHistory.size,
-                        onSelectService = { svc, dest -> navController.navigate(Routes.booking(svc, dest)) },
+                        onSelectService = { svc, dest ->
+                            if (!dest.isNullOrBlank()) repository.recordRecentPlace(dest)
+                            navController.navigate(Routes.booking(svc, dest))
+                        },
                         onOpenGoBareng = { navController.navigate(Routes.GOBARENG) },
                         onOpenGoBarengTracking = { navController.navigate(Routes.GOBARENG_TRACKING) },
                         onOpenActiveTrip = { navController.navigate(Routes.ACTIVE_TRIP) },
@@ -371,6 +376,7 @@ fun AppNavGraph(
                         initialService = initialSvc,
                         initialDestination = initialDest,
                         goPayBalance = goPayWallet.balance,
+                        recentPlaceLabels = recentPlaceLabels,
                         signalState = signalState,
                         onBack = { navController.popBackStack() },
                         onTripStarted = {

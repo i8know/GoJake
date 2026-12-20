@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apartment
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Flight
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Park
 import androidx.compose.material.icons.filled.Search
@@ -66,6 +67,7 @@ fun PlacePickerSheet(
     title: String,
     placeholder: String,
     referenceCoords: LatLng,
+    recentPlaceLabels: List<String> = emptyList(),
     onSelectPlace: (JakartaPlace) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -165,6 +167,56 @@ fun PlacePickerSheet(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 val trimmed = query.trim()
+                if (trimmed.isEmpty() && selectedCategory == "Semua" && recentPlaceLabels.isNotEmpty()) {
+                    item(key = "recent-places-header") {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.History,
+                                    contentDescription = null,
+                                    tint = NusantaraColors.PrimaryFilled,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Text(
+                                    text = "Terakhir Dicari",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = NusantaraColors.TextPrimary,
+                                )
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                recentPlaceLabels.forEach { recentLabel ->
+                                    val resolved = JakartaPlaces.resolveOrDefault(recentLabel, JakartaPlaces.DEFAULT_DESTINATION)
+                                    Surface(
+                                        onClick = {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onSelectPlace(resolved)
+                                        },
+                                        shape = RoundedCornerShape(999.dp),
+                                        color = NusantaraColors.PrimaryTint.copy(alpha = 0.65f),
+                                        border = BorderStroke(1.dp, NusantaraColors.PrimaryAccent.copy(alpha = 0.5f)),
+                                    ) {
+                                        Text(
+                                            text = recentLabel,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = NusantaraColors.PrimaryFilled,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 if (trimmed.length >= 3 && results.none { it.name.equals(trimmed, ignoreCase = true) }) {
                     item(key = "custom-place") {
                         Surface(

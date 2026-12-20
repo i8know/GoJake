@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Star
@@ -71,6 +72,8 @@ fun RouteVectorCanvas(
     bottomOverlayPadding: Dp = 12.dp,
     useLiteCanvas: Boolean = false,
     hasFloatingBackButton: Boolean = false,
+    stopoverPoint: LatLng? = null,
+    onMapTap: ((LatLng) -> Unit)? = null,
 ) {
     val statusBadgeText = when {
         isSosActive -> "SOS AKTIF"
@@ -124,6 +127,8 @@ fun RouteVectorCanvas(
                     deviationKm = deviationKm,
                     isSosActive = isSosActive,
                     vehiclePlate = vehiclePlate,
+                    stopoverPoint = stopoverPoint,
+                    onMapTap = onMapTap,
                     bottomOverlayPadding = bottomOverlayPadding,
                 )
             } else {
@@ -294,6 +299,12 @@ fun RouteVectorCanvas(
                     drawCircle(color = Color.Black.copy(alpha = 0.12f), radius = 16f, center = Offset(start.x, start.y + 2f))
                     drawCircle(color = Color.White, radius = 14f, center = start)
                     drawCircle(color = NusantaraColors.PrimaryFilled, radius = 9f, center = start)
+                    if (stopoverPoint != null) {
+                        val midPt = project(stopoverPoint)
+                        drawCircle(color = Color.Black.copy(alpha = 0.12f), radius = 15f, center = Offset(midPt.x, midPt.y + 2f))
+                        drawCircle(color = Color.White, radius = 13f, center = midPt)
+                        drawCircle(color = NusantaraColors.TertiaryBlue, radius = 8.5f, center = midPt)
+                    }
                     drawCircle(color = Color.Black.copy(alpha = 0.12f), radius = 16f, center = Offset(end.x, end.y + 2f))
                     drawCircle(color = Color.White, radius = 14f, center = end)
                     drawCircle(color = NusantaraColors.AlertRedFilled, radius = 9f, center = end)
@@ -443,10 +454,13 @@ fun RouteTimelineCard(
     originLabel: String,
     destinationLabel: String,
     modifier: Modifier = Modifier,
+    stopoverLabel: String? = null,
     actionLabel: String? = null,
     onActionClick: (() -> Unit)? = null,
     onSwapClick: (() -> Unit)? = null,
     onOriginClick: (() -> Unit)? = null,
+    onStopoverClick: (() -> Unit)? = null,
+    onClearStopover: (() -> Unit)? = null,
     onDestinationClick: (() -> Unit)? = null,
 ) {
     Surface(
@@ -471,9 +485,22 @@ fun RouteTimelineCard(
                 Box(
                     modifier = Modifier
                         .width(2.dp)
-                        .height(24.dp)
+                        .height(if (stopoverLabel != null) 20.dp else 24.dp)
                         .background(NusantaraColors.Border),
                 )
+                if (stopoverLabel != null) {
+                    Box(
+                        modifier = Modifier
+                            .size(11.dp)
+                            .background(NusantaraColors.TertiaryBlue, CircleShape),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .width(2.dp)
+                            .height(20.dp)
+                            .background(NusantaraColors.Border),
+                    )
+                }
                 Box(
                     modifier = Modifier
                         .size(11.dp)
@@ -498,6 +525,41 @@ fun RouteTimelineCard(
                         color = NusantaraColors.TextPrimary,
                         maxLines = 1,
                     )
+                }
+                if (stopoverLabel != null) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(if (onStopoverClick != null) Modifier.clickable(onClick = onStopoverClick) else Modifier),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "TITIK SINGGAH (+1 PERHENTIAN)",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = NusantaraColors.TertiaryBlue,
+                            )
+                            Text(
+                                text = stopoverLabel,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = NusantaraColors.TextPrimary,
+                                maxLines = 1,
+                            )
+                        }
+                        if (onClearStopover != null) {
+                            IconButton(
+                                onClick = onClearStopover,
+                                modifier = Modifier.size(32.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = "Hapus titik singgah",
+                                    tint = NusantaraColors.TextSecondary,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+                        }
+                    }
                 }
                 Column(
                     modifier = Modifier

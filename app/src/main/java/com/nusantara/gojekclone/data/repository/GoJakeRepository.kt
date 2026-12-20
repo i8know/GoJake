@@ -319,6 +319,16 @@ class GoJakeRepository(
     )
     val claimedEcoMissions: StateFlow<Set<String>> = _claimedEcoMissions.asStateFlow()
 
+    private val _recentPlaceLabels = MutableStateFlow(
+        userPrefs?.getString("recent_places_pipe", null)
+            ?.split("|")
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            ?.take(5)
+            ?: listOf("SCBD Tower 2, Jakarta Selatan", "Blok M Plaza", "Grand Indonesia"),
+    )
+    val recentPlaceLabels: StateFlow<List<String>> = _recentPlaceLabels.asStateFlow()
+
     val signalState: StateFlow<SignalSnapshot> = combine(
         networkMonitor.observeSignal(),
         _manualNetworkOverride,
@@ -480,6 +490,8 @@ class GoJakeRepository(
         promoCode: String? = null,
         promoDiscount: Int = 0,
         pickupNote: String = "",
+        scheduledLabel: String? = null,
+        stopoverLabel: String? = null,
     ): TripRecord {
         val useEv = evOnly || serviceType == ServiceType.GOGREEN_EV
         val candidates = MobilityFeatureRules.filterDriversByEv(driverCatalog, useEv)
@@ -522,6 +534,8 @@ class GoJakeRepository(
             shareToken = token,
         )
         localTripDao.upsert(trip.toEntity())
+        recordRecentPlace(destination.trim())
+        if (!stopoverLabel.isNullOrBlank()) recordRecentPlace(stopoverLabel.trim())
         val pin = SafetyPinAndTipRules.generateFourDigitPin(tripId)
         val cleanNote = SafetyPinAndTipRules.sanitizePickupNote(pickupNote)
         _tripExtrasById.value = _tripExtrasById.value + (
@@ -530,8 +544,19 @@ class GoJakeRepository(
                 verificationPin = pin,
                 pinVerified = false,
                 tipAmountPaid = 0,
+                scheduledLabel = scheduledLabel?.takeIf { it.isNotBlank() },
+                stopoverLabel = stopoverLabel?.takeIf { it.isNotBlank() },
             )
         )
+        if (!scheduledLabel.isNullOrBlank()) {
+            pushNotification(
+                category = NotificationCategory.TRIP,
+                title = "Jadwal Penjemputan Terkonfirmasi",
+                body = "${serviceType.label} dijadwalkan untuk $scheduledLabel menuju ${destination.trim()}.",
+                actionRoute = "trip",
+                actionLabel = "Lihat Jadwal",
+            )
+        }
         ensureDriverGreeting(trip)
         if (paymentMethod == PaymentMethod.GOPAY && fare > 0) {
             debitGoPayForTrip(
@@ -541,6 +566,51 @@ class GoJakeRepository(
             )
         }
         return trip
+    }
+
+    fun recordRecentPlace(label: String) {
+        val next = JakartaPlaces.mergeRecentPlaces(_recentPlaceLabels.value, label, maxSize = 5)
+        _recentPlaceLabels.value = next
+        userPrefs?.edit()?.putString("recent_places_pipe", next.joinToString("|"))?.apply()
+    }
+
+    fun transferGoPay(
+        recipientName: String,
+        recipientPhone: String,
+        amount: Int,
+        note: String,
+    ): ValidationResult {
+        val cleanRecipient = recipientName.trim().ifEmpty { recipientPhone.trim() }
+        val current = _goPayWallet.value
+        val check = GoPayWalletRules.validateTransfer(current.balance, cleanRecipient, amount)
+        if (!check.ok) return check
+
+        val nextBalance = (current.balance - amount).coerceAtLeast(0)
+        userPrefs?.edit()?.putInt("gopay_balance", nextBalance)?.apply()
+        val subtitle = buildString {
+            append(recipientPhone.trim().ifEmpty { "Transfer GoPay Instan" })
+            if (note.trim().isNotEmpty()) append(" • ${note.trim()}")
+        }
+        val tx = WalletTransaction(
+            txId = "tx-trf-${UUID.randomUUID().toString().take(8)}",
+            type = WalletTxType.TRANSFER,
+            title = "Transfer ke $cleanRecipient",
+            subtitle = subtitle,
+            amountDelta = -amount,
+            createdAtEpochMs = System.currentTimeMillis(),
+        )
+        _goPayWallet.value = GoPayWalletState(
+            balance = nextBalance,
+            transactions = listOf(tx) + current.transactions.take(30),
+        )
+        pushNotification(
+            category = NotificationCategory.PROMO,
+            title = "Transfer GoPay Berhasil",
+            body = "Terkirim Rp ${java.text.NumberFormat.getNumberInstance(java.util.Locale("in", "ID")).format(amount)} ke $cleanRecipient.",
+            actionRoute = "gopay",
+            actionLabel = "Lihat Mutasi",
+        )
+        return ValidationResult(ok = true)
     }
 
     fun setNightSafetyMode(enabled: Boolean) {

@@ -24,23 +24,31 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AddLocationAlt
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LocalOffer
+import androidx.compose.material.icons.filled.PinDrop
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -50,6 +58,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,6 +75,7 @@ import com.nusantara.gojekclone.domain.model.PromoVoucher
 import com.nusantara.gojekclone.domain.model.ServiceType
 import com.nusantara.gojekclone.domain.model.SignalSnapshot
 import com.nusantara.gojekclone.domain.rules.GoPayWalletRules
+import com.nusantara.gojekclone.domain.rules.JakartaPlace
 import com.nusantara.gojekclone.domain.rules.JakartaPlaces
 import com.nusantara.gojekclone.domain.rules.MobilityFeatureRules
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
@@ -83,6 +93,7 @@ import com.nusantara.gojekclone.ui.components.SheetDragHandle
 import com.nusantara.gojekclone.ui.components.paymentMethodIcon
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun BookingScreen(
@@ -90,6 +101,7 @@ fun BookingScreen(
     initialService: ServiceType,
     initialDestination: String? = null,
     goPayBalance: Int = GoPayWalletRules.DEFAULT_INITIAL_BALANCE,
+    recentPlaceLabels: List<String> = emptyList(),
     signalState: SignalSnapshot,
     onBack: () -> Unit,
     onTripStarted: () -> Unit,
@@ -98,11 +110,17 @@ fun BookingScreen(
     onRedirectOfflineMode: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
     var originPlace by remember { mutableStateOf(JakartaPlaces.DEFAULT_ORIGIN) }
+    var stopoverPlace by remember { mutableStateOf<JakartaPlace?>(null) }
     var destinationPlace by remember(initialDestination) {
         mutableStateOf(JakartaPlaces.resolveOrDefault(initialDestination, JakartaPlaces.DEFAULT_DESTINATION))
     }
-    var pickingSlot by remember { mutableStateOf<String?>(null) } // "origin" | "destination"
+    var pickingSlot by remember { mutableStateOf<String?>(null) } // "origin" | "stopover" | "destination"
+    var pinTargetSlot by remember { mutableStateOf("destination") } // "origin" | "destination"
+    var scheduledSlot by remember { mutableStateOf<String?>(null) }
+    var showScheduleSheet by remember { mutableStateOf(false) }
     var selectedService by remember { mutableStateOf(initialService) }
     var evOnly by remember { mutableStateOf(initialService == ServiceType.GOGREEN_EV) }
     var paymentMethod by remember { mutableStateOf(PaymentMethod.GOPAY) }
@@ -116,16 +134,17 @@ fun BookingScreen(
 
     val origin = originPlace.name
     val destination = destinationPlace.name
-    val dynamicCorridor = remember(originPlace.coords, destinationPlace.coords) {
-        JakartaPlaces.buildCorridor(originPlace.coords, destinationPlace.coords)
+    val dynamicCorridor = remember(originPlace.coords, stopoverPlace?.coords, destinationPlace.coords) {
+        JakartaPlaces.buildMultiStopCorridor(originPlace.coords, stopoverPlace?.coords, destinationPlace.coords)
     }
-    val distanceKm = remember(originPlace.coords, destinationPlace.coords) {
-        JakartaPlaces.estimateRoadDistanceKm(originPlace.coords, destinationPlace.coords)
+    val distanceKm = remember(originPlace.coords, stopoverPlace?.coords, destinationPlace.coords) {
+        JakartaPlaces.estimateMultiStopDistanceKm(originPlace.coords, stopoverPlace?.coords, destinationPlace.coords)
     }
-    val goRideFare = SafetyAndOfflineRules.estimateFare(ServiceType.GORIDE, distanceKm)
-    val goCarFare = SafetyAndOfflineRules.estimateFare(ServiceType.GOCAR, distanceKm)
-    val goGreenFare = SafetyAndOfflineRules.estimateFare(ServiceType.GOGREEN_EV, distanceKm)
-    val goBarengFare = (goCarFare * 0.65).toInt() / 1000 * 1000
+    val stopoverSurcharge = if (stopoverPlace != null) JakartaPlaces.MULTI_STOP_FEE else 0
+    val goRideFare = SafetyAndOfflineRules.estimateFare(ServiceType.GORIDE, distanceKm) + stopoverSurcharge
+    val goCarFare = SafetyAndOfflineRules.estimateFare(ServiceType.GOCAR, distanceKm) + stopoverSurcharge
+    val goGreenFare = SafetyAndOfflineRules.estimateFare(ServiceType.GOGREEN_EV, distanceKm) + stopoverSurcharge
+    val goBarengFare = ((goCarFare - stopoverSurcharge) * 0.65).toInt() / 1000 * 1000
 
     val rideEta = JakartaPlaces.estimateEtaMinutes(distanceKm, ServiceType.GORIDE)
     val carEta = JakartaPlaces.estimateEtaMinutes(distanceKm, ServiceType.GOCAR)
@@ -169,6 +188,8 @@ fun BookingScreen(
             promoCode = effectivePromoCode,
             promoDiscount = effectiveDiscount,
             pickupNote = pickupNote,
+            scheduledLabel = scheduledSlot,
+            stopoverLabel = stopoverPlace?.name,
         )
         searchingDriver = false
         onTripStarted()
@@ -198,6 +219,25 @@ fun BookingScreen(
                 bottomOverlayPadding = 42.dp,
                 useLiteCanvas = signalState.recommendLiteMode || !signalState.isConnected,
                 hasFloatingBackButton = true,
+                stopoverPoint = stopoverPlace?.coords,
+                onMapTap = { tappedCoords ->
+                    val pinned = JakartaPlaces.placeFromMapTap(tappedCoords)
+                    if (pinTargetSlot == "origin") {
+                        originPlace = pinned
+                    } else {
+                        destinationPlace = pinned
+                    }
+                    repository.recordRecentPlace(pinned.name)
+                    scope.launch {
+                        snackbarHostState.showSnackbar(
+                            if (pinTargetSlot == "origin") {
+                                "Titik jemput dipindah ke ${pinned.name}"
+                            } else {
+                                "Tujuan dipindah ke ${pinned.name}"
+                            },
+                        )
+                    }
+                },
             )
 
             Surface(
@@ -246,6 +286,7 @@ fun BookingScreen(
                     RouteTimelineCard(
                         originLabel = origin,
                         destinationLabel = destination,
+                        stopoverLabel = stopoverPlace?.name,
                         actionLabel = "Cari",
                         onActionClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -254,6 +295,14 @@ fun BookingScreen(
                         onOriginClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             pickingSlot = "origin"
+                        },
+                        onStopoverClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            pickingSlot = "stopover"
+                        },
+                        onClearStopover = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            stopoverPlace = null
                         },
                         onDestinationClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -266,6 +315,110 @@ fun BookingScreen(
                             destinationPlace = prevOrigin
                         },
                     )
+
+                    // Quick Route Modifiers: Schedule Ride, +Stopover, & OSM Tap-to-Pin Target
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FilterChip(
+                            selected = scheduledSlot != null,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                showScheduleSheet = true
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Filled.Schedule,
+                                    contentDescription = null,
+                                    tint = if (scheduledSlot != null) NusantaraColors.TertiaryBlue else NusantaraColors.TextSecondary,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = scheduledSlot ?: "Berangkat Sekarang",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (scheduledSlot != null) NusantaraColors.TertiaryBlue else NusantaraColors.TextPrimary,
+                                )
+                            },
+                            modifier = Modifier.heightIn(min = 38.dp),
+                            shape = RoundedCornerShape(999.dp),
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = NusantaraColors.InfoTint,
+                                containerColor = NusantaraColors.SurfaceCard,
+                            ),
+                        )
+
+                        FilterChip(
+                            selected = stopoverPlace != null,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                pickingSlot = "stopover"
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Filled.AddLocationAlt,
+                                    contentDescription = null,
+                                    tint = if (stopoverPlace != null) NusantaraColors.TertiaryBlue else NusantaraColors.PrimaryFilled,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = if (stopoverPlace != null) "Ubah Singgah (+4rb)" else "+ Tambah Singgah",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (stopoverPlace != null) NusantaraColors.TertiaryBlue else NusantaraColors.PrimaryFilled,
+                                )
+                            },
+                            modifier = Modifier.heightIn(min = 38.dp),
+                            shape = RoundedCornerShape(999.dp),
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = NusantaraColors.InfoTint,
+                                containerColor = NusantaraColors.PrimaryTint.copy(alpha = 0.55f),
+                            ),
+                        )
+
+                        FilterChip(
+                            selected = true,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                pinTargetSlot = if (pinTargetSlot == "destination") "origin" else "destination"
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        if (pinTargetSlot == "origin") {
+                                            "Ketuk peta di atas untuk mengatur Titik Jemput."
+                                        } else {
+                                            "Ketuk peta di atas untuk mengatur Tujuan Akhir."
+                                        },
+                                    )
+                                }
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Filled.PinDrop,
+                                    contentDescription = null,
+                                    tint = NusantaraColors.SecondaryTeal,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = if (pinTargetSlot == "origin") "Pin Peta: Jemput" else "Pin Peta: Tujuan",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = NusantaraColors.SecondaryTeal,
+                                )
+                            },
+                            modifier = Modifier.heightIn(min = 38.dp),
+                            shape = RoundedCornerShape(999.dp),
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = NusantaraColors.EcoTint,
+                                containerColor = NusantaraColors.SurfaceCard,
+                            ),
+                        )
+                    }
 
                 // EV Filter Pill Bar
                 Surface(
@@ -671,6 +824,7 @@ fun BookingScreen(
                             text = when {
                                 degraded -> "Lanjutkan via Mode Hemat & SMS 3456"
                                 goPayInsufficient -> "Isi Saldo GoPay untuk Melanjutkan"
+                                scheduledSlot != null -> "Jadwalkan ${selectedService.label} • ${Formatters.rupiah(activeFare)}"
                                 else -> "Pesan ${selectedService.label} • ${Formatters.rupiah(activeFare)}"
                             },
                             style = MaterialTheme.typography.labelLarge,
@@ -720,6 +874,14 @@ fun BookingScreen(
             },
         )
     }
+
+    SnackbarHost(
+        hostState = snackbarHostState,
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 148.dp),
+    )
     }
 
     if (showPaymentSheet) {
@@ -759,16 +921,117 @@ fun BookingScreen(
     val activeSlot = pickingSlot
     if (activeSlot != null) {
         val isOrigin = activeSlot == "origin"
+        val isStopover = activeSlot == "stopover"
         PlacePickerSheet(
-            title = if (isOrigin) "Pilih Titik Jemput" else "Pilih Tujuan Akhir",
-            placeholder = if (isOrigin) "Cari stasiun, kantor, atau perumahan..." else "Cari SCBD, Blok M, Gambir, Bandara...",
+            title = when {
+                isOrigin -> "Pilih Titik Jemput"
+                isStopover -> "Pilih Titik Singgah (+Rp 4.000)"
+                else -> "Pilih Tujuan Akhir"
+            },
+            placeholder = when {
+                isOrigin -> "Cari stasiun, kantor, atau perumahan..."
+                isStopover -> "Cari tempat mampir searah rute..."
+                else -> "Cari SCBD, Blok M, Gambir, Bandara..."
+            },
             referenceCoords = if (isOrigin) destinationPlace.coords else originPlace.coords,
+            recentPlaceLabels = recentPlaceLabels,
             onSelectPlace = { chosen ->
-                if (isOrigin) originPlace = chosen else destinationPlace = chosen
+                when {
+                    isOrigin -> originPlace = chosen
+                    isStopover -> stopoverPlace = chosen
+                    else -> destinationPlace = chosen
+                }
+                repository.recordRecentPlace(chosen.name)
                 pickingSlot = null
             },
             onDismiss = { pickingSlot = null },
         )
+    }
+
+    if (showScheduleSheet) {
+        ScheduleRideBottomSheet(
+            selectedSlot = scheduledSlot,
+            onSelectSlot = { chosen ->
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                scheduledSlot = chosen
+                showScheduleSheet = false
+            },
+            onDismiss = { showScheduleSheet = false },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ScheduleRideBottomSheet(
+    selectedSlot: String?,
+    onSelectSlot: (String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = NusantaraColors.Canvas,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(text = "Waktu Penjemputan", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                text = "Pesan untuk berangkat sekarang atau jadwalkan penjemputan tanpa khawatir kehabisan mitra.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+
+            val options: List<Pair<String?, String>> = listOf(null to "Berangkat Sekarang (Instan)") +
+                JakartaPlaces.SCHEDULE_SLOTS.map { it to it }
+
+            options.forEach { (slotValue, label) ->
+                val active = selectedSlot == slotValue
+                Surface(
+                    onClick = { onSelectSlot(slotValue) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (active) NusantaraColors.InfoTint.copy(alpha = 0.65f) else NusantaraColors.SurfaceCard,
+                    border = BorderStroke(
+                        width = if (active) 1.5.dp else 1.dp,
+                        color = if (active) NusantaraColors.TertiaryBlue else NusantaraColors.Border,
+                    ),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Schedule,
+                            contentDescription = null,
+                            tint = if (active) NusantaraColors.TertiaryBlue else NusantaraColors.TextSecondary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (active) NusantaraColors.TertiaryBlue else NusantaraColors.TextPrimary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (active) {
+                            Icon(
+                                imageVector = Icons.Filled.CheckCircle,
+                                contentDescription = "Jadwal terpilih",
+                                tint = NusantaraColors.TertiaryBlue,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

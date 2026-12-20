@@ -94,4 +94,37 @@ class JakartaPlacesTest {
         assertTrue("Expected URL-safe custom token, got $encodedCustom", allowed.matches(encodedCustom))
         assertEquals(trickyCustom, JakartaPlaces.decodeRouteParam(encodedCustom))
     }
+
+    @Test
+    fun multiStopCorridorAndDistance_includesWaypointAndSumsBothLegs() {
+        val origin = JakartaPlaces.DEFAULT_ORIGIN.coords
+        val stopover = JakartaPlaces.CATALOG.first { it.id == "blok-m" }.coords
+        val dest = JakartaPlaces.DEFAULT_DESTINATION.coords
+
+        val corridor = JakartaPlaces.buildMultiStopCorridor(origin, stopover, dest)
+        assertEquals(7, corridor.size)
+        assertEquals(origin, corridor.first())
+        assertEquals(stopover, corridor[3])
+        assertEquals(dest, corridor.last())
+
+        val directKm = JakartaPlaces.estimateMultiStopDistanceKm(origin, null, dest)
+        val multiKm = JakartaPlaces.estimateMultiStopDistanceKm(origin, stopover, dest)
+        assertTrue("Expected multi-stop km ($multiKm) >= direct km ($directKm)", multiKm >= directKm)
+    }
+
+    @Test
+    fun mapTapAndRecentPlaces_resolvesNearbyLandmarkAndDeduplicatesRecents() {
+        val blokM = JakartaPlaces.CATALOG.first { it.id == "blok-m" }
+        val nearTap = JakartaPlaces.placeFromMapTap(blokM.coords)
+        assertTrue(nearTap.name.contains("Blok M"))
+
+        val merged = JakartaPlaces.mergeRecentPlaces(
+            current = listOf("SCBD Tower 2", "Blok M Plaza", "Grand Indonesia", "Kota Tua", "Taman Menteng"),
+            newlyPicked = "Blok M Plaza",
+            maxSize = 5,
+        )
+        assertEquals(5, merged.size)
+        assertEquals("Blok M Plaza", merged.first())
+        assertEquals(1, merged.count { it == "Blok M Plaza" })
+    }
 }

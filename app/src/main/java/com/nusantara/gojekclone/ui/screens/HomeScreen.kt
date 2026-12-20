@@ -88,6 +88,7 @@ fun HomeScreen(
     ecoWallet: EcoPointWallet,
     goPayBalance: Int,
     savedPlaces: SavedPlacesState,
+    recentPlaceLabels: List<String> = emptyList(),
     nightSafetyMode: Boolean = false,
     unreadNotificationsCount: Int,
     pendingOfflineCount: Int,
@@ -809,6 +810,7 @@ fun HomeScreen(
             title = "Mau ke Mana Hari Ini?",
             placeholder = "Cari SCBD, Blok M, Gambir, Bandara...",
             referenceCoords = JakartaPlaces.DEFAULT_ORIGIN.coords,
+            recentPlaceLabels = recentPlaceLabels,
             onSelectPlace = { chosen ->
                 showDestinationPicker = false
                 val recommendedService = if (chosen.category == "Bandara") ServiceType.GOCAR else ServiceType.GORIDE

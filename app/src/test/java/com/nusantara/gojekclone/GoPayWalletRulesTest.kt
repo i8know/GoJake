@@ -25,4 +25,13 @@ class GoPayWalletRulesTest {
         val seededSum = GoPayWalletRules.initialTransactions(1_000_000L).sumOf { it.amountDelta }
         assertEquals(GoPayWalletRules.DEFAULT_INITIAL_BALANCE, seededSum)
     }
+
+    @Test
+    fun validateTransfer_enforcesRecipientBoundsAndBalance() {
+        assertTrue(GoPayWalletRules.validateTransfer(100_000, "Rina Wijaya", 25_000).ok)
+        assertFalse(GoPayWalletRules.validateTransfer(100_000, "AB", 25_000).ok)
+        assertFalse(GoPayWalletRules.validateTransfer(100_000, "Rina Wijaya", 2_000).ok)
+        assertFalse(GoPayWalletRules.validateTransfer(20_000, "Rina Wijaya", 25_000).ok)
+        assertFalse(GoPayWalletRules.validateTransfer(3_000_000, "Rina Wijaya", 2_500_000).ok)
+    }
 }

@@ -45,6 +45,14 @@ object JakartaPlaces {
 
     val DEFAULT_ORIGIN: JakartaPlace = CATALOG[0]
     val DEFAULT_DESTINATION: JakartaPlace = CATALOG[1]
+    const val MULTI_STOP_FEE: Int = 4_000
+    val SCHEDULE_SLOTS: List<String> = listOf(
+        "Hari Ini, +30 mnt",
+        "Hari Ini, 17:30 WIB",
+        "Hari Ini, 19:00 WIB",
+        "Besok, 07:30 WIB",
+        "Besok, 08:30 WIB",
+    )
 
     fun search(query: String, category: String? = null): List<JakartaPlace> {
         val cleanQuery = query.trim().lowercase()
@@ -134,6 +142,44 @@ object JakartaPlaces {
             lng = origin.lng + dLng * 0.68 + perpLng * 0.65,
         )
         return listOf(origin, p1, p2, destination)
+    }
+
+    fun buildMultiStopCorridor(origin: LatLng, stopover: LatLng?, destination: LatLng): List<LatLng> {
+        if (stopover == null) return buildCorridor(origin, destination)
+        val leg1 = buildCorridor(origin, stopover)
+        val leg2 = buildCorridor(stopover, destination)
+        return leg1 + leg2.drop(1)
+    }
+
+    fun estimateMultiStopDistanceKm(origin: LatLng, stopover: LatLng?, destination: LatLng): Double {
+        if (stopover == null) return estimateRoadDistanceKm(origin, destination)
+        val leg1 = estimateRoadDistanceKm(origin, stopover)
+        val leg2 = estimateRoadDistanceKm(stopover, destination)
+        return ((leg1 + leg2) * 10.0).roundToInt() / 10.0
+    }
+
+    fun placeFromMapTap(coords: LatLng): JakartaPlace {
+        val nearest = CATALOG.minBy { SafetyAndOfflineRules.haversineDistanceKm(coords, it.coords) }
+        val distKm = SafetyAndOfflineRules.haversineDistanceKm(coords, nearest.coords)
+        val label = if (distKm <= 0.45) {
+            "Dekat ${nearest.name}"
+        } else {
+            "Pin Peta (${String.format(java.util.Locale.US, "%.4f", coords.lat)}, ${String.format(java.util.Locale.US, "%.4f", coords.lng)})"
+        }
+        return JakartaPlace(
+            id = "pin-${(coords.lat * 10000).roundToInt()}-${(coords.lng * 10000).roundToInt()}",
+            name = label,
+            area = "Sekitar ${nearest.area}",
+            category = "Transit",
+            coords = coords,
+        )
+    }
+
+    fun mergeRecentPlaces(current: List<String>, newlyPicked: String, maxSize: Int = 5): List<String> {
+        val clean = newlyPicked.trim()
+        if (clean.isEmpty()) return current.take(maxSize)
+        val deduped = current.filterNot { it.equals(clean, ignoreCase = true) }
+        return (listOf(clean) + deduped).take(maxSize)
     }
 
     fun interpolateAlongCorridor(corridor: List<LatLng>, progress: Float): LatLng {

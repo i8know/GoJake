@@ -195,13 +195,18 @@ fun ActiveTripScreen(
         }
     }
 
-    val activeCorridor = remember(activeTrip?.originLabel, activeTrip?.destinationLabel) {
+    val activeStopoverCoords = remember(tripExtras?.stopoverLabel) {
+        tripExtras?.stopoverLabel?.takeIf { it.isNotBlank() }?.let { label ->
+            JakartaPlaces.resolveOrDefault(label, JakartaPlaces.DEFAULT_DESTINATION).coords
+        }
+    }
+    val activeCorridor = remember(activeTrip?.originLabel, activeTrip?.destinationLabel, activeStopoverCoords) {
         if (activeTrip == null) {
             SafetyAndOfflineRules.PLANNED_SCBD_CORRIDOR
         } else {
             val orig = JakartaPlaces.resolveOrDefault(activeTrip.originLabel, JakartaPlaces.DEFAULT_ORIGIN)
             val dest = JakartaPlaces.resolveOrDefault(activeTrip.destinationLabel, JakartaPlaces.DEFAULT_DESTINATION)
-            JakartaPlaces.buildCorridor(orig.coords, dest.coords)
+            JakartaPlaces.buildMultiStopCorridor(orig.coords, activeStopoverCoords, dest.coords)
         }
     }
 
@@ -328,6 +333,7 @@ fun ActiveTripScreen(
                     bottomOverlayPadding = 38.dp,
                     useLiteCanvas = signalState.recommendLiteMode || !signalState.isConnected,
                     hasFloatingBackButton = true,
+                    stopoverPoint = activeStopoverCoords,
                 )
 
                 Surface(
@@ -422,7 +428,11 @@ fun ActiveTripScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = if (sosOpen) "PROSEDUR DARURAT GOSAFE" else livePhase.phaseLabel,
+                                        text = when {
+                                            sosOpen -> "PROSEDUR DARURAT GOSAFE"
+                                            !tripExtras?.scheduledLabel.isNullOrBlank() -> "TERJADWAL • ${tripExtras?.scheduledLabel}"
+                                            else -> livePhase.phaseLabel
+                                        },
                                         style = MaterialTheme.typography.labelSmall,
                                         color = Color.White.copy(alpha = 0.88f),
                                     )
@@ -662,6 +672,7 @@ fun ActiveTripScreen(
             RouteTimelineCard(
                 originLabel = activeTrip.originLabel,
                 destinationLabel = activeTrip.destinationLabel,
+                stopoverLabel = resolvedExtras.stopoverLabel,
                 actionLabel = if (!sosOpen) "Ubah" else null,
                 onActionClick = if (!sosOpen) {
                     {

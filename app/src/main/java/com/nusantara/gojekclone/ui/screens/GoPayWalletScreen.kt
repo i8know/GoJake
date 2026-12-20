@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -40,6 +41,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -65,14 +67,24 @@ import com.nusantara.gojekclone.domain.rules.GoPayWalletRules
 import com.nusantara.gojekclone.ui.components.AppTopBar
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
 import com.nusantara.gojekclone.ui.components.Formatters
+import com.nusantara.gojekclone.ui.components.GoPayPinSheet
 import com.nusantara.gojekclone.ui.components.SegmentedPillBar
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import kotlinx.coroutines.launch
+
+private data class PendingGoPayTransfer(
+    val name: String,
+    val phone: String,
+    val amount: Int,
+    val note: String,
+)
 
 @Composable
 fun GoPayWalletScreen(
     repository: GoJakeRepository,
     wallet: GoPayWalletState,
+    goPayPinEnabled: Boolean = true,
+    isDefaultPin: Boolean = true,
     onBack: () -> Unit,
     onOpenQrisPay: () -> Unit,
     onBookRide: () -> Unit,
@@ -83,6 +95,8 @@ fun GoPayWalletScreen(
     var filterTab by remember { mutableIntStateOf(0) } // 0 = Semua, 1 = Masuk, 2 = Keluar
     var showTopUpSheet by remember { mutableStateOf(false) }
     var showTransferSheet by remember { mutableStateOf(false) }
+    var showChangePinSheet by remember { mutableStateOf(false) }
+    var pendingTransfer by remember { mutableStateOf<PendingGoPayTransfer?>(null) }
 
     val visibleTx = remember(wallet.transactions, filterTab) {
         when (filterTab) {
@@ -317,6 +331,75 @@ fun GoPayWalletScreen(
                     }
                 }
 
+                // GoPay 6-Digit Security PIN Control Strip
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = NusantaraColors.Canvas,
+                    border = BorderStroke(1.dp, NusantaraColors.Border),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .background(NusantaraColors.InfoTint, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Lock,
+                                contentDescription = null,
+                                tint = NusantaraColors.TertiaryBlue,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(text = "PIN Keamanan GoPay (6-Digit)", style = MaterialTheme.typography.labelLarge)
+                            Text(
+                                text = if (goPayPinEnabled) {
+                                    "Aktif untuk konfirmasi Transfer & QRIS"
+                                } else {
+                                    "Nonaktif • transaksi diproses langsung"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = NusantaraColors.TextSecondary,
+                            )
+                        }
+                        Surface(
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                showChangePinSheet = true
+                            },
+                            shape = RoundedCornerShape(999.dp),
+                            color = NusantaraColors.InfoTint,
+                        ) {
+                            Text(
+                                text = "Ubah",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = NusantaraColors.TertiaryBlue,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            )
+                        }
+                        Switch(
+                            checked = goPayPinEnabled,
+                            onCheckedChange = { checked ->
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                repository.setGoPayPinEnabled(checked)
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        if (checked) "PIN GoPay 6-digit diaktifkan." else "Verifikasi PIN GoPay dinonaktifkan.",
+                                    )
+                                }
+                            },
+                        )
+                    }
+                }
+
                 // Filterable Mutation History
                 Text(text = "Riwayat Mutasi (${visibleTx.size})", style = MaterialTheme.typography.titleMedium)
                 SegmentedPillBar(
@@ -373,17 +456,80 @@ fun GoPayWalletScreen(
         TransferGoPaySheet(
             currentBalance = wallet.balance,
             onConfirmTransfer = { name, phone, amount, note ->
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                val res = repository.transferGoPay(name, phone, amount, note)
-                if (res.ok) {
+                val check = GoPayWalletRules.validateTransfer(wallet.balance, name.ifBlank { phone }, amount)
+                if (!check.ok) {
+                    check.errorMessage
+                } else if (goPayPinEnabled) {
                     showTransferSheet = false
-                    scope.launch {
-                        snackbarHostState.showSnackbar("Transfer ${Formatters.rupiah(amount)} ke $name berhasil!")
+                    pendingTransfer = PendingGoPayTransfer(name, phone, amount, note)
+                    null
+                } else {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    val res = repository.transferGoPay(name, phone, amount, note)
+                    if (res.ok) {
+                        showTransferSheet = false
+                        scope.launch {
+                            snackbarHostState.showSnackbar("Transfer ${Formatters.rupiah(amount)} ke $name berhasil!")
+                        }
                     }
+                    res.errorMessage
                 }
-                res.errorMessage
             },
             onDismiss = { showTransferSheet = false },
+        )
+    }
+
+    val waitingTransfer = pendingTransfer
+    if (waitingTransfer != null) {
+        GoPayPinSheet(
+            title = "Masukkan PIN GoPay",
+            subtitle = "Konfirmasi transfer ${Formatters.rupiah(waitingTransfer.amount)} ke ${waitingTransfer.name}",
+            hintText = if (isDefaultPin) "PIN bawaan: 123456 • bisa diubah di Dompet GoPay" else null,
+            onPinCompleted = { enteredPin ->
+                if (!repository.verifyGoPayPin(enteredPin)) {
+                    "PIN GoPay salah. Silakan coba lagi."
+                } else {
+                    val res = repository.transferGoPay(
+                        waitingTransfer.name,
+                        waitingTransfer.phone,
+                        waitingTransfer.amount,
+                        waitingTransfer.note,
+                    )
+                    pendingTransfer = null
+                    scope.launch {
+                        snackbarHostState.showSnackbar(
+                            if (res.ok) {
+                                "Transfer ${Formatters.rupiah(waitingTransfer.amount)} ke ${waitingTransfer.name} berhasil!"
+                            } else {
+                                res.errorMessage ?: "Transfer gagal diproses."
+                            },
+                        )
+                    }
+                    null
+                }
+            },
+            onDismiss = { pendingTransfer = null },
+        )
+    }
+
+    if (showChangePinSheet) {
+        GoPayPinSheet(
+            title = "Atur PIN GoPay Baru",
+            subtitle = "Masukkan 6 digit angka baru untuk melindungi transaksi Transfer dan QRIS.",
+            hintText = "Hindari tanggal lahir atau angka yang mudah ditebak",
+            onPinCompleted = { newPin ->
+                val res = repository.updateGoPayPin(newPin)
+                if (!res.ok) {
+                    res.errorMessage ?: "Format PIN tidak valid."
+                } else {
+                    showChangePinSheet = false
+                    scope.launch {
+                        snackbarHostState.showSnackbar("PIN GoPay 6-digit berhasil diperbarui!")
+                    }
+                    null
+                }
+            },
+            onDismiss = { showChangePinSheet = false },
         )
     }
 }

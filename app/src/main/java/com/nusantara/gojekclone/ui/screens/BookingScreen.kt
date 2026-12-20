@@ -100,6 +100,7 @@ fun BookingScreen(
     repository: GoJakeRepository,
     initialService: ServiceType,
     initialDestination: String? = null,
+    initialPromoCode: String? = null,
     goPayBalance: Int = GoPayWalletRules.DEFAULT_INITIAL_BALANCE,
     recentPlaceLabels: List<String> = emptyList(),
     signalState: SignalSnapshot,
@@ -112,6 +113,11 @@ fun BookingScreen(
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val prefilledPromo = remember(initialPromoCode) {
+        SafetyAndOfflineRules.PROMO_CATALOG.firstOrNull {
+            it.code.equals(initialPromoCode?.trim(), ignoreCase = true)
+        }
+    }
     var originPlace by remember { mutableStateOf(JakartaPlaces.DEFAULT_ORIGIN) }
     var stopoverPlace by remember { mutableStateOf<JakartaPlace?>(null) }
     var destinationPlace by remember(initialDestination) {
@@ -121,10 +127,16 @@ fun BookingScreen(
     var pinTargetSlot by remember { mutableStateOf("destination") } // "origin" | "destination"
     var scheduledSlot by remember { mutableStateOf<String?>(null) }
     var showScheduleSheet by remember { mutableStateOf(false) }
-    var selectedService by remember { mutableStateOf(initialService) }
-    var evOnly by remember { mutableStateOf(initialService == ServiceType.GOGREEN_EV) }
+    var selectedService by remember(initialService, prefilledPromo) {
+        mutableStateOf(
+            if (prefilledPromo?.evOnly == true) ServiceType.GOGREEN_EV else initialService,
+        )
+    }
+    var evOnly by remember(initialService, prefilledPromo) {
+        mutableStateOf(initialService == ServiceType.GOGREEN_EV || prefilledPromo?.evOnly == true)
+    }
     var paymentMethod by remember { mutableStateOf(PaymentMethod.GOPAY) }
-    var selectedPromo by remember { mutableStateOf<PromoVoucher?>(null) }
+    var selectedPromo by remember(prefilledPromo) { mutableStateOf<PromoVoucher?>(prefilledPromo) }
     var showPaymentSheet by remember { mutableStateOf(false) }
     var showPromoSheet by remember { mutableStateOf(false) }
     var searchingDriver by remember { mutableStateOf(false) }

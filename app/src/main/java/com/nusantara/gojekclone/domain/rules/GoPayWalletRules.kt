@@ -15,6 +15,8 @@ object GoPayWalletRules {
     const val MAX_TOP_UP = 5_000_000
     const val MIN_TRANSFER = 5_000
     const val MAX_TRANSFER = 2_000_000
+    const val GOPAY_PIN_LENGTH = 6
+    const val DEFAULT_GOPAY_PIN = "123456"
 
     val TOP_UP_PRESETS: List<Int> = listOf(50_000, 100_000, 250_000, 500_000)
     val TOP_UP_CHANNELS: List<String> = listOf("BCA Virtual Account", "Mandiri Livin'", "QRIS Instan")
@@ -53,6 +55,21 @@ object GoPayWalletRules {
 
     fun canPayWithGoPay(balance: Int, fare: Int): Boolean {
         return fare >= 0 && balance >= fare
+    }
+
+    fun validateGoPayPinFormat(pin: String): ValidationResult {
+        if (pin.length != GOPAY_PIN_LENGTH || !pin.all { it.isDigit() }) {
+            return ValidationResult(
+                ok = false,
+                errorMessage = "PIN GoPay wajib terdiri dari tepat $GOPAY_PIN_LENGTH digit angka.",
+            )
+        }
+        return ValidationResult(ok = true)
+    }
+
+    fun verifyGoPayPin(entered: String, expected: String): Boolean {
+        if (entered.length != GOPAY_PIN_LENGTH || expected.length != GOPAY_PIN_LENGTH) return false
+        return entered == expected
     }
 
     fun initialTransactions(nowMs: Long = System.currentTimeMillis()): List<WalletTransaction> = listOf(

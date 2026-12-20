@@ -50,6 +50,7 @@ import androidx.navigation.navArgument
 import com.nusantara.gojekclone.data.repository.GoJakeRepository
 import com.nusantara.gojekclone.domain.model.ServiceType
 import com.nusantara.gojekclone.domain.model.SyncState
+import com.nusantara.gojekclone.domain.rules.GoPayWalletRules
 import com.nusantara.gojekclone.domain.rules.JakartaPlaces
 import com.nusantara.gojekclone.domain.rules.NotificationRules
 import com.nusantara.gojekclone.ui.screens.ActiveTripScreen
@@ -82,7 +83,7 @@ object Routes {
     const val COMMUTE_CONFIGURE = "commute-configure"
     const val GOGREEN = "gogreen"
     const val PROFILE = "profile"
-    const val BOOKING = "booking/{service}?dest={dest}"
+    const val BOOKING = "booking/{service}?dest={dest}&promo={promo}"
     const val ACTIVE_TRIP = "trip"
     const val DRIVER_CHAT = "driver-chat"
     const val ACTIVITY = "activity"
@@ -96,12 +97,17 @@ object Routes {
     const val GUARDIAN = "guardian/{shareToken}"
     const val OFFLINE = "offline-mode"
 
-    fun booking(serviceType: ServiceType, destination: String? = null): String {
+    fun booking(serviceType: ServiceType, destination: String? = null, promoCode: String? = null): String {
         val safeToken = JakartaPlaces.encodeRouteParam(destination)
-        return if (safeToken == null) {
+        val safePromo = promoCode?.trim()?.takeIf { it.isNotEmpty() }
+        val queryParts = buildList {
+            if (safeToken != null) add("dest=$safeToken")
+            if (safePromo != null) add("promo=$safePromo")
+        }
+        return if (queryParts.isEmpty()) {
             "booking/${serviceType.name}"
         } else {
-            "booking/${serviceType.name}?dest=$safeToken"
+            "booking/${serviceType.name}?${queryParts.joinToString("&")}"
         }
     }
     fun guardian(shareToken: String) = "guardian/$shareToken"
@@ -156,6 +162,9 @@ fun AppNavGraph(
     val notifications by repository.notifications.collectAsState()
     val savedPlaces by repository.savedPlaces.collectAsState()
     val goPayWallet by repository.goPayWallet.collectAsState()
+    val goPayPin by repository.goPayPin.collectAsState()
+    val goPayPinEnabled by repository.goPayPinEnabled.collectAsState()
+    val isDefaultGoPayPin = goPayPin == GoPayWalletRules.DEFAULT_GOPAY_PIN
     val supportTickets by repository.supportTickets.collectAsState()
     val nightSafetyMode by repository.nightSafetyMode.collectAsState()
     val tripExtrasById by repository.tripExtrasById.collectAsState()
@@ -283,8 +292,10 @@ fun AppNavGraph(
                         authState = authState,
                         signalState = signalState,
                         activeTrip = activeTrip,
+                        activeTripScheduleLabel = activeTrip?.let { tripExtrasById[it.tripId]?.scheduledLabel },
                         activeAlert = activeAlert,
                         activeCarpool = activeCarpool,
+                        lastCompletedTrip = tripHistory.firstOrNull(),
                         ecoWallet = ecoWallet,
                         goPayBalance = goPayWallet.balance,
                         savedPlaces = savedPlaces,
@@ -296,6 +307,10 @@ fun AppNavGraph(
                         onSelectService = { svc, dest ->
                             if (!dest.isNullOrBlank()) repository.recordRecentPlace(dest)
                             navController.navigate(Routes.booking(svc, dest))
+                        },
+                        onApplyPromo = { voucher ->
+                            val targetService = if (voucher.evOnly) ServiceType.GOGREEN_EV else ServiceType.GOCAR
+                            navController.navigate(Routes.booking(targetService, promoCode = voucher.code))
                         },
                         onOpenGoBareng = { navController.navigate(Routes.GOBARENG) },
                         onOpenGoBarengTracking = { navController.navigate(Routes.GOBARENG_TRACKING) },
@@ -365,16 +380,23 @@ fun AppNavGraph(
                             nullable = true
                             defaultValue = null
                         },
+                        navArgument("promo") {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
                     ),
                 ) { entry ->
                     val raw = entry.arguments?.getString("service")
                     val initialSvc = runCatching { ServiceType.valueOf(raw.orEmpty()) }
                         .getOrDefault(ServiceType.GORIDE)
                     val initialDest = JakartaPlaces.decodeRouteParam(entry.arguments?.getString("dest"))
+                    val initialPromo = entry.arguments?.getString("promo")
                     BookingScreen(
                         repository = repository,
                         initialService = initialSvc,
                         initialDestination = initialDest,
+                        initialPromoCode = initialPromo,
                         goPayBalance = goPayWallet.balance,
                         recentPlaceLabels = recentPlaceLabels,
                         signalState = signalState,
@@ -486,6 +508,8 @@ fun AppNavGraph(
                     GoPayWalletScreen(
                         repository = repository,
                         wallet = goPayWallet,
+                        goPayPinEnabled = goPayPinEnabled,
+                        isDefaultPin = isDefaultGoPayPin,
                         onBack = { navController.popBackStack() },
                         onOpenQrisPay = { navController.navigate(Routes.QRIS_PAY) },
                         onBookRide = { navController.navigate(Routes.booking(ServiceType.GORIDE)) },
@@ -496,6 +520,8 @@ fun AppNavGraph(
                     QrisPayScreen(
                         repository = repository,
                         wallet = goPayWallet,
+                        goPayPinEnabled = goPayPinEnabled,
+                        isDefaultPin = isDefaultGoPayPin,
                         onBack = { navController.popBackStack() },
                         onOpenGoPayTopUp = { navController.navigate(Routes.GOPAY) },
                     )

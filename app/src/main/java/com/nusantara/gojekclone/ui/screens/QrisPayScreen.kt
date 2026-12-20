@@ -60,6 +60,7 @@ import com.nusantara.gojekclone.domain.rules.HelpAndQrisRules
 import com.nusantara.gojekclone.ui.components.AppTopBar
 import com.nusantara.gojekclone.ui.components.ErrorStateCard
 import com.nusantara.gojekclone.ui.components.Formatters
+import com.nusantara.gojekclone.ui.components.GoPayPinSheet
 import com.nusantara.gojekclone.ui.components.ReceiptDashedDivider
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 
@@ -67,6 +68,8 @@ import com.nusantara.gojekclone.ui.theme.NusantaraColors
 fun QrisPayScreen(
     repository: GoJakeRepository,
     wallet: GoPayWalletState,
+    goPayPinEnabled: Boolean = true,
+    isDefaultPin: Boolean = true,
     onBack: () -> Unit,
     onOpenGoPayTopUp: () -> Unit,
 ) {
@@ -75,6 +78,7 @@ fun QrisPayScreen(
     var amountText by remember { mutableStateOf(selectedMerchant.defaultAmount.toString()) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var paidReceipt by remember { mutableStateOf<Pair<QrisMerchant, Int>?>(null) }
+    var showPinPrompt by remember { mutableStateOf(false) }
 
     val parsedAmount = amountText.toIntOrNull() ?: 0
     val insufficientBalance = parsedAmount > wallet.balance
@@ -354,12 +358,20 @@ fun QrisPayScreen(
                 enabled = parsedAmount > 0 && !insufficientBalance,
                 onClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    val res = repository.payQrisMerchant(selectedMerchant, parsedAmount)
-                    if (res.ok) {
+                    val precheck = HelpAndQrisRules.validateQrisPayment(wallet.balance, parsedAmount)
+                    if (!precheck.ok) {
+                        errorMessage = precheck.errorMessage
+                    } else if (goPayPinEnabled) {
                         errorMessage = null
-                        paidReceipt = selectedMerchant to parsedAmount
+                        showPinPrompt = true
                     } else {
-                        errorMessage = res.errorMessage
+                        val res = repository.payQrisMerchant(selectedMerchant, parsedAmount)
+                        if (res.ok) {
+                            errorMessage = null
+                            paidReceipt = selectedMerchant to parsedAmount
+                        } else {
+                            errorMessage = res.errorMessage
+                        }
                     }
                 },
                 modifier = Modifier
@@ -379,6 +391,30 @@ fun QrisPayScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
         }
+    }
+
+    if (showPinPrompt) {
+        GoPayPinSheet(
+            title = "Verifikasi PIN GoPay",
+            subtitle = "Bayar QRIS ${Formatters.rupiah(parsedAmount)} ke ${selectedMerchant.name}",
+            hintText = if (isDefaultPin) "PIN bawaan: 123456 • bisa diubah di Dompet GoPay" else null,
+            onPinCompleted = { enteredPin ->
+                if (!repository.verifyGoPayPin(enteredPin)) {
+                    "PIN GoPay salah. Silakan coba lagi."
+                } else {
+                    showPinPrompt = false
+                    val res = repository.payQrisMerchant(selectedMerchant, parsedAmount)
+                    if (res.ok) {
+                        errorMessage = null
+                        paidReceipt = selectedMerchant to parsedAmount
+                    } else {
+                        errorMessage = res.errorMessage
+                    }
+                    null
+                }
+            },
+            onDismiss = { showPinPrompt = false },
+        )
     }
 }
 

@@ -34,4 +34,16 @@ class GoPayWalletRulesTest {
         assertFalse(GoPayWalletRules.validateTransfer(20_000, "Rina Wijaya", 25_000).ok)
         assertFalse(GoPayWalletRules.validateTransfer(3_000_000, "Rina Wijaya", 2_500_000).ok)
     }
+
+    @Test
+    fun goPayPinRules_validatesSixDigitsAndVerifiesExactMatch() {
+        assertTrue(GoPayWalletRules.validateGoPayPinFormat("123456").ok)
+        assertFalse(GoPayWalletRules.validateGoPayPinFormat("12345").ok)
+        assertFalse(GoPayWalletRules.validateGoPayPinFormat("12345a").ok)
+        assertFalse(GoPayWalletRules.validateGoPayPinFormat("1234567").ok)
+
+        assertTrue(GoPayWalletRules.verifyGoPayPin("654321", "654321"))
+        assertFalse(GoPayWalletRules.verifyGoPayPin("123456", "654321"))
+        assertFalse(GoPayWalletRules.verifyGoPayPin("12345", "123456"))
+    }
 }

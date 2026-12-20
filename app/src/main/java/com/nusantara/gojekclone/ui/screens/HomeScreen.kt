@@ -32,8 +32,11 @@ import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Train
@@ -65,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import com.nusantara.gojekclone.domain.model.AuthSessionState
 import com.nusantara.gojekclone.domain.model.CarpoolBookingRecord
 import com.nusantara.gojekclone.domain.model.EcoPointWallet
+import com.nusantara.gojekclone.domain.model.PromoVoucher
 import com.nusantara.gojekclone.domain.model.SafetyAlertRecord
 import com.nusantara.gojekclone.domain.model.SafetyAlertStatus
 import com.nusantara.gojekclone.domain.model.SavedPlacesState
@@ -72,6 +76,7 @@ import com.nusantara.gojekclone.domain.model.ServiceType
 import com.nusantara.gojekclone.domain.model.SignalSnapshot
 import com.nusantara.gojekclone.domain.model.TripRecord
 import com.nusantara.gojekclone.domain.rules.JakartaPlaces
+import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
 import com.nusantara.gojekclone.ui.components.Formatters
 import com.nusantara.gojekclone.ui.components.NetworkBanner
 import com.nusantara.gojekclone.ui.components.PlacePickerSheet
@@ -83,8 +88,10 @@ fun HomeScreen(
     authState: AuthSessionState,
     signalState: SignalSnapshot,
     activeTrip: TripRecord?,
+    activeTripScheduleLabel: String? = null,
     activeAlert: SafetyAlertRecord?,
     activeCarpool: CarpoolBookingRecord?,
+    lastCompletedTrip: TripRecord? = null,
     ecoWallet: EcoPointWallet,
     goPayBalance: Int,
     savedPlaces: SavedPlacesState,
@@ -94,6 +101,7 @@ fun HomeScreen(
     pendingOfflineCount: Int,
     completedTripsCount: Int,
     onSelectService: (ServiceType, String?) -> Unit,
+    onApplyPromo: (PromoVoucher) -> Unit = {},
     onOpenGoBareng: () -> Unit,
     onOpenGoBarengTracking: () -> Unit,
     onOpenActiveTrip: () -> Unit,
@@ -479,6 +487,30 @@ fun HomeScreen(
                             text = "${activeTrip.driver.name} • ${activeTrip.driver.vehiclePlate} • ETA ${activeTrip.etaMinutes} mnt",
                             style = MaterialTheme.typography.bodySmall,
                         )
+                        if (!activeTripScheduleLabel.isNullOrBlank()) {
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = NusantaraColors.InfoTint,
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Schedule,
+                                        contentDescription = null,
+                                        tint = NusantaraColors.TertiaryBlue,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                    Text(
+                                        text = "Terjadwal: $activeTripScheduleLabel",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = NusantaraColors.TertiaryBlue,
+                                    )
+                                }
+                            }
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -716,6 +748,167 @@ fun HomeScreen(
                     onClick = onOpenCommute,
                     modifier = Modifier.weight(1f),
                 )
+            }
+
+            // Interactive Promo Carousel (1-Tap Auto-Applies Voucher in BookingScreen)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column {
+                    Text(text = "Promo Spesial Hari Ini", style = MaterialTheme.typography.titleMedium)
+                    Text(text = "Ketuk untuk langsung terpasang saat memesan", style = MaterialTheme.typography.bodySmall)
+                }
+                Surface(shape = RoundedCornerShape(999.dp), color = NusantaraColors.PrimaryTint) {
+                    Text(
+                        text = "${SafetyAndOfflineRules.PROMO_CATALOG.size} Voucher",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = NusantaraColors.PrimaryFilled,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                SafetyAndOfflineRules.PROMO_CATALOG.forEachIndexed { idx, voucher ->
+                    val cardColor = when (idx % 3) {
+                        0 -> NusantaraColors.PrimaryFilled
+                        1 -> NusantaraColors.SecondaryTeal
+                        else -> NusantaraColors.TertiaryBlue
+                    }
+                    Surface(
+                        onClick = { onApplyPromo(voucher) },
+                        modifier = Modifier.width(232.dp),
+                        shape = RoundedCornerShape(18.dp),
+                        color = cardColor,
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = Color.White.copy(alpha = 0.2f),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.LocalOffer,
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(12.dp),
+                                        )
+                                        Text(
+                                            text = voucher.code,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color.White,
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = "Pakai >",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = Color.White,
+                                )
+                            }
+                            Text(
+                                text = voucher.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = voucher.subtitle,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White.copy(alpha = 0.88f),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Dynamic Repeat Last Trip Shortcut (populated from Room trip history)
+            if (lastCompletedTrip != null) {
+                Surface(
+                    onClick = {
+                        if (lastCompletedTrip.serviceType == ServiceType.GOBARENG) {
+                            onOpenGoBareng()
+                        } else {
+                            onSelectService(lastCompletedTrip.serviceType, lastCompletedTrip.destinationLabel)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    color = NusantaraColors.Canvas,
+                    border = BorderStroke(1.dp, NusantaraColors.PrimaryAccent.copy(alpha = 0.55f)),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .background(NusantaraColors.PrimaryTint, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Refresh,
+                                contentDescription = null,
+                                tint = NusantaraColors.PrimaryFilled,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "ULANGI PERJALANAN TERAKHIR",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = NusantaraColors.PrimaryFilled,
+                            )
+                            Text(
+                                text = lastCompletedTrip.destinationLabel,
+                                style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = "${lastCompletedTrip.serviceType.label} • ${Formatters.rupiah(lastCompletedTrip.finalFare)} • ${String.format("%.1f", lastCompletedTrip.distanceKm)} km",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = NusantaraColors.PrimaryFilled,
+                        ) {
+                            Text(
+                                text = "Pesan",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            )
+                        }
+                    }
+                }
             }
 
             // Rute Komuter Cepat (SCR-01)

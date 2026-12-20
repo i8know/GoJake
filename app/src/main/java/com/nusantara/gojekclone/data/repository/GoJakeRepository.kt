@@ -303,6 +303,17 @@ class GoJakeRepository(
     )
     val goPayWallet: StateFlow<GoPayWalletState> = _goPayWallet.asStateFlow()
 
+    private val _goPayPin = MutableStateFlow(
+        userPrefs?.getString("gopay_pin", null)?.takeIf { it.length == GoPayWalletRules.GOPAY_PIN_LENGTH }
+            ?: GoPayWalletRules.DEFAULT_GOPAY_PIN,
+    )
+    val goPayPin: StateFlow<String> = _goPayPin.asStateFlow()
+
+    private val _goPayPinEnabled = MutableStateFlow(
+        userPrefs?.getBoolean("gopay_pin_enabled", true) ?: true,
+    )
+    val goPayPinEnabled: StateFlow<Boolean> = _goPayPinEnabled.asStateFlow()
+
     private val _supportTickets = MutableStateFlow<List<SupportTicket>>(emptyList())
     val supportTickets: StateFlow<List<SupportTicket>> = _supportTickets.asStateFlow()
 
@@ -572,6 +583,29 @@ class GoJakeRepository(
         val next = JakartaPlaces.mergeRecentPlaces(_recentPlaceLabels.value, label, maxSize = 5)
         _recentPlaceLabels.value = next
         userPrefs?.edit()?.putString("recent_places_pipe", next.joinToString("|"))?.apply()
+    }
+
+    fun verifyGoPayPin(entered: String): Boolean =
+        GoPayWalletRules.verifyGoPayPin(entered, _goPayPin.value)
+
+    fun updateGoPayPin(newPin: String): ValidationResult {
+        val check = GoPayWalletRules.validateGoPayPinFormat(newPin)
+        if (!check.ok) return check
+        userPrefs?.edit()?.putString("gopay_pin", newPin)?.apply()
+        _goPayPin.value = newPin
+        pushNotification(
+            category = NotificationCategory.SAFETY,
+            title = "PIN Keamanan GoPay Diperbarui",
+            body = "PIN 6-digit baru kini aktif melindungi setiap transaksi Transfer dan QRIS.",
+            actionRoute = "gopay",
+            actionLabel = "Lihat Dompet",
+        )
+        return ValidationResult(ok = true)
+    }
+
+    fun setGoPayPinEnabled(enabled: Boolean) {
+        userPrefs?.edit()?.putBoolean("gopay_pin_enabled", enabled)?.apply()
+        _goPayPinEnabled.value = enabled
     }
 
     fun transferGoPay(

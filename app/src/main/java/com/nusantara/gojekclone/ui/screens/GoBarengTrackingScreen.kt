@@ -37,8 +37,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,6 +56,7 @@ import com.nusantara.gojekclone.domain.model.TripSafetyExtras
 import com.nusantara.gojekclone.domain.rules.JakartaPlaces
 import com.nusantara.gojekclone.domain.rules.SafetyPinAndTipRules
 import com.nusantara.gojekclone.ui.components.AppTopBar
+import com.nusantara.gojekclone.ui.components.DriverDetailBottomSheet
 import com.nusantara.gojekclone.ui.components.DriverProfileCard
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
 import com.nusantara.gojekclone.ui.components.Formatters
@@ -77,6 +80,7 @@ fun GoBarengTrackingScreen(
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     val signalState by repository.signalState.collectAsState()
+    var showDriverDetail by remember { mutableStateOf(false) }
 
     if (booking == null) {
         Column(
@@ -292,6 +296,10 @@ fun GoBarengTrackingScreen(
             DriverProfileCard(
                 driver = booking.driver,
                 trailingBadge = "Hemat ${booking.discountPct}%",
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    showDriverDetail = true
+                },
             )
 
             val resolvedExtras = tripExtras ?: TripSafetyExtras(
@@ -444,5 +452,13 @@ fun GoBarengTrackingScreen(
                 }
             }
         }
+    }
+
+    if (showDriverDetail) {
+        DriverDetailBottomSheet(
+            driver = booking.driver,
+            stats = repository.driverStatsFor(booking.driver),
+            onDismiss = { showDriverDetail = false },
+        )
     }
 }

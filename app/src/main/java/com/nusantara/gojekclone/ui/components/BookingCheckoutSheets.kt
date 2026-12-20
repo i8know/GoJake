@@ -31,18 +31,26 @@ import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.TwoWheeler
+import androidx.compose.material.icons.filled.VerifiedUser
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +58,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.nusantara.gojekclone.domain.model.DriverInfo
+import com.nusantara.gojekclone.domain.model.DriverStatsSummary
 import com.nusantara.gojekclone.domain.model.PaymentMethod
 import com.nusantara.gojekclone.domain.model.PromoVoucher
 import com.nusantara.gojekclone.domain.model.ServiceType
@@ -176,6 +186,9 @@ fun PromoVoucherSheet(
     onSelect: (PromoVoucher?) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var manualCode by remember { mutableStateOf("") }
+    var manualError by remember { mutableStateOf<String?>(null) }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = NusantaraColors.Canvas,
@@ -203,6 +216,56 @@ fun PromoVoucherSheet(
                         )
                     }
                 }
+            }
+
+            // Manual Promo Code Input Bar
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OutlinedTextField(
+                    value = manualCode,
+                    onValueChange = {
+                        manualCode = it.uppercase().take(16)
+                        manualError = null
+                    },
+                    placeholder = { Text("Ketik kode promo (mis. GOJAKEBARU)", style = MaterialTheme.typography.bodySmall) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f),
+                )
+                Button(
+                    enabled = manualCode.trim().isNotEmpty(),
+                    onClick = {
+                        val found = SafetyAndOfflineRules.findPromoByCode(manualCode)
+                        if (found == null) {
+                            manualError = "Kode promo \"$manualCode\" tidak ditemukan."
+                        } else {
+                            val eval = SafetyAndOfflineRules.applyPromo(baseFare, found, serviceType, evOnly)
+                            if (!eval.eligible) {
+                                manualError = eval.reason ?: "Syarat promo belum terpenuhi."
+                            } else {
+                                onSelect(found)
+                            }
+                        }
+                    },
+                    modifier = Modifier.heightIn(min = 52.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = NusantaraColors.PrimaryFilled,
+                        contentColor = Color.White,
+                    ),
+                ) {
+                    Text(text = "Pakai", style = MaterialTheme.typography.labelLarge)
+                }
+            }
+            if (manualError != null) {
+                Text(
+                    text = manualError.orEmpty(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = NusantaraColors.AlertRedFilled,
+                )
             }
 
             vouchers.forEach { voucher ->
@@ -410,6 +473,28 @@ fun SearchingDriverOverlay(
                     strokeCap = StrokeCap.Round,
                 )
 
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    listOf("1. Cari", "2. Cocokkan", "3. Siap").forEachIndexed { idx, label ->
+                        val reached = stageIndex >= idx
+                        Surface(
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (reached) NusantaraColors.PrimaryTint else NusantaraColors.SurfaceCard,
+                        ) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 5.dp)) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (reached) NusantaraColors.PrimaryFilled else NusantaraColors.TextSecondary,
+                                )
+                            }
+                        }
+                    }
+                }
+
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
@@ -460,6 +545,182 @@ fun SearchingDriverOverlay(
                     )
                 }
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DriverDetailBottomSheet(
+    driver: DriverInfo,
+    stats: DriverStatsSummary,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = NusantaraColors.Canvas,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(start = 18.dp, end = 18.dp, bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .background(NusantaraColors.PrimaryFilled, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(text = driver.initials, style = MaterialTheme.typography.titleMedium, color = Color.White)
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(text = driver.name, style = MaterialTheme.typography.headlineSmall)
+                        if (driver.faceVerified) {
+                            Icon(
+                                imageVector = Icons.Filled.VerifiedUser,
+                                contentDescription = "Wajah mitra terverifikasi",
+                                tint = NusantaraColors.PrimaryFilled,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                    Text(
+                        text = "${driver.vehicleModel} • ${driver.vehiclePlate}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NusantaraColors.TextSecondary,
+                    )
+                    Surface(shape = RoundedCornerShape(999.dp), color = NusantaraColors.PrimaryTint) {
+                        Text(
+                            text = "Verifikasi Wajah & STNK GoSafe Aktif",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = NusantaraColors.PrimaryFilled,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                DriverMetricTile(
+                    label = "Rating",
+                    value = String.format("%.2f", driver.rating),
+                    modifier = Modifier.weight(1f),
+                )
+                DriverMetricTile(
+                    label = "Perjalanan",
+                    value = "${stats.totalTrips}+",
+                    modifier = Modifier.weight(1f),
+                )
+                DriverMetricTile(
+                    label = "Bergabung",
+                    value = "${stats.yearsActive} Thn",
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            Text(text = "Apresiasi Penumpang", style = MaterialTheme.typography.labelLarge)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                stats.topBadges.take(2).forEach { badge ->
+                    Surface(
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                        color = NusantaraColors.EcoTint,
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Star,
+                                contentDescription = null,
+                                tint = NusantaraColors.SecondaryTeal,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Text(
+                                text = badge,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = NusantaraColors.SecondaryTeal,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = NusantaraColors.SurfaceCard,
+                border = BorderStroke(1.dp, NusantaraColors.Border),
+            ) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "Ulasan Terverifikasi Terbaru",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = NusantaraColors.TextSecondary,
+                    )
+                    Text(
+                        text = "\"${stats.recentQuote}\"",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NusantaraColors.TextPrimary,
+                    )
+                }
+            }
+
+            Button(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+                shape = RoundedCornerShape(999.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = NusantaraColors.PrimaryFilled,
+                    contentColor = Color.White,
+                ),
+            ) {
+                Text(text = "Tutup Profil Mitra", style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DriverMetricTile(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        color = NusantaraColors.SurfaceCard,
+        border = BorderStroke(1.dp, NusantaraColors.Border),
+    ) {
+        Column(
+            modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(text = value, style = MaterialTheme.typography.titleMedium, color = NusantaraColors.PrimaryFilled)
+            Text(text = label, style = MaterialTheme.typography.labelSmall, color = NusantaraColors.TextSecondary)
         }
     }
 }

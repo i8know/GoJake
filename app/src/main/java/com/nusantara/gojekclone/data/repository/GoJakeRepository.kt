@@ -35,6 +35,7 @@ import com.nusantara.gojekclone.domain.model.CommuteSubscriptionRecord
 import com.nusantara.gojekclone.domain.model.CommuteWaypoint
 import com.nusantara.gojekclone.domain.model.DriverChatMessage
 import com.nusantara.gojekclone.domain.model.DriverInfo
+import com.nusantara.gojekclone.domain.model.DriverStatsSummary
 import com.nusantara.gojekclone.domain.model.EcoPointWallet
 import com.nusantara.gojekclone.domain.model.EcoRedemptionRecord
 import com.nusantara.gojekclone.domain.model.EcoRewardCatalogItem
@@ -59,6 +60,7 @@ import com.nusantara.gojekclone.domain.model.SupportTicket
 import com.nusantara.gojekclone.domain.model.SyncState
 import com.nusantara.gojekclone.domain.model.TripRecord
 import com.nusantara.gojekclone.domain.model.TripSafetyExtras
+import com.nusantara.gojekclone.domain.model.UserProfilePrefs
 import com.nusantara.gojekclone.domain.model.VehiclePower
 import com.nusantara.gojekclone.domain.model.WalletTransaction
 import com.nusantara.gojekclone.domain.model.WalletTxType
@@ -339,6 +341,15 @@ class GoJakeRepository(
             ?: listOf("SCBD Tower 2, Jakarta Selatan", "Blok M Plaza", "Grand Indonesia"),
     )
     val recentPlaceLabels: StateFlow<List<String>> = _recentPlaceLabels.asStateFlow()
+
+    private val _userProfilePrefs = MutableStateFlow(
+        UserProfilePrefs(
+            displayName = userPrefs?.getString("profile_display_name", null)?.takeIf { it.isNotBlank() }.orEmpty(),
+            phoneNumber = userPrefs?.getString("profile_phone_number", null)?.takeIf { it.isNotBlank() }
+                ?: "+62 812-8890-2410",
+        ),
+    )
+    val userProfilePrefs: StateFlow<UserProfilePrefs> = _userProfilePrefs.asStateFlow()
 
     val signalState: StateFlow<SignalSnapshot> = combine(
         networkMonitor.observeSignal(),
@@ -1024,6 +1035,47 @@ class GoJakeRepository(
         if (clean.isEmpty()) return
         userPrefs?.edit()?.putString("saved_office_label", clean)?.apply()
         _savedPlaces.value = _savedPlaces.value.copy(officeLabel = clean)
+    }
+
+    fun updateUserProfile(name: String, phone: String): ValidationResult {
+        val check = SafetyAndOfflineRules.validateUserProfileEdit(name, phone)
+        if (!check.ok) return check
+        val cleanName = name.trim()
+        val cleanPhone = phone.trim().ifEmpty { _userProfilePrefs.value.phoneNumber }
+        userPrefs?.edit()
+            ?.putString("profile_display_name", cleanName)
+            ?.putString("profile_phone_number", cleanPhone)
+            ?.apply()
+        _userProfilePrefs.value = UserProfilePrefs(displayName = cleanName, phoneNumber = cleanPhone)
+        _authState.value = _authState.value.copy(fullName = cleanName)
+        return ValidationResult(ok = true)
+    }
+
+    fun driverStatsFor(driver: DriverInfo): DriverStatsSummary = when (driver.driverId.takeLast(2)) {
+        "02" -> DriverStatsSummary(
+            totalTrips = 3420,
+            yearsActive = 4,
+            topBadges = listOf("Juara Armada EV", "Kabin Sangat Bersih", "Ramah & Tepat Waktu"),
+            recentQuote = "Mobil listriknya halus, AC dingin, dan berkendara sangat nyaman.",
+        )
+        "03" -> DriverStatsSummary(
+            totalTrips = 2890,
+            yearsActive = 3,
+            topBadges = listOf("Motor Listrik Senyap", "Hafal Rute Cepat", "Helm Bersih"),
+            recentQuote = "Cepat sampai stasiun MRT, mitra sopan dan aman.",
+        )
+        "04" -> DriverStatsSummary(
+            totalTrips = 4150,
+            yearsActive = 5,
+            topBadges = listOf("Mitra Senior GoSafe", "Rute Halus", "Tepat Waktu"),
+            recentQuote = "Sangat membantu membawa koper dan hafal jalan alternatif.",
+        )
+        else -> DriverStatsSummary(
+            totalTrips = 5210,
+            yearsActive = 6,
+            topBadges = listOf("Rating 5.0 Konsisten", "Mitra Favorit SCBD", "Verifikasi Wajah Aktif"),
+            recentQuote = "Selalu ramah, mobil bersih wangi, dan ikut rute peta dengan rapi.",
+        )
     }
 
     suspend fun updateTripTelemetry(

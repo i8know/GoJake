@@ -33,17 +33,20 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
@@ -72,6 +75,7 @@ import com.nusantara.gojekclone.domain.model.EmergencyContact
 import com.nusantara.gojekclone.domain.model.NetworkQuality
 import com.nusantara.gojekclone.domain.model.SavedPlacesState
 import com.nusantara.gojekclone.domain.model.SignalSnapshot
+import com.nusantara.gojekclone.domain.model.UserProfilePrefs
 import com.nusantara.gojekclone.domain.rules.JakartaPlaces
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
@@ -87,10 +91,13 @@ fun ProfileScreen(
     signalState: SignalSnapshot,
     contacts: List<EmergencyContact>,
     savedPlaces: SavedPlacesState,
+    userProfilePrefs: UserProfilePrefs = UserProfilePrefs(),
     nightSafetyMode: Boolean = false,
     completedTripsCount: Int,
     supportTicketCount: Int,
+    ecoVoucherCount: Int = 0,
     onToggleNightSafetyMode: (Boolean) -> Unit = {},
+    onOpenPromoHub: () -> Unit = {},
     onOpenActivity: () -> Unit,
     onOpenHelpCenter: () -> Unit,
     onReplayOnboarding: () -> Unit,
@@ -107,8 +114,9 @@ fun ProfileScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var showNetworkSimulator by remember { mutableStateOf(false) }
     var editingPlaceSlot by remember { mutableStateOf<String?>(null) } // "home" | "office"
+    var showEditProfileSheet by remember { mutableStateOf(false) }
 
-    val displayName = authState.fullName ?: "Pengguna GoJake"
+    val displayName = userProfilePrefs.displayName.ifBlank { authState.fullName ?: "Pengguna GoJake" }
     val initials = displayName.split(" ").take(2).mapNotNull { it.firstOrNull() }.joinToString("").uppercase().ifEmpty { "GJ" }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -145,6 +153,11 @@ fun ProfileScreen(
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(text = displayName, style = MaterialTheme.typography.titleMedium)
                     Text(text = authState.email ?: "Mode Sandbox Lokal", style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        text = userProfilePrefs.phoneNumber,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = NusantaraColors.TextSecondary,
+                    )
                     Surface(
                         shape = RoundedCornerShape(6.dp),
                         color = if (authState.isSandboxMode) NusantaraColors.WarningBg else NusantaraColors.PrimaryTint,
@@ -156,6 +169,21 @@ fun ProfileScreen(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                         )
                     }
+                }
+                Surface(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        showEditProfileSheet = true
+                    },
+                    shape = RoundedCornerShape(999.dp),
+                    color = NusantaraColors.PrimaryTint,
+                ) {
+                    Text(
+                        text = "Edit",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = NusantaraColors.PrimaryFilled,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                    )
                 }
             }
         }
@@ -455,6 +483,38 @@ fun ProfileScreen(
             }
         }
 
+        // Promo & Voucher Hub Shortcut Row
+        Surface(
+            onClick = onOpenPromoHub,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = NusantaraColors.Canvas,
+            border = BorderStroke(1.dp, NusantaraColors.Border),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 58.dp)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(Icons.Filled.LocalOffer, contentDescription = null, tint = NusantaraColors.PrimaryFilled)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = if (ecoVoucherCount > 0) "Promo & Voucher Saya ($ecoVoucherCount GoGreen)" else "Promo & Voucher Saya",
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    Text(text = "Salin kode promo perjalanan dan voucher Eco-Points aktif", style = MaterialTheme.typography.bodySmall)
+                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = "Buka Promo dan Voucher Saya",
+                    tint = NusantaraColors.TextSecondary,
+                )
+            }
+        }
+
         // Trip History & Receipt Shortcut Row
         Surface(
             onClick = onOpenActivity,
@@ -690,5 +750,98 @@ fun ProfileScreen(
             },
             onDismiss = { editingPlaceSlot = null },
         )
+    }
+
+    if (showEditProfileSheet) {
+        EditProfileBottomSheet(
+            initialName = displayName,
+            initialPhone = userProfilePrefs.phoneNumber,
+            onSave = { nextName, nextPhone ->
+                val res = repository.updateUserProfile(nextName, nextPhone)
+                if (res.ok) {
+                    showEditProfileSheet = false
+                    scope.launch {
+                        snackbarHostState.showSnackbar("Profil diperbarui ke $nextName.")
+                    }
+                }
+                res.errorMessage
+            },
+            onDismiss = { showEditProfileSheet = false },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EditProfileBottomSheet(
+    initialName: String,
+    initialPhone: String,
+    onSave: (String, String) -> String?,
+    onDismiss: () -> Unit,
+) {
+    var nameInput by remember { mutableStateOf(initialName) }
+    var phoneInput by remember { mutableStateOf(initialPhone) }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = NusantaraColors.Canvas,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(text = "Edit Profil Pengguna", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                text = "Nama tampilan digunakan di sapaan Beranda dan identitas pesanan mitra.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            OutlinedTextField(
+                value = nameInput,
+                onValueChange = {
+                    nameInput = it.take(40)
+                    errorMsg = null
+                },
+                label = { Text("Nama Tampilan") },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = phoneInput,
+                onValueChange = {
+                    phoneInput = it.take(20)
+                    errorMsg = null
+                },
+                label = { Text("Nomor Ponsel (+62...)") },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (errorMsg != null) {
+                Text(
+                    text = errorMsg.orEmpty(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = NusantaraColors.AlertRedFilled,
+                )
+            }
+            Button(
+                onClick = { errorMsg = onSave(nameInput, phoneInput) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 50.dp),
+                shape = RoundedCornerShape(999.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = NusantaraColors.PrimaryFilled,
+                    contentColor = Color.White,
+                ),
+            ) {
+                Text(text = "Simpan Perubahan", style = MaterialTheme.typography.labelLarge)
+            }
+        }
     }
 }

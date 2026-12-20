@@ -164,6 +164,36 @@ object SafetyAndOfflineRules {
         ),
     )
 
+    val BONUS_PROMOS: List<PromoVoucher> = listOf(
+        PromoVoucher(
+            code = "GOJAKEBARU",
+            title = "Bonus Pelanggan 30% s/d Rp 15.000",
+            subtitle = "Min. tarif Rp 15.000 • Kode khusus aplikasi GoJake",
+            discountPct = 30,
+            maxDiscount = 15_000,
+            minFare = 15_000,
+        ),
+    )
+
+    fun findPromoByCode(rawCode: String): PromoVoucher? {
+        val normalized = rawCode.trim().uppercase()
+        if (normalized.isEmpty()) return null
+        return (PROMO_CATALOG + BONUS_PROMOS).firstOrNull { it.code.equals(normalized, ignoreCase = true) }
+    }
+
+    fun validateUserProfileEdit(name: String, phone: String): ValidationResult {
+        val cleanName = name.trim()
+        val cleanPhone = phone.trim()
+        if (cleanName.length < 2) {
+            return ValidationResult(ok = false, errorMessage = "Nama tampilan minimal 2 karakter.")
+        }
+        val digits = cleanPhone.filter { it.isDigit() }
+        if (cleanPhone.isNotEmpty() && digits.length < 9) {
+            return ValidationResult(ok = false, errorMessage = "Nomor telepon minimal 9 digit angka.")
+        }
+        return ValidationResult(ok = true)
+    }
+
     fun estimateFare(serviceType: ServiceType, distanceKm: Double): Int {
         val safeKm = distanceKm.coerceAtLeast(1.0)
         val raw = serviceType.baseFare + (safeKm * serviceType.farePerKm).roundToInt()

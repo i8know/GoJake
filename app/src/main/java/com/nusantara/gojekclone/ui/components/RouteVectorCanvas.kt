@@ -614,9 +614,13 @@ fun DriverProfileCard(
     driver: DriverInfo,
     modifier: Modifier = Modifier,
     trailingBadge: String? = null,
+    onClick: (() -> Unit)? = null,
 ) {
+    val cardModifier = modifier
+        .fillMaxWidth()
+        .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = cardModifier,
         shape = RoundedCornerShape(16.dp),
         color = NusantaraColors.Canvas,
         border = BorderStroke(1.dp, NusantaraColors.Border),
@@ -703,7 +707,13 @@ fun DriverProfileCard(
                 }
                 if (trailingBadge != null) {
                     Text(
-                        text = trailingBadge,
+                        text = if (onClick != null) "$trailingBadge • Detail" else trailingBadge,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = NusantaraColors.PrimaryFilled,
+                    )
+                } else if (onClick != null) {
+                    Text(
+                        text = "Detail Mitra >",
                         style = MaterialTheme.typography.labelSmall,
                         color = NusantaraColors.PrimaryFilled,
                     )

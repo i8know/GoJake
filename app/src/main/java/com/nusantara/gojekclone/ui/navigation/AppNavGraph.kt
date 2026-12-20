@@ -71,6 +71,7 @@ import com.nusantara.gojekclone.ui.screens.NotificationsScreen
 import com.nusantara.gojekclone.ui.screens.OfflineModeScreen
 import com.nusantara.gojekclone.ui.screens.OnboardingScreen
 import com.nusantara.gojekclone.ui.screens.ProfileScreen
+import com.nusantara.gojekclone.ui.screens.PromoHubScreen
 import com.nusantara.gojekclone.ui.screens.QrisPayScreen
 import com.nusantara.gojekclone.ui.screens.TripSummaryScreen
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
@@ -90,6 +91,7 @@ object Routes {
     const val NOTIFICATIONS = "notifications"
     const val GOPAY = "gopay"
     const val QRIS_PAY = "qris-pay"
+    const val PROMO_HUB = "promo-hub"
     const val HELP = "help-center"
     const val TRIP_SUMMARY = "trip-summary"
     const val GOBARENG = "gobareng"
@@ -170,6 +172,7 @@ fun AppNavGraph(
     val tripExtrasById by repository.tripExtrasById.collectAsState()
     val claimedEcoMissions by repository.claimedEcoMissions.collectAsState()
     val recentPlaceLabels by repository.recentPlaceLabels.collectAsState()
+    val userProfilePrefs by repository.userProfilePrefs.collectAsState()
     val unreadNotificationsCount = NotificationRules.unreadCount(notifications)
     val activeTripMessages = activeTrip?.let { chatByTrip[it.tripId].orEmpty() }.orEmpty()
     val unreadChatCount = activeTripMessages.count { it.fromDriver && !it.isRead }
@@ -312,6 +315,7 @@ fun AppNavGraph(
                             val targetService = if (voucher.evOnly) ServiceType.GOGREEN_EV else ServiceType.GOCAR
                             navController.navigate(Routes.booking(targetService, promoCode = voucher.code))
                         },
+                        onOpenPromoHub = { navController.navigate(Routes.PROMO_HUB) },
                         onOpenGoBareng = { navController.navigate(Routes.GOBARENG) },
                         onOpenGoBarengTracking = { navController.navigate(Routes.GOBARENG_TRACKING) },
                         onOpenActiveTrip = { navController.navigate(Routes.ACTIVE_TRIP) },
@@ -527,6 +531,23 @@ fun AppNavGraph(
                     )
                 }
 
+                composable(Routes.PROMO_HUB) {
+                    PromoHubScreen(
+                        ecoRedemptions = ecoRedemptions,
+                        onBack = { navController.popBackStack() },
+                        onUsePromo = { voucher ->
+                            val targetService = if (voucher.evOnly) ServiceType.GOGREEN_EV else ServiceType.GOCAR
+                            navController.navigate(Routes.booking(targetService, promoCode = voucher.code))
+                        },
+                        onOpenGoGreen = {
+                            navController.navigate(Routes.GOGREEN) {
+                                popUpTo(Routes.HOME) { saveState = true }
+                                launchSingleTop = true
+                            }
+                        },
+                    )
+                }
+
                 composable(Routes.HELP) {
                     HelpCenterScreen(
                         repository = repository,
@@ -590,10 +611,13 @@ fun AppNavGraph(
                         signalState = signalState,
                         contacts = emergencyContacts,
                         savedPlaces = savedPlaces,
+                        userProfilePrefs = userProfilePrefs,
                         nightSafetyMode = nightSafetyMode,
                         completedTripsCount = tripHistory.size,
                         supportTicketCount = supportTickets.size,
+                        ecoVoucherCount = ecoRedemptions.size,
                         onToggleNightSafetyMode = { enabled -> repository.setNightSafetyMode(enabled) },
+                        onOpenPromoHub = { navController.navigate(Routes.PROMO_HUB) },
                         onOpenActivity = { navController.navigate(Routes.ACTIVITY) },
                         onOpenHelpCenter = { navController.navigate(Routes.HELP) },
                         onReplayOnboarding = { navController.navigate(Routes.ONBOARDING) },

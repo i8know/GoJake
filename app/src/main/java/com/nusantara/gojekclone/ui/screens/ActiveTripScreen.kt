@@ -97,6 +97,7 @@ import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
 import com.nusantara.gojekclone.domain.rules.SafetyPinAndTipRules
 import com.nusantara.gojekclone.domain.rules.TripControlAndMissionRules
 import com.nusantara.gojekclone.ui.components.AppTopBar
+import com.nusantara.gojekclone.ui.components.DriverDetailBottomSheet
 import com.nusantara.gojekclone.ui.components.DriverProfileCard
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
 import com.nusantara.gojekclone.ui.components.Formatters
@@ -139,6 +140,7 @@ fun ActiveTripScreen(
     var showTestTools by remember { mutableStateOf(false) }
     var showEditDestination by remember { mutableStateOf(false) }
     var showCancelSheet by remember { mutableStateOf(false) }
+    var showDriverDetail by remember { mutableStateOf(false) }
 
     var pendingAnomalyTrigger by remember { mutableStateOf<SafetyTriggerType?>(null) }
     var anomalyCountdown by remember { mutableIntStateOf(0) }
@@ -233,14 +235,24 @@ fun ActiveTripScreen(
         }
     }
 
-    LaunchedEffect(activeTrip?.tripId, liveSimRunning, activeAlert?.status, pendingAnomalyTrigger) {
+    val isPinVerified = tripExtras?.pinVerified == true
+    val waitingAtPickup = !isPinVerified && simProgress >= 0.12f
+
+    LaunchedEffect(activeTrip?.tripId, liveSimRunning, isPinVerified, activeAlert?.status, pendingAnomalyTrigger) {
         val trip = activeTrip ?: return@LaunchedEffect
         if (!liveSimRunning || activeAlert?.status == SafetyAlertStatus.OPEN || pendingAnomalyTrigger != null) {
             return@LaunchedEffect
         }
         while (liveSimRunning && simProgress < 1f) {
+            if (!isPinVerified && simProgress >= 0.12f) {
+                break
+            }
             delay(1_400L)
-            val nextProgress = (simProgress + 0.06f).coerceAtMost(1f)
+            val nextProgress = if (!isPinVerified) {
+                (simProgress + 0.06f).coerceAtMost(0.12f)
+            } else {
+                (simProgress + 0.06f).coerceAtMost(1f)
+            }
             simProgress = nextProgress
             val nextCoord = JakartaPlaces.interpolateAlongCorridor(activeCorridor, nextProgress)
             val telemetry = JakartaPlaces.computeLiveTripTelemetry(
@@ -250,11 +262,15 @@ fun ActiveTripScreen(
             )
             repository.updateTripTelemetry(
                 coords = nextCoord,
-                speedKmh = telemetry.speedKmh,
+                speedKmh = if (!isPinVerified && nextProgress >= 0.12f) 0 else telemetry.speedKmh,
                 deviationKm = 0.0,
                 etaMinutes = telemetry.etaMinutes,
                 remainingKm = telemetry.remainingKm,
             )
+            if (!isPinVerified && nextProgress >= 0.12f) {
+                snackbarHostState.showSnackbar("Mitra sudah tiba di titik jemput! Cocokkan PIN 4-digit untuk mulai jalan.")
+                break
+            }
             if (telemetry.arrived) {
                 liveSimRunning = false
                 snackbarHostState.showSnackbar("Mitra telah tiba di tujuan! Ketuk Selesaikan Trip untuk melihat struk.")
@@ -431,6 +447,8 @@ fun ActiveTripScreen(
                                         text = when {
                                             sosOpen -> "PROSEDUR DARURAT GOSAFE"
                                             !tripExtras?.scheduledLabel.isNullOrBlank() -> "TERJADWAL • ${tripExtras?.scheduledLabel}"
+                                            waitingAtPickup -> "MITRA TIBA DI TITIK JEMPUT"
+                                            !isPinVerified -> "MITRA MENUJU TITIK JEMPUT"
                                             else -> livePhase.phaseLabel
                                         },
                                         style = MaterialTheme.typography.labelSmall,
@@ -439,6 +457,7 @@ fun ActiveTripScreen(
                                     Text(
                                         text = when {
                                             sosOpen -> "Satgas Terhubung (${activeAlert?.satgasTicketId.orEmpty()})"
+                                            waitingAtPickup -> "Cocokkan PIN 4-digit untuk berangkat"
                                             livePhase.arrived -> "Sudah tiba di titik tujuan"
                                             else -> "Tiba dalam ${activeTrip.etaMinutes} mnt • ${String.format("%.1f", activeTrip.remainingKm)} km"
                                         },
@@ -505,6 +524,10 @@ fun ActiveTripScreen(
             DriverProfileCard(
                 driver = activeTrip.driver,
                 trailingBadge = activeTrip.serviceType.label,
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    showDriverDetail = true
+                },
             )
 
             val resolvedExtras = tripExtras ?: TripSafetyExtras(
@@ -517,8 +540,9 @@ fun ActiveTripScreen(
                 onConfirmVerified = {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     repository.confirmTripPinVerified(activeTrip.tripId)
+                    liveSimRunning = true
                     scope.launch {
-                        snackbarHostState.showSnackbar("PIN GoSafe terverifikasi! Selamat menikmati perjalanan.")
+                        snackbarHostState.showSnackbar("PIN GoSafe cocok! Perjalanan menuju tujuan dimulai.")
                     }
                 },
             )
@@ -1019,6 +1043,14 @@ fun ActiveTripScreen(
                 }
             },
             onDismiss = { showCancelSheet = false },
+        )
+    }
+
+    if (showDriverDetail) {
+        DriverDetailBottomSheet(
+            driver = activeTrip.driver,
+            stats = repository.driverStatsFor(activeTrip.driver),
+            onDismiss = { showDriverDetail = false },
         )
     }
 }

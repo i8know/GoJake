@@ -327,3 +327,15 @@ data class QrisMerchant(
     val location: String,
     val defaultAmount: Int,
 )
+
+data class UserProfilePrefs(
+    val displayName: String = "",
+    val phoneNumber: String = "+62 812-0000-0000",
+)
+
+data class DriverStatsSummary(
+    val totalTrips: Int,
+    val yearsActive: Int,
+    val topBadges: List<String>,
+    val recentQuote: String,
+)

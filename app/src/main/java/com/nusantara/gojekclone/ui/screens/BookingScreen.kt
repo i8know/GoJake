@@ -114,9 +114,7 @@ fun BookingScreen(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val prefilledPromo = remember(initialPromoCode) {
-        SafetyAndOfflineRules.PROMO_CATALOG.firstOrNull {
-            it.code.equals(initialPromoCode?.trim(), ignoreCase = true)
-        }
+        SafetyAndOfflineRules.findPromoByCode(initialPromoCode.orEmpty())
     }
     var originPlace by remember { mutableStateOf(JakartaPlaces.DEFAULT_ORIGIN) }
     var stopoverPlace by remember { mutableStateOf<JakartaPlace?>(null) }

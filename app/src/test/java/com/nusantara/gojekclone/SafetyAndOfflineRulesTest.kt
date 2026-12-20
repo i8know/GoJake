@@ -212,4 +212,15 @@ class SafetyAndOfflineRulesTest {
         assertEquals(10_000, allowedEv.discountAmount)
         assertEquals(20_000, allowedEv.finalFare)
     }
+
+    @Test
+    fun promoLookupAndProfileValidation_handlesBonusCodesAndPhoneRules() {
+        val bonus = SafetyAndOfflineRules.findPromoByCode("  gojakebaru ")
+        assertEquals("GOJAKEBARU", bonus?.code)
+        assertNull(SafetyAndOfflineRules.findPromoByCode("TIDAKADA"))
+
+        assertTrue(SafetyAndOfflineRules.validateUserProfileEdit("Kaizza", "+62 812-3456-7890").ok)
+        assertFalse(SafetyAndOfflineRules.validateUserProfileEdit("A", "+62 812-3456-7890").ok)
+        assertFalse(SafetyAndOfflineRules.validateUserProfileEdit("Kaizza", "12345").ok)
+    }
 }

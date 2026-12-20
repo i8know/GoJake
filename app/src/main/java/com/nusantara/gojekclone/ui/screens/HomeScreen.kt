@@ -102,6 +102,7 @@ fun HomeScreen(
     completedTripsCount: Int,
     onSelectService: (ServiceType, String?) -> Unit,
     onApplyPromo: (PromoVoucher) -> Unit = {},
+    onOpenPromoHub: () -> Unit = {},
     onOpenGoBareng: () -> Unit,
     onOpenGoBarengTracking: () -> Unit,
     onOpenActiveTrip: () -> Unit,
@@ -760,12 +761,16 @@ fun HomeScreen(
                     Text(text = "Promo Spesial Hari Ini", style = MaterialTheme.typography.titleMedium)
                     Text(text = "Ketuk untuk langsung terpasang saat memesan", style = MaterialTheme.typography.bodySmall)
                 }
-                Surface(shape = RoundedCornerShape(999.dp), color = NusantaraColors.PrimaryTint) {
+                Surface(
+                    onClick = onOpenPromoHub,
+                    shape = RoundedCornerShape(999.dp),
+                    color = NusantaraColors.PrimaryTint,
+                ) {
                     Text(
-                        text = "${SafetyAndOfflineRules.PROMO_CATALOG.size} Voucher",
+                        text = "Lihat Semua",
                         style = MaterialTheme.typography.labelSmall,
                         color = NusantaraColors.PrimaryFilled,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                     )
                 }
             }

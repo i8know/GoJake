@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -58,6 +60,7 @@ import com.nusantara.gojekclone.domain.model.CommuteSubscriptionRecord
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
 import com.nusantara.gojekclone.ui.components.ErrorStateCard
 import com.nusantara.gojekclone.ui.components.Formatters
+import com.nusantara.gojekclone.ui.components.rememberResponsiveSpec
 import com.nusantara.gojekclone.ui.components.RouteTimelineCard
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import java.time.LocalDate
@@ -73,19 +76,26 @@ fun CommuteScreen(
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val spec = rememberResponsiveSpec()
 
     var dispatchError by remember { mutableStateOf<String?>(null) }
     val todaySlotKey = "${LocalDate.now()}-0730"
     val simulatedLiveSurgeFare = 48_000
 
-    Box(modifier = Modifier.fillMaxSize()) {
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(NusantaraColors.ScreenBg)
+            .background(NusantaraColors.ScreenBg),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .widthIn(max = spec.maxContentWidthDp.dp)
+            .statusBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(horizontal = spec.horizontalPaddingDp.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(spec.sectionGapDp.dp),
     ) {
         Text(text = "GoCommute", style = MaterialTheme.typography.headlineMedium)
 

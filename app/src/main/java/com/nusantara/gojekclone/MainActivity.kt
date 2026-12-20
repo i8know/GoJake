@@ -12,6 +12,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.nusantara.gojekclone.domain.model.AppThemeMode
@@ -37,10 +38,11 @@ class MainActivity : ComponentActivity() {
                 AppThemeMode.LIGHT -> false
                 AppThemeMode.DARK -> true
             }
+            var darkHeroTop by remember { mutableStateOf(false) }
 
-            LaunchedEffect(darkTheme) {
+            LaunchedEffect(darkTheme, darkHeroTop) {
                 enableEdgeToEdge(
-                    statusBarStyle = if (darkTheme) {
+                    statusBarStyle = if (darkTheme || darkHeroTop) {
                         SystemBarStyle.dark(AndroidColor.TRANSPARENT)
                     } else {
                         SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
@@ -58,6 +60,7 @@ class MainActivity : ComponentActivity() {
                     repository = repository,
                     incomingGuardianToken = pendingGuardianToken,
                     onConsumedGuardianToken = { pendingGuardianToken = null },
+                    onDarkHeroHeaderChanged = { darkHeroTop = it },
                 )
             }
         }

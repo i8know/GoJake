@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -139,6 +140,7 @@ fun ProfileScreen(
         modifier = Modifier
             .fillMaxWidth()
             .widthIn(max = spec.maxContentWidthDp.dp)
+            .statusBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = spec.horizontalPaddingDp.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(spec.sectionGapDp.dp),

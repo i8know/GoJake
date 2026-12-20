@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -90,6 +91,7 @@ import com.nusantara.gojekclone.domain.rules.GoSafeReadiness
 import com.nusantara.gojekclone.domain.rules.JakartaPlaces
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
 import com.nusantara.gojekclone.domain.rules.SafetyPinAndTipRules
+import com.nusantara.gojekclone.domain.rules.TripControlAndMissionRules
 import com.nusantara.gojekclone.ui.components.AnimatedRupiahText
 import com.nusantara.gojekclone.ui.components.Formatters
 import com.nusantara.gojekclone.ui.components.NetworkBanner
@@ -168,6 +170,9 @@ fun HomeScreen(
         in 15..18 -> "Selamat sore"
         else -> "Selamat malam"
     }
+    val ecoRankLabel = remember(ecoWallet.totalCo2Kg) {
+        TripControlAndMissionRules.ecoRankTitle(ecoWallet.totalCo2Kg)
+    }
 
     Column(
         modifier = Modifier
@@ -175,20 +180,13 @@ fun HomeScreen(
             .background(NusantaraColors.ScreenBg)
             .verticalScroll(rememberScrollState()),
     ) {
-        if (signalState.recommendLiteMode || !signalState.isConnected) {
-            NetworkBanner(
-                statusLabel = signalState.quality.label,
-                latencyMs = signalState.latencyMs,
-                onOpenOfflineMode = onOpenOfflineMode,
-            )
-        }
-
-        // Signature Nusantara Curved Green Super-App Hero + Overlapping Search Card
+        // Signature Nusantara Edge-to-Edge Curved Green Super-App Hero + Overlapping Search Card
         Box(modifier = Modifier.fillMaxWidth()) {
+            // Dynamic backdrop: bleeds cleanly behind status bar and curves behind mid-SearchCard at any notch/font size
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(if (spec.isShortHeight) 156.dp else 174.dp)
+                    .matchParentSize()
+                    .padding(bottom = 64.dp)
                     .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
                     .background(
                         Brush.verticalGradient(
@@ -200,7 +198,7 @@ fun HomeScreen(
                     drawCircle(
                         color = Color.White.copy(alpha = 0.07f),
                         radius = size.width * 0.42f,
-                        center = Offset(size.width * 0.92f, size.height * 0.10f),
+                        center = Offset(size.width * 0.92f, size.height * 0.14f),
                     )
                     drawCircle(
                         color = Color.White.copy(alpha = 0.05f),
@@ -215,21 +213,24 @@ fun HomeScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = spec.maxContentWidthDp.dp)
-                    .padding(horizontal = hPad, vertical = 14.dp),
+                    .statusBarsPadding()
+                    .padding(start = hPad, end = hPad, top = 12.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(gap),
             ) {
+                val actionBtnSize = if (spec.stackDenseRow) 40.dp else 44.dp
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Row(
+                        modifier = Modifier.weight(1f),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(38.dp)
+                                .size(if (spec.stackDenseRow) 36.dp else 40.dp)
                                 .background(Color.White.copy(alpha = 0.18f), CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -240,28 +241,32 @@ fun HomeScreen(
                                 modifier = Modifier.size(20.dp),
                             )
                         }
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "$greeting, $firstName",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = Color.White.copy(alpha = 0.88f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 text = "GoJake Nusantara",
-                                style = MaterialTheme.typography.headlineSmall,
+                                style = if (spec.stackDenseRow) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall,
                                 color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(if (spec.stackDenseRow) 4.dp else 6.dp),
                     ) {
                         Box {
                             Surface(
                                 onClick = onOpenNotifications,
-                                modifier = Modifier.size(44.dp),
+                                modifier = Modifier.size(actionBtnSize),
                                 shape = CircleShape,
                                 color = Color.White.copy(alpha = 0.16f),
                             ) {
@@ -292,7 +297,7 @@ fun HomeScreen(
                         }
                         Surface(
                             onClick = onOpenActivity,
-                            modifier = Modifier.size(44.dp),
+                            modifier = Modifier.size(actionBtnSize),
                             shape = CircleShape,
                             color = Color.White.copy(alpha = 0.16f),
                         ) {
@@ -308,7 +313,7 @@ fun HomeScreen(
                         Surface(
                             onClick = onOpenProfile,
                             modifier = Modifier
-                                .size(44.dp)
+                                .size(actionBtnSize)
                                 .tactilePressScale(0.94f),
                             shape = CircleShape,
                             color = Color.White,
@@ -405,6 +410,14 @@ fun HomeScreen(
                 .padding(start = hPad, end = hPad, top = 2.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(gap),
         ) {
+            if (signalState.recommendLiteMode || !signalState.isConnected) {
+                NetworkBanner(
+                    statusLabel = signalState.quality.label,
+                    latencyMs = signalState.latencyMs,
+                    onOpenOfflineMode = onOpenOfflineMode,
+                )
+            }
+
             // GoPay Quick Balance & Top-Up Card (signature super-app strip)
             Surface(
                 onClick = onOpenGoPay,
@@ -712,7 +725,7 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = "Pejuang Hijau",
+                                text = ecoRankLabel,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = NusantaraColors.TextPrimary,
                             )

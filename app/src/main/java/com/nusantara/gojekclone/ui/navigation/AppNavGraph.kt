@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -154,6 +155,7 @@ fun AppNavGraph(
     repository: GoJakeRepository,
     incomingGuardianToken: String?,
     onConsumedGuardianToken: () -> Unit,
+    onDarkHeroHeaderChanged: (Boolean) -> Unit = {},
 ) {
     val navController = rememberNavController()
     val context = LocalContext.current
@@ -200,6 +202,10 @@ fun AppNavGraph(
     val showBottomBar = showMainNav && !responsive.useNavigationRail
     val showNavRail = showMainNav && responsive.useNavigationRail
 
+    LaunchedEffect(currentRoute) {
+        onDarkHeroHeaderChanged(currentRoute == Routes.HOME || currentRoute == Routes.LOGIN)
+    }
+
     LaunchedEffect(incomingGuardianToken) {
         val token = incomingGuardianToken?.trim().orEmpty()
         if (token.isNotEmpty()) {
@@ -224,6 +230,7 @@ fun AppNavGraph(
 
     Scaffold(
         containerColor = NusantaraColors.ScreenBg,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (showBottomBar) {
                 Column(modifier = Modifier.background(NusantaraColors.Canvas)) {
@@ -343,8 +350,7 @@ fun AppNavGraph(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxHeight()
-                    .then(if (showMainNav) Modifier.statusBarsPadding() else Modifier),
+                    .fillMaxHeight(),
             ) {
             NavHost(
                 navController = navController,

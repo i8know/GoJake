@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -62,6 +63,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nusantara.gojekclone.data.repository.GoJakeRepository
 import com.nusantara.gojekclone.domain.model.EcoPointWallet
@@ -118,22 +120,28 @@ fun GoGreenScreen(
         modifier = Modifier
             .fillMaxWidth()
             .widthIn(max = spec.maxContentWidthDp.dp)
+            .statusBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = spec.horizontalPaddingDp.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(spec.sectionGapDp.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "DAMPAK LINGKUNGAN",
                     style = MaterialTheme.typography.labelSmall,
                     color = NusantaraColors.SecondaryInk,
                 )
-                Text(text = "GoGreen & Emisi Karbon", style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    text = "GoGreen & Emisi Karbon",
+                    style = MaterialTheme.typography.headlineMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             Surface(shape = RoundedCornerShape(999.dp), color = NusantaraColors.EcoTint) {
                 Row(

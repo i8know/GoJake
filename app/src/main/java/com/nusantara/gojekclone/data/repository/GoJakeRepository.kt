@@ -66,12 +66,14 @@ import com.nusantara.gojekclone.domain.rules.CommuteDispatchResult
 import com.nusantara.gojekclone.domain.rules.DriverChatRules
 import com.nusantara.gojekclone.domain.rules.GoPayWalletRules
 import com.nusantara.gojekclone.domain.rules.HelpAndQrisRules
+import com.nusantara.gojekclone.domain.rules.JakartaPlace
 import com.nusantara.gojekclone.domain.rules.JakartaPlaces
 import com.nusantara.gojekclone.domain.rules.MobilityFeatureRules
 import com.nusantara.gojekclone.domain.rules.NotificationRules
 import com.nusantara.gojekclone.domain.rules.OfflineEnqueueResult
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
 import com.nusantara.gojekclone.domain.rules.SafetyPinAndTipRules
+import com.nusantara.gojekclone.domain.rules.TripControlAndMissionRules
 import com.nusantara.gojekclone.domain.rules.ValidationResult
 import java.time.Instant
 import java.util.UUID
@@ -311,6 +313,11 @@ class GoJakeRepository(
 
     private val _tripExtrasById = MutableStateFlow<Map<String, TripSafetyExtras>>(emptyMap())
     val tripExtrasById: StateFlow<Map<String, TripSafetyExtras>> = _tripExtrasById.asStateFlow()
+
+    private val _claimedEcoMissions = MutableStateFlow(
+        userPrefs?.getStringSet("claimed_eco_missions", emptySet())?.toSet().orEmpty(),
+    )
+    val claimedEcoMissions: StateFlow<Set<String>> = _claimedEcoMissions.asStateFlow()
 
     val signalState: StateFlow<SignalSnapshot> = combine(
         networkMonitor.observeSignal(),
@@ -583,6 +590,136 @@ class GoJakeRepository(
             body = "Apresiasi Rp ${java.text.NumberFormat.getNumberInstance(java.util.Locale("in", "ID")).format(tipAmount)} via GoPay sudah diteruskan 100% ke mitra.",
             actionRoute = "gopay",
             actionLabel = "Lihat Mutasi",
+        )
+        return ValidationResult(ok = true)
+    }
+
+    suspend fun updateActiveTripDestination(newDestination: JakartaPlace): Result<TripRecord> {
+        val current = activeTrip.value ?: return Result.failure(IllegalStateException("Tidak ada perjalanan aktif."))
+        val originPlace = JakartaPlaces.resolveOrDefault(current.originLabel, JakartaPlaces.DEFAULT_ORIGIN)
+        val quote = TripControlAndMissionRules.recalculateDestinationUpdate(
+            origin = originPlace,
+            newDestination = newDestination,
+            serviceType = current.serviceType,
+            currentFare = current.finalFare,
+            existingPromoDiscount = current.promoDiscount,
+        )
+        if (current.paymentMethod == PaymentMethod.GOPAY && quote.fareDelta > 0) {
+            val currentBal = _goPayWallet.value.balance
+            if (currentBal < quote.fareDelta) {
+                return Result.failure(
+                    IllegalArgumentException(
+                        "Saldo GoPay tidak mencukupi untuk selisih tarif +Rp ${java.text.NumberFormat.getNumberInstance(java.util.Locale("in", "ID")).format(quote.fareDelta)}.",
+                    ),
+                )
+            }
+            debitGoPayForTrip(
+                serviceLabel = "Penyesuaian Rute ${current.serviceType.label}",
+                routeSubtitle = "Tujuan baru: ${newDestination.name}",
+                amount = quote.fareDelta,
+            )
+        } else if (current.paymentMethod == PaymentMethod.GOPAY && quote.fareDelta < 0) {
+            creditGoPayRefund(
+                title = "Penyesuaian Tarif • ${current.serviceType.label}",
+                subtitle = "Tujuan baru lebih dekat: ${newDestination.name}",
+                amount = -quote.fareDelta,
+            )
+        }
+
+        val updated = current.copy(
+            destinationLabel = newDestination.name,
+            distanceKm = quote.distanceKm,
+            remainingKm = quote.distanceKm,
+            etaMinutes = quote.etaMinutes,
+            finalFare = quote.newFinalFare,
+        )
+        localTripDao.upsert(updated.toEntity())
+        pushNotification(
+            category = NotificationCategory.TRIP,
+            title = "Tujuan Perjalanan Diperbarui",
+            body = "Tujuan diubah ke ${newDestination.name} (est. ${quote.etaMinutes} mnt).",
+            actionRoute = "trip",
+            actionLabel = "Pantau Trip",
+        )
+        return Result.success(updated)
+    }
+
+    suspend fun cancelActiveTrip(reason: String, tripProgress: Float): Pair<Boolean, Int> {
+        val current = activeTrip.value ?: return false to 0
+        localTripDao.updateStatus(current.tripId, "CANCELLED")
+        activeCarpoolBooking.value?.takeIf { it.tripId == current.tripId }?.let { booking ->
+            carpoolBookingDao.updateStatus(booking.bookingId, "CANCELLED")
+        }
+        val refund = TripControlAndMissionRules.evaluateCancellationRefund(
+            paymentMethod = current.paymentMethod,
+            farePaid = current.finalFare,
+            tripProgress = tripProgress,
+        )
+        if (refund > 0) {
+            creditGoPayRefund(
+                title = "Pengembalian Dana • ${current.serviceType.label}",
+                subtitle = reason.trim().ifEmpty { "Pembatalan perjalanan" },
+                amount = refund,
+            )
+        }
+        pushNotification(
+            category = NotificationCategory.TRIP,
+            title = "Perjalanan ${current.serviceType.label} Dibatalkan",
+            body = if (refund > 0) {
+                "Alasan: $reason. Pengembalian Rp ${java.text.NumberFormat.getNumberInstance(java.util.Locale("in", "ID")).format(refund)} telah masuk ke GoPay."
+            } else {
+                "Alasan: $reason. Pesanan telah dibatalkan."
+            },
+            actionRoute = if (refund > 0) "gopay" else "home",
+            actionLabel = if (refund > 0) "Lihat GoPay" else "Ke Beranda",
+        )
+        return true to refund
+    }
+
+    private fun creditGoPayRefund(title: String, subtitle: String, amount: Int) {
+        if (amount <= 0) return
+        val current = _goPayWallet.value
+        val nextBalance = current.balance + amount
+        userPrefs?.edit()?.putInt("gopay_balance", nextBalance)?.apply()
+        val tx = WalletTransaction(
+            txId = "tx-ref-${UUID.randomUUID().toString().take(8)}",
+            type = WalletTxType.REFUND,
+            title = title,
+            subtitle = subtitle,
+            amountDelta = amount,
+            createdAtEpochMs = System.currentTimeMillis(),
+        )
+        _goPayWallet.value = GoPayWalletState(
+            balance = nextBalance,
+            transactions = listOf(tx) + current.transactions.take(30),
+        )
+    }
+
+    suspend fun claimEcoMission(missionId: String, rewardPoints: Int, missionTitle: String): ValidationResult {
+        if (missionId in _claimedEcoMissions.value) {
+            return ValidationResult(ok = false, errorMessage = "Bonus misi ini sudah pernah diklaim.")
+        }
+        val nowIso = Instant.now().toString()
+        val currentWallet = ecoDao.getWallet()?.toDomain()
+            ?: EcoPointWallet(420, 4.8, 1, nowIso)
+        ecoDao.upsertWallet(
+            EcoWalletEntity(
+                walletId = "wallet-primary",
+                pointBalance = currentWallet.pointBalance + rewardPoints,
+                totalCo2Kg = currentWallet.totalCo2Kg,
+                version = currentWallet.version + 1,
+                updatedAtIso = nowIso,
+            ),
+        )
+        val nextClaimed = _claimedEcoMissions.value + missionId
+        _claimedEcoMissions.value = nextClaimed
+        userPrefs?.edit()?.putStringSet("claimed_eco_missions", nextClaimed)?.apply()
+        pushNotification(
+            category = NotificationCategory.ECO,
+            title = "Bonus Misi GoGreen +$rewardPoints Poin!",
+            body = "Misi \"$missionTitle\" selesai diklaim. Tukarkan poinmu di halaman GoGreen.",
+            actionRoute = "gogreen",
+            actionLabel = "Lihat Poin",
         )
         return ValidationResult(ok = true)
     }

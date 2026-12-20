@@ -37,6 +37,18 @@ object NativeIntents {
         return startSafe(context, chooser)
     }
 
+    fun shareTripReceipt(context: Context, subject: String, receiptText: String): Boolean {
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, subject)
+            putExtra(Intent.EXTRA_TEXT, receiptText)
+        }
+        val chooser = Intent.createChooser(sendIntent, "Bagikan struk perjalanan").apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return startSafe(context, chooser)
+    }
+
     fun openSmsFallbackComposer(context: Context, messageBody: String): Boolean {
         val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$OFFLINE_SMS_SHORTCODE")).apply {
             putExtra("sms_body", messageBody)

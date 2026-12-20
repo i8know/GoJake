@@ -33,7 +33,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.ChatBubble
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -49,10 +51,12 @@ import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -82,6 +86,7 @@ import androidx.core.content.ContextCompat
 import com.nusantara.gojekclone.data.device.NativeIntents
 import com.nusantara.gojekclone.data.repository.GoJakeRepository
 import com.nusantara.gojekclone.domain.model.LatLng
+import com.nusantara.gojekclone.domain.model.PaymentMethod
 import com.nusantara.gojekclone.domain.model.SafetyAlertRecord
 import com.nusantara.gojekclone.domain.model.SafetyAlertStatus
 import com.nusantara.gojekclone.domain.model.SafetyTriggerType
@@ -90,10 +95,12 @@ import com.nusantara.gojekclone.domain.model.TripSafetyExtras
 import com.nusantara.gojekclone.domain.rules.JakartaPlaces
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
 import com.nusantara.gojekclone.domain.rules.SafetyPinAndTipRules
+import com.nusantara.gojekclone.domain.rules.TripControlAndMissionRules
 import com.nusantara.gojekclone.ui.components.AppTopBar
 import com.nusantara.gojekclone.ui.components.DriverProfileCard
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
 import com.nusantara.gojekclone.ui.components.Formatters
+import com.nusantara.gojekclone.ui.components.PlacePickerSheet
 import com.nusantara.gojekclone.ui.components.RouteDeviationDialog
 import com.nusantara.gojekclone.ui.components.RouteTimelineCard
 import com.nusantara.gojekclone.ui.components.RouteVectorCanvas
@@ -130,6 +137,8 @@ fun ActiveTripScreen(
         )
     }
     var showTestTools by remember { mutableStateOf(false) }
+    var showEditDestination by remember { mutableStateOf(false) }
+    var showCancelSheet by remember { mutableStateOf(false) }
 
     var pendingAnomalyTrigger by remember { mutableStateOf<SafetyTriggerType?>(null) }
     var anomalyCountdown by remember { mutableIntStateOf(0) }
@@ -653,6 +662,23 @@ fun ActiveTripScreen(
             RouteTimelineCard(
                 originLabel = activeTrip.originLabel,
                 destinationLabel = activeTrip.destinationLabel,
+                actionLabel = if (!sosOpen) "Ubah" else null,
+                onActionClick = if (!sosOpen) {
+                    {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        showEditDestination = true
+                    }
+                } else {
+                    null
+                },
+                onDestinationClick = if (!sosOpen) {
+                    {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        showEditDestination = true
+                    }
+                } else {
+                    null
+                },
             )
 
             if (resolvedExtras.pickupNote.isNotBlank()) {
@@ -830,6 +856,33 @@ fun ActiveTripScreen(
                 }
             }
 
+            if (!sosOpen) {
+                OutlinedButton(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        showCancelSheet = true
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 46.dp),
+                    shape = RoundedCornerShape(999.dp),
+                    border = BorderStroke(1.dp, NusantaraColors.AlertRedFilled.copy(alpha = 0.55f)),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Cancel,
+                        contentDescription = null,
+                        tint = NusantaraColors.AlertRedFilled,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.padding(horizontal = 4.dp))
+                    Text(
+                        text = "Batalkan Perjalanan",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = NusantaraColors.AlertRedFilled,
+                    )
+                }
+            }
+
             Spacer(modifier = Modifier.height(8.dp))
                 }
             }
@@ -908,6 +961,53 @@ fun ActiveTripScreen(
             remainingSeconds = anomalyCountdown,
             onConfirmSafe = { pendingAnomalyTrigger = null },
             onTriggerSos = { requestAndTriggerSos(anomaly) },
+        )
+    }
+
+    if (showEditDestination) {
+        val originCoords = JakartaPlaces.resolveOrDefault(activeTrip.originLabel, JakartaPlaces.DEFAULT_ORIGIN).coords
+        PlacePickerSheet(
+            title = "Ubah Tujuan Perjalanan",
+            placeholder = "Cari tujuan baru di Jabodetabek...",
+            referenceCoords = originCoords,
+            onSelectPlace = { chosen ->
+                showEditDestination = false
+                scope.launch {
+                    val result = repository.updateActiveTripDestination(chosen)
+                    result.onSuccess { updated ->
+                        simProgress = 0.08f
+                        liveSimRunning = true
+                        snackbarHostState.showSnackbar(
+                            "Tujuan diubah ke ${updated.destinationLabel} • Tarif ${Formatters.rupiah(updated.finalFare)}",
+                        )
+                    }.onFailure { err ->
+                        snackbarHostState.showSnackbar(err.message ?: "Gagal memperbarui tujuan.")
+                    }
+                }
+            },
+            onDismiss = { showEditDestination = false },
+        )
+    }
+
+    if (showCancelSheet) {
+        val refundPreview = TripControlAndMissionRules.evaluateCancellationRefund(
+            paymentMethod = activeTrip.paymentMethod,
+            farePaid = activeTrip.finalFare,
+            tripProgress = simProgress,
+        )
+        CancelTripBottomSheet(
+            paymentMethod = activeTrip.paymentMethod,
+            refundAmount = refundPreview,
+            isEarlyCancel = simProgress <= 0.25f,
+            onConfirmCancel = { reason ->
+                showCancelSheet = false
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                scope.launch {
+                    repository.cancelActiveTrip(reason = reason, tripProgress = simProgress)
+                    onBack()
+                }
+            },
+            onDismiss = { showCancelSheet = false },
         )
     }
 }
@@ -1109,6 +1209,133 @@ internal fun GoSafePinVerificationCard(
                         text = "PIN Cocok & Sudah Naik",
                         style = MaterialTheme.typography.labelLarge,
                     )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CancelTripBottomSheet(
+    paymentMethod: PaymentMethod,
+    refundAmount: Int,
+    isEarlyCancel: Boolean,
+    onConfirmCancel: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val haptics = LocalHapticFeedback.current
+    var selectedReason by remember { mutableStateOf(TripControlAndMissionRules.CANCEL_REASONS.first()) }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = NusantaraColors.Canvas,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(text = "Batalkan Perjalanan?", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                text = "Pilih alasan pembatalan agar kami dapat meningkatkan ketepatan penjemputan.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = if (refundAmount > 0) NusantaraColors.PrimaryTint.copy(alpha = 0.7f) else NusantaraColors.SurfaceCard,
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = if (refundAmount > 0) NusantaraColors.PrimaryAccent else NusantaraColors.Border,
+                ),
+            ) {
+                Text(
+                    text = when {
+                        paymentMethod == PaymentMethod.GOPAY && isEarlyCancel && refundAmount > 0 ->
+                            "Bebas biaya pembatalan: pengembalian penuh ${Formatters.rupiah(refundAmount)} langsung ke saldo GoPay."
+                        paymentMethod == PaymentMethod.GOPAY && refundAmount > 0 ->
+                            "Pengembalian ${Formatters.rupiah(refundAmount)} ke saldo GoPay (dikurangi biaya penjemputan Rp 3.000)."
+                        else ->
+                            "Tidak ada saldo GoPay yang terpotong untuk pembayaran ${paymentMethod.label}."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (refundAmount > 0) NusantaraColors.PrimaryFilled else NusantaraColors.TextPrimary,
+                    modifier = Modifier.padding(12.dp),
+                )
+            }
+
+            TripControlAndMissionRules.CANCEL_REASONS.forEach { reason ->
+                val active = selectedReason == reason
+                Surface(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        selectedReason = reason
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (active) NusantaraColors.AlertRedContainer.copy(alpha = 0.55f) else NusantaraColors.SurfaceCard,
+                    border = BorderStroke(
+                        width = if (active) 1.5.dp else 1.dp,
+                        color = if (active) NusantaraColors.AlertRedFilled else NusantaraColors.Border,
+                    ),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = reason,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = NusantaraColors.TextPrimary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (active) {
+                            Icon(
+                                imageVector = Icons.Filled.CheckCircle,
+                                contentDescription = "Alasan terpilih",
+                                tint = NusantaraColors.AlertRedFilled,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                OutlinedButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(999.dp),
+                    border = BorderStroke(1.dp, NusantaraColors.Border),
+                ) {
+                    Text(text = "Kembali", style = MaterialTheme.typography.labelLarge, color = NusantaraColors.TextPrimary)
+                }
+
+                Button(
+                    onClick = { onConfirmCancel(selectedReason) },
+                    modifier = Modifier
+                        .weight(1.3f)
+                        .heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(999.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = NusantaraColors.AlertRedFilled,
+                        contentColor = Color.White,
+                    ),
+                ) {
+                    Text(text = "Konfirmasi Batal", style = MaterialTheme.typography.labelLarge)
                 }
             }
         }

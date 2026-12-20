@@ -159,6 +159,7 @@ fun AppNavGraph(
     val supportTickets by repository.supportTickets.collectAsState()
     val nightSafetyMode by repository.nightSafetyMode.collectAsState()
     val tripExtrasById by repository.tripExtrasById.collectAsState()
+    val claimedEcoMissions by repository.claimedEcoMissions.collectAsState()
     val unreadNotificationsCount = NotificationRules.unreadCount(notifications)
     val activeTripMessages = activeTrip?.let { chatByTrip[it.tripId].orEmpty() }.orEmpty()
     val unreadChatCount = activeTripMessages.count { it.fromDriver && !it.isRead }
@@ -346,6 +347,7 @@ fun AppNavGraph(
                         wallet = ecoWallet,
                         ecoTrips = ecoTrips,
                         redemptions = ecoRedemptions,
+                        claimedMissions = claimedEcoMissions,
                     )
                 }
 

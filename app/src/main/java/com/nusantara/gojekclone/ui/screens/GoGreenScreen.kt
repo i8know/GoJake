@@ -25,13 +25,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CardGiftcard
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.ElectricBolt
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.LocalCafe
 import androidx.compose.material.icons.filled.Park
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -52,6 +55,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -62,6 +66,7 @@ import com.nusantara.gojekclone.data.repository.GoJakeRepository
 import com.nusantara.gojekclone.domain.model.EcoPointWallet
 import com.nusantara.gojekclone.domain.model.EcoRedemptionRecord
 import com.nusantara.gojekclone.domain.model.EcoTripRecord
+import com.nusantara.gojekclone.domain.rules.TripControlAndMissionRules
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
 import com.nusantara.gojekclone.ui.components.ErrorStateCard
 import com.nusantara.gojekclone.ui.components.SegmentedPillBar
@@ -75,13 +80,22 @@ fun GoGreenScreen(
     wallet: EcoPointWallet,
     ecoTrips: List<EcoTripRecord>,
     redemptions: List<EcoRedemptionRecord>,
+    claimedMissions: Set<String> = emptySet(),
 ) {
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     val snackbarHostState = remember { SnackbarHostState() }
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by remember { mutableIntStateOf(0) } // 0 = Misi, 1 = Tukar Poin, 2 = Riwayat
     var errorNotice by remember { mutableStateOf<String?>(null) }
     var busyRewardId by remember { mutableStateOf<String?>(null) }
+
+    val missions = remember(wallet, ecoTrips, claimedMissions) {
+        TripControlAndMissionRules.evaluateWeeklyMissions(wallet, ecoTrips, claimedMissions)
+    }
+    val claimableCount = missions.count { it.isCompleted && !it.isClaimed }
+    val rankTitle = remember(wallet.totalCo2Kg) {
+        TripControlAndMissionRules.ecoRankTitle(wallet.totalCo2Kg)
+    }
 
     val latestTripsKg = ecoTrips.take(4).reversed().map { it.co2SavedGram / 1000f }
     val weeklyBars = if (latestTripsKg.isNotEmpty()) {
@@ -126,7 +140,7 @@ fun GoGreenScreen(
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
-                        text = "Pejuang Hijau",
+                        text = rankTitle,
                         style = MaterialTheme.typography.labelMedium,
                         color = NusantaraColors.SecondaryTeal,
                     )
@@ -303,7 +317,11 @@ fun GoGreenScreen(
         }
 
         SegmentedPillBar(
-            labels = listOf("Tukar Poin", "Voucher & Riwayat (${redemptions.size})"),
+            labels = listOf(
+                if (claimableCount > 0) "Misi ($claimableCount)" else "Misi",
+                "Tukar Poin",
+                "Riwayat (${redemptions.size})",
+            ),
             selectedIndex = selectedTab,
             onSelect = { idx ->
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -326,6 +344,136 @@ fun GoGreenScreen(
         ) { tab ->
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (tab == 0) {
+                    Column {
+                        Text(text = "Misi Mingguan GoGreen", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = "Selesaikan target ramah lingkungan untuk klaim bonus Eco-Points instan",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+
+                    missions.forEach { mission ->
+                        val canClaim = mission.isCompleted && !mission.isClaimed
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(18.dp),
+                            color = if (mission.isClaimed) NusantaraColors.EcoTint.copy(alpha = 0.5f) else NusantaraColors.Canvas,
+                            border = BorderStroke(
+                                width = if (canClaim) 1.5.dp else 1.dp,
+                                color = if (canClaim || mission.isClaimed) NusantaraColors.SecondaryTeal else NusantaraColors.Border,
+                            ),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier.weight(1f),
+                                    ) {
+                                        Icon(
+                                            imageVector = if (mission.isClaimed) Icons.Filled.CheckCircle else Icons.Filled.EmojiEvents,
+                                            contentDescription = null,
+                                            tint = NusantaraColors.SecondaryTeal,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                        Text(text = mission.title, style = MaterialTheme.typography.titleMedium)
+                                    }
+                                    Surface(shape = RoundedCornerShape(999.dp), color = NusantaraColors.EcoTint) {
+                                        Text(
+                                            text = "+${mission.rewardPoints} pt",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = NusantaraColors.SecondaryTeal,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                        )
+                                    }
+                                }
+
+                                Text(text = mission.description, style = MaterialTheme.typography.bodySmall)
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    LinearProgressIndicator(
+                                        progress = { mission.progressFraction.coerceIn(0.05f, 1f) },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(7.dp)
+                                            .clip(RoundedCornerShape(999.dp)),
+                                        color = NusantaraColors.SecondaryTeal,
+                                        trackColor = NusantaraColors.EcoTint,
+                                        strokeCap = StrokeCap.Round,
+                                    )
+                                    Spacer(modifier = Modifier.padding(horizontal = 6.dp))
+                                    Text(
+                                        text = mission.progressLabel,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = NusantaraColors.SecondaryTeal,
+                                    )
+                                }
+
+                                when {
+                                    mission.isClaimed -> {
+                                        Text(
+                                            text = "Bonus +${mission.rewardPoints} Eco-Points sudah diklaim.",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = NusantaraColors.SecondaryTeal,
+                                        )
+                                    }
+                                    canClaim -> {
+                                        Button(
+                                            onClick = {
+                                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                scope.launch {
+                                                    val res = repository.claimEcoMission(
+                                                        missionId = mission.missionId,
+                                                        rewardPoints = mission.rewardPoints,
+                                                        missionTitle = mission.title,
+                                                    )
+                                                    snackbarHostState.showSnackbar(
+                                                        if (res.ok) {
+                                                            "Selamat! +${mission.rewardPoints} Eco-Points masuk ke dompet GoGreen."
+                                                        } else {
+                                                            res.errorMessage ?: "Gagal mengklaim bonus."
+                                                        },
+                                                    )
+                                                }
+                                            },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .heightIn(min = 44.dp),
+                                            shape = RoundedCornerShape(999.dp),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = NusantaraColors.SecondaryTeal,
+                                                contentColor = Color.White,
+                                            ),
+                                        ) {
+                                            Text(
+                                                text = "Klaim Bonus +${mission.rewardPoints} Eco-Points",
+                                                style = MaterialTheme.typography.labelLarge,
+                                            )
+                                        }
+                                    }
+                                    else -> {
+                                        Text(
+                                            text = "Selesaikan perjalanan GoGreen EV atau GoBareng untuk membuka klaim.",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = NusantaraColors.TextSecondary,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else if (tab == 1) {
             Column {
                 Text(text = "Tukar Eco-Points Anda", style = MaterialTheme.typography.titleMedium)
                 Text(text = "Klaim voucher perjalanan listrik atau donasi penanaman pohon", style = MaterialTheme.typography.bodySmall)
@@ -419,7 +567,7 @@ fun GoGreenScreen(
                     title = "Belum Ada Voucher Ditukar",
                     description = "Buka tab Tukar Poin untuk menukarkan Eco-Points kamu menjadi kode voucher.",
                     actionLabel = "Lihat Katalog Hadiah",
-                    onAction = { selectedTab = 0 },
+                    onAction = { selectedTab = 1 },
                 )
             } else {
                 redemptions.forEach { item ->

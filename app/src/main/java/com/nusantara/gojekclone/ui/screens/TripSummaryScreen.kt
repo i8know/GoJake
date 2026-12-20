@@ -68,6 +68,7 @@ import com.nusantara.gojekclone.domain.model.TripSafetyExtras
 import com.nusantara.gojekclone.domain.model.VehiclePower
 import com.nusantara.gojekclone.domain.rules.GoPayWalletRules
 import com.nusantara.gojekclone.domain.rules.SafetyPinAndTipRules
+import com.nusantara.gojekclone.domain.rules.TripControlAndMissionRules
 import com.nusantara.gojekclone.ui.components.DriverProfileCard
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
 import com.nusantara.gojekclone.ui.components.Formatters
@@ -244,6 +245,40 @@ fun TripSummaryScreen(
                         text = Formatters.rupiah(trip.finalFare),
                         style = MaterialTheme.typography.headlineSmall,
                         color = NusantaraColors.PrimaryFilled,
+                    )
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                OutlinedButton(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        val receiptText = TripControlAndMissionRules.formatReceiptForShare(
+                            trip = trip,
+                            dateText = Formatters.tripDate(trip.createdAtEpochMs),
+                            tipAmount = tripExtras?.tipAmountPaid ?: 0,
+                        )
+                        NativeIntents.shareTripReceipt(
+                            context = context,
+                            subject = "Struk GoJake ${trip.serviceType.label}",
+                            receiptText = receiptText,
+                        )
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 44.dp),
+                    shape = RoundedCornerShape(999.dp),
+                    border = BorderStroke(1.dp, NusantaraColors.TertiaryBlue),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Share,
+                        contentDescription = null,
+                        tint = NusantaraColors.TertiaryBlue,
+                        modifier = Modifier.size(17.dp),
+                    )
+                    Spacer(modifier = Modifier.padding(horizontal = 4.dp))
+                    Text(
+                        text = "Bagikan Struk Reimburse",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = NusantaraColors.TertiaryBlue,
                     )
                 }
             }

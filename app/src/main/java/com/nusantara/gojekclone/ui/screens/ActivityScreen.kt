@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material3.Button
@@ -32,6 +33,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -47,11 +49,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.nusantara.gojekclone.data.device.NativeIntents
 import com.nusantara.gojekclone.domain.model.ServiceType
 import com.nusantara.gojekclone.domain.model.TripRecord
+import com.nusantara.gojekclone.domain.model.VehiclePower
+import com.nusantara.gojekclone.domain.rules.TripControlAndMissionRules
 import com.nusantara.gojekclone.domain.rules.TripHistoryRules
 import com.nusantara.gojekclone.ui.components.AppTopBar
 import com.nusantara.gojekclone.ui.components.DriverProfileCard
@@ -70,6 +76,7 @@ fun ActivityScreen(
     onOpenGoBareng: () -> Unit,
     onOpenHelpCenter: () -> Unit,
 ) {
+    val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     var selectedFilter by remember { mutableStateOf<ServiceType?>(null) }
     var inspectedTrip by remember { mutableStateOf<TripRecord?>(null) }
@@ -79,6 +86,16 @@ fun ActivityScreen(
     }
     val stats = remember(filteredTrips) {
         TripHistoryRules.computeStats(filteredTrips)
+    }
+    val co2SavedKg = remember(filteredTrips) {
+        val grams = filteredTrips.sumOf { trip ->
+            when (trip.vehiclePower) {
+                VehiclePower.EV -> (trip.distanceKm * 120.0).toInt()
+                VehiclePower.CARPOOL -> (trip.distanceKm * 80.0).toInt()
+                VehiclePower.ICE -> 0
+            }
+        }
+        grams / 1000.0
     }
 
     Column(
@@ -97,37 +114,71 @@ fun ActivityScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // Compact Activity Summary Strip
+            // Expense & Mobility Summary Card
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
                 color = NusantaraColors.Canvas,
                 border = BorderStroke(1.dp, NusantaraColors.Border),
             ) {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    HistoryStatColumn(
-                        label = "Perjalanan",
-                        value = "${stats.tripCount} Trip",
-                        valueColor = NusantaraColors.TextPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    HistoryStatColumn(
-                        label = "Total Jarak",
-                        value = "${String.format("%.1f", stats.totalDistanceKm)} km",
-                        valueColor = NusantaraColors.SecondaryTeal,
-                        modifier = Modifier.weight(1f),
-                    )
-                    HistoryStatColumn(
-                        label = "Hemat Promo",
-                        value = Formatters.rupiah(stats.totalPromoSavings),
-                        valueColor = NusantaraColors.PrimaryFilled,
-                        modifier = Modifier.weight(1.2f),
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column {
+                            Text(
+                                text = "TOTAL PENGELUARAN",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = NusantaraColors.TextSecondary,
+                            )
+                            Text(
+                                text = Formatters.rupiah(stats.totalSpent),
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = NusantaraColors.TextPrimary,
+                            )
+                        }
+                        Surface(shape = RoundedCornerShape(999.dp), color = NusantaraColors.PrimaryTint) {
+                            Text(
+                                text = "${stats.tripCount} Trip Selesai",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = NusantaraColors.PrimaryFilled,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            )
+                        }
+                    }
+
+                    HorizontalDivider(color = NusantaraColors.Border)
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        HistoryStatColumn(
+                            label = "Jarak Tempuh",
+                            value = "${String.format("%.1f", stats.totalDistanceKm)} km",
+                            valueColor = NusantaraColors.TextPrimary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        HistoryStatColumn(
+                            label = "Hemat Promo",
+                            value = Formatters.rupiah(stats.totalPromoSavings),
+                            valueColor = NusantaraColors.PrimaryFilled,
+                            modifier = Modifier.weight(1.1f),
+                        )
+                        HistoryStatColumn(
+                            label = "Hemat CO2",
+                            value = "${String.format("%.2f", co2SavedKg)} kg",
+                            valueColor = NusantaraColors.SecondaryTeal,
+                            modifier = Modifier.weight(0.95f),
+                        )
+                    }
                 }
             }
 
@@ -208,6 +259,18 @@ fun ActivityScreen(
         TripReceiptBottomSheet(
             trip = receiptTrip,
             onDismiss = { inspectedTrip = null },
+            onShareReceipt = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                val receiptText = TripControlAndMissionRules.formatReceiptForShare(
+                    trip = receiptTrip,
+                    dateText = Formatters.tripDate(receiptTrip.createdAtEpochMs),
+                )
+                NativeIntents.shareTripReceipt(
+                    context = context,
+                    subject = "Struk GoJake ${receiptTrip.serviceType.label}",
+                    receiptText = receiptText,
+                )
+            },
             onOpenHelp = {
                 inspectedTrip = null
                 onOpenHelpCenter()
@@ -404,6 +467,7 @@ private fun TripHistoryCard(
 private fun TripReceiptBottomSheet(
     trip: TripRecord,
     onDismiss: () -> Unit,
+    onShareReceipt: () -> Unit,
     onOpenHelp: () -> Unit,
     onRebook: () -> Unit,
 ) {
@@ -494,20 +558,47 @@ private fun TripReceiptBottomSheet(
                 }
             }
 
-            Button(
-                onClick = onRebook,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 50.dp),
-                shape = RoundedCornerShape(999.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = NusantaraColors.PrimaryFilled,
-                    contentColor = Color.White,
-                ),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.padding(horizontal = 4.dp))
-                Text(text = "Pesan Lagi Rute Ini", style = MaterialTheme.typography.labelLarge)
+                OutlinedButton(
+                    onClick = onShareReceipt,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(999.dp),
+                    border = BorderStroke(1.dp, NusantaraColors.TertiaryBlue),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Share,
+                        contentDescription = null,
+                        tint = NusantaraColors.TertiaryBlue,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.padding(horizontal = 3.dp))
+                    Text(
+                        text = "Bagikan Struk",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = NusantaraColors.TertiaryBlue,
+                    )
+                }
+
+                Button(
+                    onClick = onRebook,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(999.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = NusantaraColors.PrimaryFilled,
+                        contentColor = Color.White,
+                    ),
+                ) {
+                    Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.padding(horizontal = 3.dp))
+                    Text(text = "Pesan Lagi", style = MaterialTheme.typography.labelLarge)
+                }
             }
 
             OutlinedButton(

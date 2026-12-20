@@ -332,10 +332,10 @@ fun GoPayWalletScreen(
                             },
                             modifier = Modifier
                                 .weight(1f)
-                                .heightIn(min = 46.dp),
-                            shape = RoundedCornerShape(14.dp),
+                                .heightIn(min = 46.dp)
+                                .tactilePressScale(0.96f),
+                            shape = RoundedCornerShape(12.dp),
                             color = NusantaraColors.Canvas,
-                            border = BorderStroke(1.dp, NusantaraColors.Border),
                         ) {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 10.dp)) {
                                 Text(
@@ -348,12 +348,11 @@ fun GoPayWalletScreen(
                     }
                 }
 
-                // GoPay 6-Digit Security PIN Control Strip
+                // GoPay 6-Digit Security PIN Control Strip (clean borderless tonal surface)
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(18.dp),
                     color = NusantaraColors.Canvas,
-                    border = BorderStroke(1.dp, NusantaraColors.Border),
                 ) {
                     Row(
                         modifier = Modifier
@@ -559,7 +558,6 @@ private fun WalletTransactionCard(tx: WalletTransaction) {
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = NusantaraColors.Canvas,
-        border = BorderStroke(1.dp, NusantaraColors.Border),
     ) {
         Row(
             modifier = Modifier
@@ -580,7 +578,7 @@ private fun WalletTransactionCard(tx: WalletTransaction) {
                 Icon(
                     imageVector = if (isCredit) Icons.Filled.ArrowDownward else Icons.Filled.ArrowUpward,
                     contentDescription = null,
-                    tint = if (isCredit) NusantaraColors.PrimaryFilled else NusantaraColors.TextSecondary,
+                    tint = if (isCredit) NusantaraColors.PrimaryInk else NusantaraColors.TextSecondary,
                     modifier = Modifier.size(18.dp),
                 )
             }
@@ -606,7 +604,7 @@ private fun WalletTransactionCard(tx: WalletTransaction) {
             Text(
                 text = if (isCredit) "+${Formatters.rupiah(tx.amountDelta)}" else "-${Formatters.rupiah(-tx.amountDelta)}",
                 style = MaterialTheme.typography.titleMedium,
-                color = if (isCredit) NusantaraColors.PrimaryFilled else NusantaraColors.TextPrimary,
+                color = if (isCredit) NusantaraColors.PrimaryInk else NusantaraColors.TextPrimary,
             )
         }
     }

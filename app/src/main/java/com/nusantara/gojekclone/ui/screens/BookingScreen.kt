@@ -436,12 +436,13 @@ fun BookingScreen(
                         )
                     }
 
-                // EV Filter Pill Bar
+                // EV Filter Bar (borderless tonal when off; crisp outline only when active)
+                val evBarActive = evOnly || selectedService == ServiceType.GOGREEN_EV
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                     color = NusantaraColors.EcoTint,
-                    border = BorderStroke(1.dp, NusantaraColors.SecondaryTeal),
+                    border = if (evBarActive) BorderStroke(1.dp, NusantaraColors.EcoAccent) else null,
                 ) {
                     Row(
                         modifier = Modifier
@@ -604,12 +605,11 @@ fun BookingScreen(
                     },
                 )
 
-                // Pickup Note for Driver (Optional)
+                // Pickup Note for Driver (Optional, flat tonal surface to avoid nested boxes)
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                     color = NusantaraColors.SurfaceCard,
-                    border = BorderStroke(1.dp, NusantaraColors.Border),
                 ) {
                     Column(
                         modifier = Modifier.padding(12.dp),
@@ -649,7 +649,7 @@ fun BookingScreen(
                                         Text(
                                             text = preset,
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = if (selected) NusantaraColors.PrimaryFilled else NusantaraColors.TextSecondary,
+                                            color = if (selected) NusantaraColors.PrimaryInk else NusantaraColors.TextSecondary,
                                         )
                                     },
                                     modifier = Modifier.heightIn(min = 38.dp),
@@ -1182,27 +1182,19 @@ private fun RideOptionCard(
     onClick: () -> Unit,
 ) {
     val cardBg by animateColorAsState(
-        targetValue = if (selected) NusantaraColors.PrimaryTint.copy(alpha = 0.45f) else NusantaraColors.Canvas,
+        targetValue = if (selected) NusantaraColors.PrimaryTint.copy(alpha = 0.52f) else NusantaraColors.SurfaceCard,
         animationSpec = tween(180),
         label = "rideCardBg",
-    )
-    val cardBorder by animateColorAsState(
-        targetValue = if (selected) NusantaraColors.PrimaryAccent else NusantaraColors.Border,
-        animationSpec = tween(180),
-        label = "rideCardBorder",
     )
     Surface(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
             .tactilePressScale(0.985f),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         color = cardBg,
         shadowElevation = if (selected) 2.dp else 0.dp,
-        border = BorderStroke(
-            width = if (selected) 2.dp else 1.dp,
-            color = cardBorder,
-        ),
+        border = if (selected) BorderStroke(2.dp, NusantaraColors.PrimaryAccent) else null,
     ) {
         Row(
             modifier = Modifier
@@ -1214,13 +1206,13 @@ private fun RideOptionCard(
             Box(
                 modifier = Modifier
                     .size(46.dp)
-                    .background(if (selected) NusantaraColors.PrimaryTint else NusantaraColors.SurfaceCard, RoundedCornerShape(12.dp)),
+                    .background(if (selected) NusantaraColors.PrimaryTint else NusantaraColors.Canvas, RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = if (selected) NusantaraColors.PrimaryFilled else NusantaraColors.TextPrimary,
+                    tint = if (selected) NusantaraColors.PrimaryInk else NusantaraColors.TextPrimary,
                 )
             }
 
@@ -1256,7 +1248,7 @@ private fun RideOptionCard(
                 Text(
                     text = priceText,
                     style = MaterialTheme.typography.titleMedium,
-                    color = if (selected) NusantaraColors.PrimaryFilled else NusantaraColors.TextPrimary,
+                    color = if (selected) NusantaraColors.PrimaryInk else NusantaraColors.TextPrimary,
                 )
             }
         }

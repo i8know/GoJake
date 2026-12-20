@@ -7,10 +7,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +25,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -60,6 +65,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -330,13 +336,12 @@ fun HomeScreen(
                     }
                 }
 
-                // Floating Destination Search Card + Saved Place Shortcuts (overlapping curved green header)
+                // Floating Destination Search Card (elevated cleanly without redundant outer border)
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(22.dp),
                     color = NusantaraColors.Canvas,
                     shadowElevation = 6.dp,
-                    border = BorderStroke(1.dp, NusantaraColors.Border.copy(alpha = 0.7f)),
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Surface(
@@ -537,12 +542,12 @@ fun HomeScreen(
                             Icon(
                                 imageVector = Icons.Filled.Shield,
                                 contentDescription = null,
-                                tint = if (sosOpen) NusantaraColors.OnAlertRedContainer else NusantaraColors.PrimaryFilled,
+                                tint = if (sosOpen) NusantaraColors.OnAlertRedContainer else NusantaraColors.PrimaryInk,
                             )
                             Text(
                                 text = if (sosOpen) "GoSafe SOS Sedang Aktif" else "Perjalanan Berlangsung (${activeTrip.serviceType.label})",
                                 style = MaterialTheme.typography.titleMedium,
-                                color = if (sosOpen) NusantaraColors.OnAlertRedContainer else NusantaraColors.PrimaryFilled,
+                                color = if (sosOpen) NusantaraColors.OnAlertRedContainer else NusantaraColors.PrimaryInk,
                             )
                         }
                         Text(
@@ -619,218 +624,8 @@ fun HomeScreen(
                 }
             }
 
-            // Eco-Points Progress Card (reflows vertically on narrow <360dp phones)
-            Surface(
-                onClick = onOpenGoGreen,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = NusantaraColors.Canvas,
-                border = BorderStroke(1.dp, NusantaraColors.Border),
-            ) {
-                if (spec.stackDenseRow) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Eco,
-                                        contentDescription = null,
-                                        tint = NusantaraColors.SecondaryInk,
-                                        modifier = Modifier.size(16.dp),
-                                    )
-                                    Text(
-                                        text = "GOGREEN ECO-POINTS",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = NusantaraColors.SecondaryInk,
-                                    )
-                                }
-                                Text(
-                                    text = "${ecoWallet.pointBalance} Poin • ${String.format("%.2f", ecoWallet.totalCo2Kg)} kg CO2",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = NusantaraColors.TextPrimary,
-                                )
-                            }
-                            Surface(shape = RoundedCornerShape(6.dp), color = NusantaraColors.EcoTint) {
-                                Text(
-                                    text = "Tukar",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = NusantaraColors.SecondaryInk,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                )
-                            }
-                        }
-                        LinearProgressIndicator(
-                            progress = { ecoProgress.coerceIn(0.12f, 1f) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(8.dp)
-                                .clip(RoundedCornerShape(999.dp)),
-                            color = NusantaraColors.SecondaryTeal,
-                            trackColor = NusantaraColors.EcoTint,
-                            strokeCap = StrokeCap.Round,
-                        )
-                    }
-                } else {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Eco,
-                                contentDescription = null,
-                                tint = NusantaraColors.SecondaryInk,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Text(
-                                text = "GOGREEN ECO-POINTS",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = NusantaraColors.SecondaryInk,
-                            )
-                        }
-                        Text(
-                            text = "${ecoWallet.pointBalance} Poin",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = NusantaraColors.TextPrimary,
-                        )
-                        Text(
-                            text = "${String.format("%.2f", ecoWallet.totalCo2Kg)} kg CO2 dihemat",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = NusantaraColors.SecondaryInk,
-                        )
-                    }
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = ecoRankLabel,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = NusantaraColors.TextPrimary,
-                            )
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = NusantaraColors.EcoTint,
-                            ) {
-                                Text(
-                                    text = "Tukar",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = NusantaraColors.SecondaryInk,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                )
-                            }
-                        }
-                        LinearProgressIndicator(
-                            progress = { ecoProgress.coerceIn(0.12f, 1f) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(8.dp)
-                                .clip(RoundedCornerShape(999.dp)),
-                            color = NusantaraColors.SecondaryTeal,
-                            trackColor = NusantaraColors.EcoTint,
-                            strokeCap = StrokeCap.Round,
-                        )
-                        Text(
-                            text = "Kumpulkan poin dari EV & GoBareng",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = NusantaraColors.TextSecondary,
-                        )
-                    }
-                }
-                }
-            }
-
-            // GoSafe Active Shield Strip + Readiness Score (SCR-01)
-            Surface(
-                onClick = { showGoSafeCheckup = true },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = NusantaraColors.Canvas,
-                border = BorderStroke(1.dp, NusantaraColors.Border),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 60.dp)
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .background(NusantaraColors.PrimaryTint, CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Shield,
-                            contentDescription = null,
-                            tint = NusantaraColors.PrimaryInk,
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Text(text = "GoSafe Aktif", style = MaterialTheme.typography.titleMedium)
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = if (goSafeReadiness.scorePct >= 75) NusantaraColors.PrimaryTint else NusantaraColors.WarningBg,
-                            ) {
-                                Text(
-                                    text = "${goSafeReadiness.scorePct}%",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (goSafeReadiness.scorePct >= 75) NusantaraColors.PrimaryFilled else NusantaraColors.WarningText,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                )
-                            }
-                            if (nightSafetyMode) {
-                                Surface(shape = RoundedCornerShape(6.dp), color = NusantaraColors.SurfaceDark) {
-                                    Text(
-                                        text = "Mode Malam",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Color.White,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                    )
-                                }
-                            }
-                        }
-                        Text(
-                            text = "Kesiapan ${goSafeReadiness.levelLabel} • ketuk untuk cek keamanan",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = "Buka cek skor kesiapan GoSafe",
-                        tint = NusantaraColors.TextSecondary,
-                    )
-                }
-            }
-
-            // Layanan Utama Grid (5 real working services, zero dead tiles)
+            // Primary Action First (Antislop C-3 / R-14): Layanan Utama promoted right into thumb zone
+            Spacer(modifier = Modifier.height(2.dp))
             Text(text = "Layanan Utama", style = MaterialTheme.typography.titleMedium)
 
             Row(
@@ -880,15 +675,154 @@ fun HomeScreen(
                 )
             }
 
-            // Interactive Promo Carousel (1-Tap Auto-Applies Voucher in BookingScreen)
+            // Compact 2-Up Tonal Utility Duo: GoGreen Eco-Points & GoSafe Readiness (de-boxed, zero repeating 1dp borders)
+            Spacer(modifier = Modifier.height(4.dp))
+            val ecoTile: @Composable (Modifier) -> Unit = { tileMod ->
+                Surface(
+                    onClick = onOpenGoGreen,
+                    modifier = tileMod.tactilePressScale(0.98f),
+                    shape = RoundedCornerShape(18.dp),
+                    color = NusantaraColors.Canvas,
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Eco,
+                                contentDescription = null,
+                                tint = NusantaraColors.SecondaryInk,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Surface(shape = RoundedCornerShape(8.dp), color = NusantaraColors.EcoTint) {
+                                Text(
+                                    text = "Tukar",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = NusantaraColors.SecondaryInk,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                )
+                            }
+                        }
+                        Text(
+                            text = "${ecoWallet.pointBalance} Poin",
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = NusantaraColors.TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = "${String.format("%.1f", ecoWallet.totalCo2Kg)} kg CO2 • $ecoRankLabel",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = NusantaraColors.SecondaryInk,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        LinearProgressIndicator(
+                            progress = { ecoProgress.coerceIn(0.12f, 1f) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(999.dp)),
+                            color = NusantaraColors.SecondaryTeal,
+                            trackColor = NusantaraColors.EcoTint,
+                            strokeCap = StrokeCap.Round,
+                        )
+                    }
+                }
+            }
+
+            val goSafeTile: @Composable (Modifier) -> Unit = { tileMod ->
+                Surface(
+                    onClick = { showGoSafeCheckup = true },
+                    modifier = tileMod.tactilePressScale(0.98f),
+                    shape = RoundedCornerShape(18.dp),
+                    color = NusantaraColors.Canvas,
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Shield,
+                                contentDescription = null,
+                                tint = NusantaraColors.PrimaryInk,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (goSafeReadiness.scorePct >= 75) NusantaraColors.PrimaryTint else NusantaraColors.WarningBg,
+                            ) {
+                                Text(
+                                    text = "${goSafeReadiness.scorePct}%",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (goSafeReadiness.scorePct >= 75) NusantaraColors.PrimaryInk else NusantaraColors.WarningText,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                )
+                            }
+                        }
+                        Text(
+                            text = "GoSafe Aktif",
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = NusantaraColors.TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = if (nightSafetyMode) "Mode Malam • ${goSafeReadiness.levelLabel}" else "Kesiapan ${goSafeReadiness.levelLabel}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = NusantaraColors.TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        LinearProgressIndicator(
+                            progress = { (goSafeReadiness.scorePct / 100f).coerceIn(0.12f, 1f) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(999.dp)),
+                            color = NusantaraColors.PrimaryFilled,
+                            trackColor = NusantaraColors.PrimaryTint,
+                            strokeCap = StrokeCap.Round,
+                        )
+                    }
+                }
+            }
+
+            if (spec.stackDenseRow) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ecoTile(Modifier.fillMaxWidth())
+                    goSafeTile(Modifier.fillMaxWidth())
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    ecoTile(Modifier.weight(1f))
+                    goSafeTile(Modifier.weight(1f))
+                }
+            }
+
+            // Snap-Fling Promo Carousel (LazyRow + SnapFling + crisp page dots)
+            Spacer(modifier = Modifier.height(6.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(text = "Promo Spesial Hari Ini", style = MaterialTheme.typography.titleMedium)
-                    Text(text = "Ketuk untuk langsung terpasang saat memesan", style = MaterialTheme.typography.bodySmall)
+                    Text(text = "Geser atau ketuk untuk langsung terpasang", style = MaterialTheme.typography.bodySmall)
                 }
                 Surface(
                     onClick = onOpenPromoHub,
@@ -904,13 +838,21 @@ fun HomeScreen(
                 }
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            val promoListState = rememberLazyListState()
+            val promoSnapFling = rememberSnapFlingBehavior(lazyListState = promoListState)
+            val activePromoIdx by remember {
+                derivedStateOf { promoListState.firstVisibleItemIndex.coerceIn(0, SafetyAndOfflineRules.PROMO_CATALOG.lastIndex) }
+            }
+            val snapCardWidth = (spec.screenWidthDp - spec.horizontalPaddingDp * 2 - 28).coerceIn(220, 316).dp
+
+            LazyRow(
+                state = promoListState,
+                flingBehavior = promoSnapFling,
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(end = 18.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                SafetyAndOfflineRules.PROMO_CATALOG.forEachIndexed { idx, voucher ->
+                itemsIndexed(SafetyAndOfflineRules.PROMO_CATALOG, key = { _, v -> v.code }) { idx, voucher ->
                     val cardColor = when (idx % 3) {
                         0 -> NusantaraColors.PrimaryFilled
                         1 -> NusantaraColors.SecondaryTeal
@@ -919,13 +861,13 @@ fun HomeScreen(
                     Surface(
                         onClick = { onApplyPromo(voucher) },
                         modifier = Modifier
-                            .width(spec.promoCardWidthDp.dp)
+                            .width(snapCardWidth)
                             .tactilePressScale(0.97f),
                         shape = RoundedCornerShape(18.dp),
                         color = cardColor,
                     ) {
                         Column(
-                            modifier = Modifier.padding(14.dp),
+                            modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Row(
@@ -934,7 +876,7 @@ fun HomeScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(999.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     color = Color.White.copy(alpha = 0.2f),
                                 ) {
                                     Row(
@@ -970,13 +912,31 @@ fun HomeScreen(
                             )
                             Text(
                                 text = voucher.subtitle,
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.bodySmall,
                                 color = Color.White.copy(alpha = 0.88f),
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SafetyAndOfflineRules.PROMO_CATALOG.forEachIndexed { idx, _ ->
+                    val active = idx == activePromoIdx
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 3.dp)
+                            .height(6.dp)
+                            .width(if (active) 18.dp else 6.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(if (active) NusantaraColors.PrimaryInk else NusantaraColors.DragHandle),
+                    )
                 }
             }
 
@@ -1125,12 +1085,11 @@ fun HomeScreen(
                 )
             }
 
-            // Low-Signal Mode Quick Banner
+            // Low-Signal Mode Quick Banner (borderless tonal surface)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = NusantaraColors.SurfaceCard,
-                border = BorderStroke(1.dp, NusantaraColors.Border),
+                shape = RoundedCornerShape(18.dp),
+                color = NusantaraColors.Canvas,
             ) {
                 Row(
                     modifier = Modifier
@@ -1393,10 +1352,8 @@ private fun SuperAppServiceTile(
                 modifier = Modifier
                     .size(boxSize)
                     .tactilePressScale(0.94f),
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(18.dp),
                 color = tileTint,
-                shadowElevation = 1.dp,
-                border = BorderStroke(1.dp, iconColor.copy(alpha = 0.16f)),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
@@ -1448,10 +1405,11 @@ private fun QuickCommuteRouteCard(
 ) {
     Surface(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .tactilePressScale(0.985f),
+        shape = RoundedCornerShape(18.dp),
         color = NusantaraColors.Canvas,
-        border = BorderStroke(1.dp, NusantaraColors.Border),
     ) {
         Row(
             modifier = Modifier

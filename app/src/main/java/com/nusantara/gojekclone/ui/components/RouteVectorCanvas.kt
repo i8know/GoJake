@@ -467,7 +467,6 @@ fun RouteTimelineCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = NusantaraColors.SurfaceCard,
-        border = BorderStroke(1.dp, NusantaraColors.Border),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),

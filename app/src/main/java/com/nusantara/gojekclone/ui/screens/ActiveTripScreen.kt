@@ -109,6 +109,7 @@ import com.nusantara.gojekclone.ui.components.RouteTimelineCard
 import com.nusantara.gojekclone.ui.components.RouteVectorCanvas
 import com.nusantara.gojekclone.ui.components.SheetDragHandle
 import com.nusantara.gojekclone.ui.components.rememberResponsiveSpec
+import com.nusantara.gojekclone.ui.components.tactilePressScale
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.delay
@@ -776,7 +777,6 @@ fun ActiveTripScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
                     color = NusantaraColors.InfoTint.copy(alpha = 0.65f),
-                    border = BorderStroke(1.dp, NusantaraColors.TertiaryBlue.copy(alpha = 0.25f)),
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -819,7 +819,7 @@ fun ActiveTripScreen(
                     Icon(
                         imageVector = if (nightSafetyMode) Icons.Filled.NightsStay else Icons.Filled.Shield,
                         contentDescription = null,
-                        tint = if (nightSafetyMode) Color.White else NusantaraColors.PrimaryFilled,
+                        tint = if (nightSafetyMode) Color.White else NusantaraColors.PrimaryInk,
                     )
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         if (nightSafetyMode) {
@@ -836,19 +836,18 @@ fun ActiveTripScreen(
                                 "Rute terpantau aman. Sistem otomatis mendeteksi deviasi jalur (> 1 km) dan berhenti mendadak (> 5 mnt)."
                             },
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (nightSafetyMode) Color.White.copy(alpha = 0.88f) else NusantaraColors.PrimaryFilled,
+                            color = if (nightSafetyMode) Color.White.copy(alpha = 0.88f) else NusantaraColors.PrimaryInk,
                         )
                     }
                 }
             }
 
-            // Collapsible GPS & Safety Evaluation Drawer (cleanly hidden until tapped)
+            // Collapsible GPS & Safety Evaluation Drawer (clean borderless tonal surface)
             Surface(
                 onClick = { showTestTools = !showTestTools },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
                 color = NusantaraColors.SurfaceCard,
-                border = BorderStroke(1.dp, NusantaraColors.Border),
             ) {
                 Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                     Row(
@@ -1189,10 +1188,11 @@ private fun TripQuickActionTile(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 84.dp),
+        modifier = modifier
+            .heightIn(min = 84.dp)
+            .tactilePressScale(0.95f),
         shape = RoundedCornerShape(16.dp),
         color = NusantaraColors.SurfaceCard,
-        border = BorderStroke(1.dp, NusantaraColors.Border),
     ) {
         Box(modifier = Modifier.padding(8.dp)) {
             Column(
@@ -1217,7 +1217,7 @@ private fun TripQuickActionTile(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (badgeCount > 0) NusantaraColors.PrimaryFilled else NusantaraColors.TextSecondary,
+                    color = if (badgeCount > 0) NusantaraColors.PrimaryInk else NusantaraColors.TextSecondary,
                     maxLines = 1,
                 )
             }

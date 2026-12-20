@@ -10,6 +10,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.nusantara.gojekclone.R
 
+// Brand typography rationale (Antislop R-06):
+// Plus Jakarta Sans is an Indonesian-origin geometric humanist typeface suited to Nusantara urban mobility headlines,
+// paired with Inter for dense Indonesian body copy and tabular numerals ("tnum") for live fares/ETAs.
 @OptIn(ExperimentalTextApi::class)
 val NusantaraHeadlineFamily: FontFamily = FontFamily(
     Font(
@@ -58,55 +61,57 @@ val NusantaraBodyFamily: FontFamily = FontFamily(
     ),
 )
 
+// Color intentionally omitted from TextStyles so Material 3 LocalContentColor & Dark Mode adapt cleanly
 val NusantaraTypography = Typography(
     headlineLarge = TextStyle(
         fontFamily = NusantaraHeadlineFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 24.sp,
-        lineHeight = 32.sp,
-        color = NusantaraColors.TextPrimary,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 26.sp,
+        lineHeight = 33.sp,
+        letterSpacing = (-0.5).sp,
+        fontFeatureSettings = "tnum",
     ),
     headlineMedium = TextStyle(
         fontFamily = NusantaraHeadlineFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 20.sp,
+        fontSize = 21.sp,
         lineHeight = 28.sp,
-        color = NusantaraColors.TextPrimary,
+        letterSpacing = (-0.3).sp,
+        fontFeatureSettings = "tnum",
     ),
     headlineSmall = TextStyle(
         fontFamily = NusantaraHeadlineFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 18.sp,
         lineHeight = 24.sp,
-        color = NusantaraColors.TextPrimary,
+        letterSpacing = (-0.2).sp,
+        fontFeatureSettings = "tnum",
     ),
     titleMedium = TextStyle(
         fontFamily = NusantaraHeadlineFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
+        fontSize = 15.5.sp,
         lineHeight = 22.sp,
-        color = NusantaraColors.TextPrimary,
+        letterSpacing = (-0.1).sp,
+        fontFeatureSettings = "tnum",
     ),
     bodyLarge = TextStyle(
         fontFamily = NusantaraBodyFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        color = NusantaraColors.TextPrimary,
+        fontSize = 15.5.sp,
+        lineHeight = 23.sp,
     ),
     bodyMedium = TextStyle(
         fontFamily = NusantaraBodyFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
-        lineHeight = 20.sp,
-        color = NusantaraColors.TextSecondary,
+        lineHeight = 21.sp,
     ),
     bodySmall = TextStyle(
         fontFamily = NusantaraBodyFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 13.sp,
-        lineHeight = 18.sp,
-        color = NusantaraColors.TextSecondary,
+        lineHeight = 19.sp,
     ),
     labelLarge = TextStyle(
         fontFamily = NusantaraHeadlineFamily,
@@ -117,16 +122,17 @@ val NusantaraTypography = Typography(
     ),
     labelMedium = TextStyle(
         fontFamily = NusantaraHeadlineFamily,
-        fontWeight = FontWeight.Medium,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 12.sp,
         lineHeight = 16.sp,
         fontFeatureSettings = "tnum",
     ),
     labelSmall = TextStyle(
         fontFamily = NusantaraBodyFamily,
-        fontWeight = FontWeight.Medium,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 11.sp,
-        lineHeight = 14.sp,
+        lineHeight = 15.sp,
+        letterSpacing = 0.35.sp,
         fontFeatureSettings = "tnum",
     ),
 )

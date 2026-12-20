@@ -102,7 +102,7 @@ fun SegmentedPillBar(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    activeColor: Color = NusantaraColors.PrimaryFilled,
+    activeColor: Color = NusantaraColors.PrimaryInk,
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -118,18 +118,19 @@ fun SegmentedPillBar(
                 val selected = idx == selectedIndex
                 val bgColor by animateColorAsState(
                     targetValue = if (selected) NusantaraColors.Canvas else Color.Transparent,
-                    animationSpec = tween(180),
+                    animationSpec = tween(200),
                     label = "pillBg",
                 )
                 val textColor by animateColorAsState(
                     targetValue = if (selected) activeColor else NusantaraColors.TextSecondary,
-                    animationSpec = tween(180),
+                    animationSpec = tween(200),
                     label = "pillText",
                 )
                 Surface(
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 44.dp)
+                        .tactilePressScale(0.98f)
                         .clip(RoundedCornerShape(999.dp))
                         .clickable(role = Role.Tab) { onSelect(idx) },
                     shape = RoundedCornerShape(999.dp),

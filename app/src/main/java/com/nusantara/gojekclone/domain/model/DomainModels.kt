@@ -333,6 +333,12 @@ data class UserProfilePrefs(
     val phoneNumber: String = "+62 812-0000-0000",
 )
 
+enum class AppThemeMode(val label: String) {
+    SYSTEM("Sistem"),
+    LIGHT("Terang"),
+    DARK("Gelap"),
+}
+
 data class DriverStatsSummary(
     val totalTrips: Int,
     val yearsActive: Int,

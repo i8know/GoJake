@@ -164,7 +164,7 @@ fun DriverChatScreen(
                         Text(
                             text = activeTrip.driver.initials,
                             style = MaterialTheme.typography.titleMedium,
-                            color = NusantaraColors.PrimaryFilled,
+                            color = NusantaraColors.PrimaryInk,
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
@@ -182,7 +182,7 @@ fun DriverChatScreen(
                                 Icon(
                                     imageVector = Icons.Filled.VerifiedUser,
                                     contentDescription = "Mitra terverifikasi",
-                                    tint = NusantaraColors.PrimaryFilled,
+                                    tint = NusantaraColors.PrimaryInk,
                                     modifier = Modifier.size(15.dp),
                                 )
                             }
@@ -205,7 +205,7 @@ fun DriverChatScreen(
                         Icon(
                             imageVector = Icons.Filled.Call,
                             contentDescription = "Telepon bantuan atau mitra",
-                            tint = NusantaraColors.PrimaryFilled,
+                            tint = NusantaraColors.PrimaryInk,
                         )
                     }
                 }
@@ -225,13 +225,13 @@ fun DriverChatScreen(
             Icon(
                 imageVector = Icons.Filled.Lock,
                 contentDescription = null,
-                tint = NusantaraColors.PrimaryFilled,
+                tint = NusantaraColors.PrimaryInk,
                 modifier = Modifier.size(14.dp),
             )
             Text(
                 text = "Privasi GoSafe aktif: nomor telepon Anda disamarkan dari mitra.",
                 style = MaterialTheme.typography.labelSmall,
-                color = NusantaraColors.PrimaryFilled,
+                color = NusantaraColors.PrimaryInk,
             )
         }
 
@@ -298,7 +298,7 @@ fun DriverChatScreen(
                             Text(
                                 text = reply,
                                 style = MaterialTheme.typography.labelMedium,
-                                color = NusantaraColors.PrimaryFilled,
+                                color = NusantaraColors.PrimaryInk,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                             )
                         }

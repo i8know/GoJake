@@ -114,7 +114,7 @@ fun ActivityScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF6F8F7))
+            .background(NusantaraColors.ScreenBg)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
@@ -161,7 +161,7 @@ fun ActivityScreen(
                             Text(
                                 text = "${stats.tripCount} Trip Selesai",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = NusantaraColors.PrimaryFilled,
+                                color = NusantaraColors.PrimaryInk,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                             )
                         }
@@ -182,13 +182,13 @@ fun ActivityScreen(
                         HistoryStatColumn(
                             label = "Hemat Promo",
                             value = Formatters.rupiah(stats.totalPromoSavings),
-                            valueColor = NusantaraColors.PrimaryFilled,
+                            valueColor = NusantaraColors.PrimaryInk,
                             modifier = Modifier.weight(1.1f),
                         )
                         HistoryStatColumn(
                             label = "Hemat CO2",
                             value = "${String.format("%.2f", co2SavedKg)} kg",
-                            valueColor = NusantaraColors.SecondaryTeal,
+                            valueColor = NusantaraColors.SecondaryInk,
                             modifier = Modifier.weight(0.95f),
                         )
                     }
@@ -204,7 +204,7 @@ fun ActivityScreen(
                     Icon(
                         imageVector = Icons.Filled.Search,
                         contentDescription = null,
-                        tint = NusantaraColors.PrimaryFilled,
+                        tint = NusantaraColors.PrimaryInk,
                         modifier = Modifier.size(19.dp),
                     )
                 },
@@ -448,7 +448,7 @@ private fun TripHistoryCard(
                             Text(
                                 text = "Selesai",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = NusantaraColors.PrimaryFilled,
+                                color = NusantaraColors.PrimaryInk,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                             )
                         }
@@ -596,7 +596,7 @@ private fun TripReceiptBottomSheet(
                     Text(
                         text = trip.paymentMethod.label,
                         style = MaterialTheme.typography.labelMedium,
-                        color = NusantaraColors.TertiaryBlue,
+                        color = NusantaraColors.TertiaryInk,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                     )
                 }
@@ -626,18 +626,18 @@ private fun TripReceiptBottomSheet(
                             Text(
                                 text = "Promo ${trip.promoCode.orEmpty()}",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = NusantaraColors.PrimaryFilled,
+                                color = NusantaraColors.PrimaryInk,
                             )
                             Text(
                                 text = "- ${Formatters.rupiah(trip.promoDiscount)}",
                                 style = MaterialTheme.typography.labelLarge,
-                                color = NusantaraColors.PrimaryFilled,
+                                color = NusantaraColors.PrimaryInk,
                             )
                         }
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(text = "Perlindungan GoSafe", style = MaterialTheme.typography.bodyMedium)
-                        Text(text = "Termasuk", style = MaterialTheme.typography.labelMedium, color = NusantaraColors.PrimaryFilled)
+                        Text(text = "Termasuk", style = MaterialTheme.typography.labelMedium, color = NusantaraColors.PrimaryInk)
                     }
                     ReceiptDashedDivider(modifier = Modifier.padding(vertical = 2.dp))
                     Row(
@@ -649,7 +649,7 @@ private fun TripReceiptBottomSheet(
                         Text(
                             text = Formatters.rupiah(trip.finalFare),
                             style = MaterialTheme.typography.headlineSmall,
-                            color = NusantaraColors.PrimaryFilled,
+                            color = NusantaraColors.PrimaryInk,
                         )
                     }
                 }
@@ -670,14 +670,14 @@ private fun TripReceiptBottomSheet(
                     Icon(
                         imageVector = Icons.Filled.Share,
                         contentDescription = null,
-                        tint = NusantaraColors.TertiaryBlue,
+                        tint = NusantaraColors.TertiaryInk,
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.padding(horizontal = 3.dp))
                     Text(
                         text = "Bagikan Struk",
                         style = MaterialTheme.typography.labelLarge,
-                        color = NusantaraColors.TertiaryBlue,
+                        color = NusantaraColors.TertiaryInk,
                     )
                 }
 

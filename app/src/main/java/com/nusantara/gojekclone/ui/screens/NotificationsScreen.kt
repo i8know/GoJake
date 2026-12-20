@@ -70,7 +70,7 @@ fun NotificationsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF6F8F7))
+            .background(NusantaraColors.ScreenBg)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
@@ -88,7 +88,7 @@ fun NotificationsScreen(
                         Text(
                             text = "Tandai Dibaca",
                             style = MaterialTheme.typography.labelMedium,
-                            color = NusantaraColors.PrimaryFilled,
+                            color = NusantaraColors.PrimaryInk,
                         )
                     }
                 }

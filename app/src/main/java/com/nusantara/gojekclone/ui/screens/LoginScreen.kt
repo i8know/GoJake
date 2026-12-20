@@ -97,7 +97,7 @@ fun LoginScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF6F8F7))
+            .background(NusantaraColors.ScreenBg)
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState()),
     ) {
@@ -342,7 +342,7 @@ fun LoginScreen(
                 Text(
                     text = infoMessage.orEmpty(),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = NusantaraColors.PrimaryFilled,
+                    color = NusantaraColors.PrimaryInk,
                     modifier = Modifier.padding(14.dp),
                 )
             }

@@ -104,7 +104,7 @@ fun LiveGuardianScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF9FAFB))
+            .background(NusantaraColors.ScreenBg)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
@@ -247,12 +247,12 @@ fun LiveGuardianScreen(
                                     Icon(
                                         imageVector = Icons.Filled.GraphicEq,
                                         contentDescription = null,
-                                        tint = NusantaraColors.SecondaryTeal,
+                                        tint = NusantaraColors.SecondaryInk,
                                     )
                                     Text(
                                         text = "Audio Kabin AES-256",
                                         style = MaterialTheme.typography.labelLarge,
-                                        color = NusantaraColors.SecondaryTeal,
+                                        color = NusantaraColors.SecondaryInk,
                                     )
                                     Text(
                                         text = "Terenkripsi aman • retensi s/d ${data.audioRetentionUntilIso.take(10)}",

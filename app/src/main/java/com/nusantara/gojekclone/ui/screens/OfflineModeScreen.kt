@@ -102,7 +102,7 @@ fun OfflineModeScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF9FAFB))
+            .background(NusantaraColors.ScreenBg)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
@@ -261,7 +261,7 @@ fun OfflineModeScreen(
                             Text(
                                 text = "Anti-Duplikat",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = NusantaraColors.PrimaryFilled,
+                                color = NusantaraColors.PrimaryInk,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                             )
                         }
@@ -311,9 +311,9 @@ fun OfflineModeScreen(
                     shape = RoundedCornerShape(999.dp),
                     border = BorderStroke(1.5.dp, NusantaraColors.PrimaryFilled),
                 ) {
-                    Icon(Icons.Filled.Sync, contentDescription = null, tint = NusantaraColors.PrimaryFilled, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Filled.Sync, contentDescription = null, tint = NusantaraColors.PrimaryInk, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.padding(horizontal = 3.dp))
-                    Text(text = "Sinkronkan", style = MaterialTheme.typography.labelMedium, color = NusantaraColors.PrimaryFilled)
+                    Text(text = "Sinkronkan", style = MaterialTheme.typography.labelMedium, color = NusantaraColors.PrimaryInk)
                 }
             }
 
@@ -471,14 +471,14 @@ private fun OfflineServiceOption(
                         .background(NusantaraColors.PrimaryTint, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(icon, contentDescription = null, tint = NusantaraColors.PrimaryFilled, modifier = Modifier.size(20.dp))
+                    Icon(icon, contentDescription = null, tint = NusantaraColors.PrimaryInk, modifier = Modifier.size(20.dp))
                 }
                 if (selected) {
-                    Icon(Icons.Filled.CheckCircle, contentDescription = "Terpilih", tint = NusantaraColors.PrimaryFilled, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Filled.CheckCircle, contentDescription = "Terpilih", tint = NusantaraColors.PrimaryInk, modifier = Modifier.size(20.dp))
                 }
             }
             Text(text = title, style = MaterialTheme.typography.titleMedium)
-            Text(text = price, style = MaterialTheme.typography.labelLarge, color = NusantaraColors.PrimaryFilled)
+            Text(text = price, style = MaterialTheme.typography.labelLarge, color = NusantaraColors.PrimaryInk)
             Text(text = eta, style = MaterialTheme.typography.labelSmall)
         }
     }

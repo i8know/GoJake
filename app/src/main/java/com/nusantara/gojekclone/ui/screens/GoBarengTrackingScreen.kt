@@ -106,7 +106,7 @@ fun GoBarengTrackingScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF9FAFB))
+            .background(NusantaraColors.ScreenBg)
             .navigationBarsPadding(),
     ) {
         val carpoolCorridor = remember(booking.originLabel, booking.destinationLabel) {
@@ -227,7 +227,7 @@ fun GoBarengTrackingScreen(
                             Text(
                                 text = "Carpool ${booking.coRiders.size} Orang",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = NusantaraColors.TertiaryBlue,
+                                color = NusantaraColors.TertiaryInk,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                             )
                         }
@@ -330,14 +330,14 @@ fun GoBarengTrackingScreen(
                 Icon(
                     imageVector = Icons.Filled.ChatBubble,
                     contentDescription = null,
-                    tint = NusantaraColors.PrimaryFilled,
+                    tint = NusantaraColors.PrimaryInk,
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(modifier = Modifier.padding(horizontal = 4.dp))
                 Text(
                     text = if (unreadChatCount > 0) "Chat Mitra Driver ($unreadChatCount pesan baru)" else "Chat Mitra Driver",
                     style = MaterialTheme.typography.labelLarge,
-                    color = NusantaraColors.PrimaryFilled,
+                    color = NusantaraColors.PrimaryInk,
                 )
             }
 
@@ -359,14 +359,14 @@ fun GoBarengTrackingScreen(
                             Text(
                                 text = Formatters.rupiah(booking.splitFare),
                                 style = MaterialTheme.typography.headlineMedium,
-                                color = NusantaraColors.PrimaryFilled,
+                                color = NusantaraColors.PrimaryInk,
                             )
                         }
                         Surface(shape = RoundedCornerShape(8.dp), color = NusantaraColors.PrimaryTint) {
                             Text(
                                 text = "Hemat ${Formatters.rupiah(booking.regularFare - booking.splitFare)}",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = NusantaraColors.PrimaryFilled,
+                                color = NusantaraColors.PrimaryInk,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                             )
                         }
@@ -382,11 +382,11 @@ fun GoBarengTrackingScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(Icons.Filled.Eco, contentDescription = null, tint = NusantaraColors.SecondaryTeal)
+                            Icon(Icons.Filled.Eco, contentDescription = null, tint = NusantaraColors.SecondaryInk)
                             Text(
                                 text = "Berbagi 1 mobil di koridor ini membantu memangkas emisi CO2 dan menambah Eco-Points saat perjalanan selesai.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = NusantaraColors.SecondaryTeal,
+                                color = NusantaraColors.SecondaryInk,
                             )
                         }
                     }
@@ -421,14 +421,14 @@ fun GoBarengTrackingScreen(
                     Icon(
                         Icons.Filled.Security,
                         contentDescription = null,
-                        tint = NusantaraColors.AlertRedFilled,
+                        tint = NusantaraColors.AlertInk,
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.padding(horizontal = 3.dp))
                     Text(
                         text = "SOS 1-Ketuk",
                         style = MaterialTheme.typography.labelLarge,
-                        color = NusantaraColors.AlertRedFilled,
+                        color = NusantaraColors.AlertInk,
                     )
                 }
 

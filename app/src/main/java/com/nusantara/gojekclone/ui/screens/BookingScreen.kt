@@ -82,6 +82,7 @@ import com.nusantara.gojekclone.domain.rules.JakartaPlaces
 import com.nusantara.gojekclone.domain.rules.MobilityFeatureRules
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
 import com.nusantara.gojekclone.domain.rules.SafetyPinAndTipRules
+import com.nusantara.gojekclone.ui.components.AnimatedRupiahText
 import com.nusantara.gojekclone.ui.components.ErrorStateCard
 import com.nusantara.gojekclone.ui.components.Formatters
 import com.nusantara.gojekclone.ui.components.NetworkBanner
@@ -93,6 +94,7 @@ import com.nusantara.gojekclone.ui.components.RouteVectorCanvas
 import com.nusantara.gojekclone.ui.components.SearchingDriverOverlay
 import com.nusantara.gojekclone.ui.components.SheetDragHandle
 import com.nusantara.gojekclone.ui.components.paymentMethodIcon
+import com.nusantara.gojekclone.ui.components.tactilePressScale
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -419,7 +421,7 @@ fun BookingScreen(
                                 Icon(
                                     imageVector = Icons.Filled.PinDrop,
                                     contentDescription = null,
-                                    tint = NusantaraColors.SecondaryTeal,
+                                    tint = NusantaraColors.SecondaryInk,
                                     modifier = Modifier.size(16.dp),
                                 )
                             },
@@ -427,7 +429,7 @@ fun BookingScreen(
                                 Text(
                                     text = if (pinTargetSlot == "origin") "Pin Peta: Jemput" else "Pin Peta: Tujuan",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = NusantaraColors.SecondaryTeal,
+                                    color = NusantaraColors.SecondaryInk,
                                 )
                             },
                             modifier = Modifier.heightIn(min = 38.dp),
@@ -461,13 +463,13 @@ fun BookingScreen(
                             Icon(
                                 imageVector = Icons.Filled.Eco,
                                 contentDescription = null,
-                                tint = NusantaraColors.SecondaryTeal,
+                                tint = NusantaraColors.SecondaryInk,
                             )
                             Column {
                                 Text(
                                     text = "Prioritaskan Armada Listrik (EV)",
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = NusantaraColors.SecondaryTeal,
+                                    color = NusantaraColors.SecondaryInk,
                                 )
                                 Text(
                                     text = "$evCount armada EV siap • hemat ${(distanceKm * 120).toInt()}g CO2",
@@ -625,7 +627,7 @@ fun BookingScreen(
                             Icon(
                                 imageVector = Icons.Filled.EditNote,
                                 contentDescription = null,
-                                tint = NusantaraColors.PrimaryFilled,
+                                tint = NusantaraColors.PrimaryInk,
                                 modifier = Modifier.size(18.dp),
                             )
                             Text(
@@ -781,7 +783,7 @@ fun BookingScreen(
                             Icon(
                                 imageVector = Icons.Filled.LocalOffer,
                                 contentDescription = null,
-                                tint = NusantaraColors.PrimaryFilled,
+                                tint = NusantaraColors.PrimaryInk,
                                 modifier = Modifier.size(16.dp),
                             )
                             Text(
@@ -885,17 +887,30 @@ fun BookingScreen(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Text(
-                            text = when {
-                                degraded -> "Lanjutkan via Mode Hemat & SMS 3456"
-                                goPayInsufficient -> "Isi Saldo GoPay untuk Melanjutkan"
-                                scheduledSlot != null -> "Jadwalkan ${selectedService.label} • ${Formatters.rupiah(activeFare)}"
-                                else -> "Pesan ${selectedService.label} • ${Formatters.rupiah(activeFare)}"
-                            },
-                            style = MaterialTheme.typography.labelLarge,
-                        )
+                        when {
+                            degraded -> Text(
+                                text = "Lanjutkan via Mode Hemat & SMS 3456",
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                            goPayInsufficient -> Text(
+                                text = "Isi Saldo GoPay untuk Melanjutkan",
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                            else -> {
+                                val actionPrefix = if (scheduledSlot != null) "Jadwalkan" else "Pesan"
+                                Text(
+                                    text = "$actionPrefix ${selectedService.label} •",
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                                AnimatedRupiahText(
+                                    amount = activeFare,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = Color.White,
+                                )
+                            }
+                        }
                         if (!degraded && !goPayInsufficient && effectiveDiscount > 0) {
                             Text(
                                 text = Formatters.rupiah(baseActiveFare),
@@ -913,7 +928,7 @@ fun BookingScreen(
                     Icon(
                         imageVector = Icons.Filled.Shield,
                         contentDescription = null,
-                        tint = NusantaraColors.PrimaryFilled,
+                        tint = NusantaraColors.PrimaryInk,
                         modifier = Modifier.size(14.dp),
                     )
                     Spacer(modifier = Modifier.padding(horizontal = 3.dp))
@@ -1091,7 +1106,7 @@ private fun ScheduleRideBottomSheet(
                             Icon(
                                 imageVector = Icons.Filled.CheckCircle,
                                 contentDescription = "Jadwal terpilih",
-                                tint = NusantaraColors.TertiaryBlue,
+                                tint = NusantaraColors.TertiaryInk,
                                 modifier = Modifier.size(18.dp),
                             )
                         }
@@ -1128,7 +1143,9 @@ private fun RideOptionCard(
     )
     Surface(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .tactilePressScale(0.985f),
         shape = RoundedCornerShape(16.dp),
         color = cardBg,
         shadowElevation = if (selected) 2.dp else 0.dp,

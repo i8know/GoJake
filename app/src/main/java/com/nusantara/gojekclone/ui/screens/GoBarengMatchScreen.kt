@@ -98,7 +98,7 @@ fun GoBarengMatchScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF9FAFB))
+            .background(NusantaraColors.ScreenBg)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
@@ -119,7 +119,7 @@ fun GoBarengMatchScreen(
                 Text(
                     text = "Pencocokan Koridor Searah Aktif • Tambahan +$detourMin mnt",
                     style = MaterialTheme.typography.labelMedium,
-                    color = NusantaraColors.SecondaryTeal,
+                    color = NusantaraColors.SecondaryInk,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                 )
             }
@@ -196,7 +196,7 @@ fun GoBarengMatchScreen(
                             Text(
                                 text = "$maxSeats/$maxSeats Kursi",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = NusantaraColors.TertiaryBlue,
+                                color = NusantaraColors.TertiaryInk,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                             )
                         }
@@ -290,12 +290,12 @@ fun GoBarengMatchScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.weight(1f),
                     ) {
-                        Icon(Icons.Filled.Eco, contentDescription = null, tint = NusantaraColors.SecondaryTeal)
+                        Icon(Icons.Filled.Eco, contentDescription = null, tint = NusantaraColors.SecondaryInk)
                         Column {
                             Text(
                                 text = "Pilih Pool Armada Listrik (EV)",
                                 style = MaterialTheme.typography.labelLarge,
-                                color = NusantaraColors.SecondaryTeal,
+                                color = NusantaraColors.SecondaryInk,
                             )
                             Text(
                                 text = "Tambahan Eco-Points lebih tinggi di akhir perjalanan",
@@ -333,7 +333,7 @@ fun GoBarengMatchScreen(
                                 Text(
                                     text = "Hemat ${quote.discountPct}%",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = NusantaraColors.PrimaryFilled,
+                                    color = NusantaraColors.PrimaryInk,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                                 )
                             }
@@ -347,11 +347,11 @@ fun GoBarengMatchScreen(
                             )
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(text = "Diskon Berbagi Rute (-${quote.discountPct}%)", style = MaterialTheme.typography.bodyMedium, color = NusantaraColors.PrimaryFilled)
+                            Text(text = "Diskon Berbagi Rute (-${quote.discountPct}%)", style = MaterialTheme.typography.bodyMedium, color = NusantaraColors.PrimaryInk)
                             Text(
                                 text = "- ${Formatters.rupiah(quote.savingsAmount)}",
                                 style = MaterialTheme.typography.labelLarge,
-                                color = NusantaraColors.PrimaryFilled,
+                                color = NusantaraColors.PrimaryInk,
                             )
                         }
                         HorizontalDivider(color = NusantaraColors.Border)
@@ -367,7 +367,7 @@ fun GoBarengMatchScreen(
                             Text(
                                 text = Formatters.rupiah(quote.splitFare),
                                 style = MaterialTheme.typography.headlineMedium,
-                                color = NusantaraColors.PrimaryFilled,
+                                color = NusantaraColors.PrimaryInk,
                             )
                         }
 
@@ -384,7 +384,7 @@ fun GoBarengMatchScreen(
                                 Icon(
                                     Icons.Filled.Shield,
                                     contentDescription = null,
-                                    tint = NusantaraColors.PrimaryFilled,
+                                    tint = NusantaraColors.PrimaryInk,
                                     modifier = Modifier.size(18.dp),
                                 )
                                 Text(

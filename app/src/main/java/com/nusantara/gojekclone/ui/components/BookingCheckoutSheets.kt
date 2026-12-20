@@ -160,14 +160,14 @@ fun PaymentMethodSheet(
                                 Text(
                                     text = "Isi Saldo",
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = NusantaraColors.TertiaryBlue,
+                                    color = NusantaraColors.TertiaryInk,
                                 )
                             }
                         } else if (active) {
                             Icon(
                                 imageVector = Icons.Filled.CheckCircle,
                                 contentDescription = "Metode terpilih",
-                                tint = NusantaraColors.PrimaryFilled,
+                                tint = NusantaraColors.PrimaryInk,
                             )
                         }
                     }
@@ -214,7 +214,7 @@ fun PromoVoucherSheet(
                         Text(
                             text = "Lepas",
                             style = MaterialTheme.typography.labelLarge,
-                            color = NusantaraColors.AlertRedFilled,
+                            color = NusantaraColors.AlertInk,
                         )
                     }
                 }
@@ -266,7 +266,7 @@ fun PromoVoucherSheet(
                 Text(
                     text = manualError.orEmpty(),
                     style = MaterialTheme.typography.labelSmall,
-                    color = NusantaraColors.AlertRedFilled,
+                    color = NusantaraColors.AlertInk,
                 )
             }
 
@@ -336,7 +336,7 @@ fun PromoVoucherSheet(
                                     Text(
                                         text = "Hemat ${Formatters.rupiah(eval.discountAmount)}",
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = NusantaraColors.PrimaryFilled,
+                                        color = NusantaraColors.PrimaryInk,
                                     )
                                 }
                             }
@@ -355,7 +355,7 @@ fun PromoVoucherSheet(
                             Icon(
                                 imageVector = Icons.Filled.CheckCircle,
                                 contentDescription = "Voucher aktif",
-                                tint = NusantaraColors.PrimaryFilled,
+                                tint = NusantaraColors.PrimaryInk,
                             )
                         }
                     }
@@ -526,7 +526,7 @@ fun SearchingDriverOverlay(
                         Text(
                             text = Formatters.rupiah(finalFare),
                             style = MaterialTheme.typography.titleMedium,
-                            color = NusantaraColors.PrimaryFilled,
+                            color = NusantaraColors.PrimaryInk,
                         )
                     }
                 }
@@ -543,7 +543,7 @@ fun SearchingDriverOverlay(
                     Text(
                         text = "Batalkan Pencarian",
                         style = MaterialTheme.typography.labelLarge,
-                        color = NusantaraColors.AlertRedFilled,
+                        color = NusantaraColors.AlertInk,
                     )
                 }
             }
@@ -594,7 +594,7 @@ fun DriverDetailBottomSheet(
                             Icon(
                                 imageVector = Icons.Filled.VerifiedUser,
                                 contentDescription = "Wajah mitra terverifikasi",
-                                tint = NusantaraColors.PrimaryFilled,
+                                tint = NusantaraColors.PrimaryInk,
                                 modifier = Modifier.size(18.dp),
                             )
                         }
@@ -608,7 +608,7 @@ fun DriverDetailBottomSheet(
                         Text(
                             text = "Verifikasi Wajah & STNK GoSafe Aktif",
                             style = MaterialTheme.typography.labelSmall,
-                            color = NusantaraColors.PrimaryFilled,
+                            color = NusantaraColors.PrimaryInk,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                         )
                     }
@@ -655,13 +655,13 @@ fun DriverDetailBottomSheet(
                             Icon(
                                 imageVector = Icons.Filled.Star,
                                 contentDescription = null,
-                                tint = NusantaraColors.SecondaryTeal,
+                                tint = NusantaraColors.SecondaryInk,
                                 modifier = Modifier.size(14.dp),
                             )
                             Text(
                                 text = badge,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = NusantaraColors.SecondaryTeal,
+                                color = NusantaraColors.SecondaryInk,
                                 maxLines = 1,
                             )
                         }
@@ -754,7 +754,7 @@ private fun DriverMetricTile(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text(text = value, style = MaterialTheme.typography.titleMedium, color = NusantaraColors.PrimaryFilled)
+            Text(text = value, style = MaterialTheme.typography.titleMedium, color = NusantaraColors.PrimaryInk)
             Text(text = label, style = MaterialTheme.typography.labelSmall, color = NusantaraColors.TextSecondary)
         }
     }

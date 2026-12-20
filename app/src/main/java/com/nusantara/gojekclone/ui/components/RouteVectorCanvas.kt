@@ -537,7 +537,7 @@ fun RouteTimelineCard(
                             Text(
                                 text = "TITIK SINGGAH (+1 PERHENTIAN)",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = NusantaraColors.TertiaryBlue,
+                                color = NusantaraColors.TertiaryInk,
                             )
                             Text(
                                 text = stopoverLabel,
@@ -587,7 +587,7 @@ fun RouteTimelineCard(
                     Icon(
                         imageVector = Icons.Filled.SwapVert,
                         contentDescription = "Tukar titik jemput dan tujuan",
-                        tint = NusantaraColors.PrimaryFilled,
+                        tint = NusantaraColors.PrimaryInk,
                     )
                 }
             }
@@ -600,7 +600,7 @@ fun RouteTimelineCard(
                     Text(
                         text = actionLabel,
                         style = MaterialTheme.typography.labelMedium,
-                        color = NusantaraColors.PrimaryFilled,
+                        color = NusantaraColors.PrimaryInk,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                     )
                 }
@@ -639,7 +639,7 @@ fun DriverProfileCard(
                 Text(
                     text = driver.initials,
                     style = MaterialTheme.typography.titleMedium,
-                    color = NusantaraColors.PrimaryFilled,
+                    color = NusantaraColors.PrimaryInk,
                 )
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -652,7 +652,7 @@ fun DriverProfileCard(
                         Icon(
                             imageVector = Icons.Filled.VerifiedUser,
                             contentDescription = "Mitra terverifikasi",
-                            tint = NusantaraColors.PrimaryFilled,
+                            tint = NusantaraColors.PrimaryInk,
                             modifier = Modifier.size(16.dp),
                         )
                     }
@@ -685,7 +685,7 @@ fun DriverProfileCard(
                             Text(
                                 text = "Armada EV",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = NusantaraColors.SecondaryTeal,
+                                color = NusantaraColors.SecondaryInk,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                             )
                         }
@@ -709,13 +709,13 @@ fun DriverProfileCard(
                     Text(
                         text = if (onClick != null) "$trailingBadge • Detail" else trailingBadge,
                         style = MaterialTheme.typography.labelSmall,
-                        color = NusantaraColors.PrimaryFilled,
+                        color = NusantaraColors.PrimaryInk,
                     )
                 } else if (onClick != null) {
                     Text(
                         text = "Detail Mitra >",
                         style = MaterialTheme.typography.labelSmall,
-                        color = NusantaraColors.PrimaryFilled,
+                        color = NusantaraColors.PrimaryInk,
                     )
                 }
             }

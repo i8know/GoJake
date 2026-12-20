@@ -27,6 +27,7 @@ import com.nusantara.gojekclone.data.remote.RemoteSyncGateway
 import com.nusantara.gojekclone.data.remote.SupabaseGateway
 import com.nusantara.gojekclone.data.security.AudioEncryptor
 import com.nusantara.gojekclone.domain.model.AppNotificationItem
+import com.nusantara.gojekclone.domain.model.AppThemeMode
 import com.nusantara.gojekclone.domain.model.AuthSessionState
 import com.nusantara.gojekclone.domain.model.CarpoolBookingRecord
 import com.nusantara.gojekclone.domain.model.CarpoolCoRider
@@ -356,6 +357,13 @@ class GoJakeRepository(
     )
     val favoriteDriverIds: StateFlow<Set<String>> = _favoriteDriverIds.asStateFlow()
 
+    private val _themeMode = MutableStateFlow(
+        runCatching {
+            AppThemeMode.valueOf(userPrefs?.getString("app_theme_mode", AppThemeMode.SYSTEM.name).orEmpty())
+        }.getOrDefault(AppThemeMode.SYSTEM),
+    )
+    val themeMode: StateFlow<AppThemeMode> = _themeMode.asStateFlow()
+
     val signalState: StateFlow<SignalSnapshot> = combine(
         networkMonitor.observeSignal(),
         _manualNetworkOverride,
@@ -666,6 +674,11 @@ class GoJakeRepository(
     fun setNightSafetyMode(enabled: Boolean) {
         userPrefs?.edit()?.putBoolean("night_safety_mode", enabled)?.apply()
         _nightSafetyMode.value = enabled
+    }
+
+    fun setThemeMode(mode: AppThemeMode) {
+        userPrefs?.edit()?.putString("app_theme_mode", mode.name)?.apply()
+        _themeMode.value = mode
     }
 
     fun toggleFavoriteDriver(driverId: String): Boolean {

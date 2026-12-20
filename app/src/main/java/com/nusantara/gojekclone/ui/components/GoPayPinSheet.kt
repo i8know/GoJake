@@ -94,7 +94,7 @@ fun GoPayPinSheet(
                 Icon(
                     imageVector = Icons.Filled.Lock,
                     contentDescription = null,
-                    tint = NusantaraColors.TertiaryBlue,
+                    tint = NusantaraColors.TertiaryInk,
                     modifier = Modifier.size(24.dp),
                 )
             }
@@ -140,7 +140,7 @@ fun GoPayPinSheet(
                 Text(
                     text = errorMsg.orEmpty(),
                     style = MaterialTheme.typography.labelMedium,
-                    color = NusantaraColors.AlertRedFilled,
+                    color = NusantaraColors.AlertInk,
                     textAlign = TextAlign.Center,
                 )
             } else if (hintText != null) {

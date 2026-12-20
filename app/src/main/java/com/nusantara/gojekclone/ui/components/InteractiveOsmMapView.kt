@@ -332,7 +332,7 @@ fun InteractiveOsmMapLayer(
                     Icon(
                         imageVector = Icons.Filled.MyLocation,
                         contentDescription = "Pusatkan ke posisi kendaraan",
-                        tint = NusantaraColors.PrimaryFilled,
+                        tint = NusantaraColors.PrimaryInk,
                         modifier = Modifier.size(18.dp),
                     )
                 }

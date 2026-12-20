@@ -100,7 +100,7 @@ fun CommuteConfigureScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF9FAFB))
+            .background(NusantaraColors.ScreenBg)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
@@ -199,7 +199,7 @@ fun CommuteConfigureScreen(
                                 Icon(
                                     Icons.Filled.Delete,
                                     contentDescription = "Hapus titik ${wp.addressLabel}",
-                                    tint = NusantaraColors.AlertRedFilled,
+                                    tint = NusantaraColors.AlertInk,
                                 )
                             }
                         }
@@ -278,7 +278,7 @@ fun CommuteConfigureScreen(
                             Text(
                                 text = driver.initials,
                                 style = MaterialTheme.typography.labelLarge,
-                                color = NusantaraColors.PrimaryFilled,
+                                color = NusantaraColors.PrimaryInk,
                             )
                         }
                         Column(modifier = Modifier.weight(1f)) {
@@ -292,7 +292,7 @@ fun CommuteConfigureScreen(
                             Icon(
                                 imageVector = Icons.Filled.CheckCircle,
                                 contentDescription = "Terpilih",
-                                tint = NusantaraColors.PrimaryFilled,
+                                tint = NusantaraColors.PrimaryInk,
                             )
                         }
                     }

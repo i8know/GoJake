@@ -1,9 +1,14 @@
 package com.nusantara.gojekclone.ui.navigation
 
 import android.content.Context
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
@@ -36,6 +41,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -174,6 +180,7 @@ fun AppNavGraph(
     val recentPlaceLabels by repository.recentPlaceLabels.collectAsState()
     val userProfilePrefs by repository.userProfilePrefs.collectAsState()
     val favoriteDriverIds by repository.favoriteDriverIds.collectAsState()
+    val themeMode by repository.themeMode.collectAsState()
     val unreadNotificationsCount = NotificationRules.unreadCount(notifications)
     val activeTripMessages = activeTrip?.let { chatByTrip[it.tripId].orEmpty() }.orEmpty()
     val unreadChatCount = activeTripMessages.count { it.fromDriver && !it.isRead }
@@ -205,7 +212,7 @@ fun AppNavGraph(
     }
 
     Scaffold(
-        containerColor = NusantaraColors.Canvas,
+        containerColor = NusantaraColors.ScreenBg,
         bottomBar = {
             if (showBottomBar) {
                 Column(modifier = Modifier.background(NusantaraColors.Canvas)) {
@@ -217,6 +224,14 @@ fun AppNavGraph(
                     ) {
                         MAIN_TABS.forEach { tab ->
                             val selected = currentRoute == tab.route
+                            val iconScale by animateFloatAsState(
+                                targetValue = if (selected) 1.12f else 1f,
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                                    stiffness = Spring.StiffnessMedium,
+                                ),
+                                label = "tabIconScale_${tab.route}",
+                            )
                             NavigationBarItem(
                                 selected = selected,
                                 onClick = {
@@ -233,14 +248,15 @@ fun AppNavGraph(
                                     Icon(
                                         imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
                                         contentDescription = tab.label,
+                                        modifier = Modifier.scale(iconScale),
                                     )
                                 },
                                 label = {
                                     Text(text = tab.label, style = MaterialTheme.typography.labelSmall)
                                 },
                                 colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = NusantaraColors.PrimaryFilled,
-                                    selectedTextColor = NusantaraColors.PrimaryFilled,
+                                    selectedIconColor = NusantaraColors.PrimaryInk,
+                                    selectedTextColor = NusantaraColors.PrimaryInk,
                                     unselectedIconColor = NusantaraColors.TextSecondary,
                                     unselectedTextColor = NusantaraColors.TextSecondary,
                                     indicatorColor = NusantaraColors.PrimaryTint,
@@ -252,6 +268,7 @@ fun AppNavGraph(
             }
         },
     ) { innerPadding ->
+        val mainTabRoutes = setOf(Routes.HOME, Routes.COMMUTE, Routes.GOGREEN, Routes.PROFILE)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -261,10 +278,34 @@ fun AppNavGraph(
             NavHost(
                 navController = navController,
                 startDestination = startDestination,
-                enterTransition = { fadeIn(tween(200)) + slideInHorizontally(tween(220)) { it / 12 } },
-                exitTransition = { fadeOut(tween(160)) },
-                popEnterTransition = { fadeIn(tween(200)) },
-                popExitTransition = { fadeOut(tween(180)) + slideOutHorizontally(tween(200)) { it / 12 } },
+                enterTransition = {
+                    val isTabSwitch = initialState.destination.route in mainTabRoutes &&
+                        targetState.destination.route in mainTabRoutes
+                    if (isTabSwitch) {
+                        fadeIn(tween(180, easing = FastOutSlowInEasing))
+                    } else {
+                        fadeIn(tween(220, easing = FastOutSlowInEasing)) +
+                            slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { it / 8 }
+                    }
+                },
+                exitTransition = {
+                    val isTabSwitch = initialState.destination.route in mainTabRoutes &&
+                        targetState.destination.route in mainTabRoutes
+                    if (isTabSwitch) {
+                        fadeOut(tween(150, easing = FastOutSlowInEasing))
+                    } else {
+                        fadeOut(tween(180, easing = FastOutSlowInEasing)) +
+                            slideOutHorizontally(tween(220, easing = FastOutSlowInEasing)) { -it / 16 }
+                    }
+                },
+                popEnterTransition = {
+                    fadeIn(tween(210, easing = FastOutSlowInEasing)) +
+                        scaleIn(tween(220, easing = FastOutSlowInEasing), initialScale = 0.985f)
+                },
+                popExitTransition = {
+                    fadeOut(tween(180, easing = FastOutSlowInEasing)) +
+                        slideOutHorizontally(tween(220, easing = FastOutSlowInEasing)) { it / 8 }
+                },
             ) {
                 composable(Routes.ONBOARDING) {
                     OnboardingScreen(
@@ -621,9 +662,11 @@ fun AppNavGraph(
                         userProfilePrefs = userProfilePrefs,
                         favoriteDriverIds = favoriteDriverIds,
                         nightSafetyMode = nightSafetyMode,
+                        themeMode = themeMode,
                         completedTripsCount = tripHistory.size,
                         supportTicketCount = supportTickets.size,
                         ecoVoucherCount = ecoRedemptions.size,
+                        onSelectThemeMode = { mode -> repository.setThemeMode(mode) },
                         onToggleNightSafetyMode = { enabled -> repository.setNightSafetyMode(enabled) },
                         onOpenPromoHub = { navController.navigate(Routes.PROMO_HUB) },
                         onOpenActivity = { navController.navigate(Routes.ACTIVITY) },

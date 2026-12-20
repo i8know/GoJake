@@ -82,7 +82,7 @@ fun CommuteScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF9FAFB))
+            .background(NusantaraColors.ScreenBg)
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -221,7 +221,7 @@ fun CommuteScreen(
                             Text(
                                 text = "Hemat $pct%",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = NusantaraColors.PrimaryFilled,
+                                color = NusantaraColors.PrimaryInk,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                             )
                         }
@@ -238,7 +238,7 @@ fun CommuteScreen(
                         Text(
                             text = "$remainingQuota dari ${subscription.quotaTotal} Perjalanan",
                             style = MaterialTheme.typography.labelMedium,
-                            color = NusantaraColors.PrimaryFilled,
+                            color = NusantaraColors.PrimaryInk,
                         )
                     }
                     LinearProgressIndicator(
@@ -381,7 +381,7 @@ private fun CommuteBenefitTile(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Icon(icon, contentDescription = null, tint = NusantaraColors.PrimaryFilled, modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription = null, tint = NusantaraColors.PrimaryInk, modifier = Modifier.size(20.dp))
             Text(text = title, style = MaterialTheme.typography.labelMedium, color = NusantaraColors.TextPrimary)
             Text(text = subtitle, style = MaterialTheme.typography.labelSmall, color = NusantaraColors.TextSecondary)
         }
@@ -410,7 +410,7 @@ private fun CommuteSettingsRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(icon, contentDescription = null, tint = NusantaraColors.PrimaryFilled)
+            Icon(icon, contentDescription = null, tint = NusantaraColors.PrimaryInk)
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = title, style = MaterialTheme.typography.labelLarge, color = NusantaraColors.TextPrimary)
                 Text(text = subtitle, style = MaterialTheme.typography.bodySmall, maxLines = 1)

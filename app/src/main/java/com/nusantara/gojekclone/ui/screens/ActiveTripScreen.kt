@@ -396,7 +396,7 @@ fun ActiveTripScreen(
                         Icon(
                             imageVector = Icons.Filled.Share,
                             contentDescription = null,
-                            tint = NusantaraColors.PrimaryFilled,
+                            tint = NusantaraColors.PrimaryInk,
                             modifier = Modifier.size(16.dp),
                         )
                         Text(
@@ -557,7 +557,7 @@ fun ActiveTripScreen(
                     title = "Chat",
                     subtitle = if (unreadChatCount > 0) "$unreadChatCount baru" else "Mitra",
                     icon = Icons.Filled.ChatBubble,
-                    tint = NusantaraColors.PrimaryFilled,
+                    tint = NusantaraColors.PrimaryInk,
                     bg = NusantaraColors.PrimaryTint,
                     badgeCount = unreadChatCount,
                     onClick = {
@@ -570,7 +570,7 @@ fun ActiveTripScreen(
                     title = "Hotline",
                     subtitle = "1193",
                     icon = Icons.Filled.Call,
-                    tint = NusantaraColors.AlertRedFilled,
+                    tint = NusantaraColors.AlertInk,
                     bg = NusantaraColors.AlertRedContainer,
                     onClick = { NativeIntents.dialSatgasEmergency(context) },
                     modifier = Modifier.weight(1f),
@@ -579,7 +579,7 @@ fun ActiveTripScreen(
                     title = "Bagikan",
                     subtitle = "Keluarga",
                     icon = Icons.Filled.Share,
-                    tint = NusantaraColors.SecondaryTeal,
+                    tint = NusantaraColors.SecondaryInk,
                     bg = NusantaraColors.EcoTint,
                     onClick = {
                         NativeIntents.shareLiveGuardianLink(
@@ -595,7 +595,7 @@ fun ActiveTripScreen(
                     title = "Guardian",
                     subtitle = "Live",
                     icon = Icons.Filled.Visibility,
-                    tint = NusantaraColors.TertiaryBlue,
+                    tint = NusantaraColors.TertiaryInk,
                     bg = NusantaraColors.InfoTint,
                     onClick = { onOpenGuardianPreview(activeTrip.shareToken) },
                     modifier = Modifier.weight(1f),
@@ -686,7 +686,7 @@ fun ActiveTripScreen(
                                 Text(
                                     text = "Saya Sudah Aman (Tutup SOS)",
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = NusantaraColors.PrimaryFilled,
+                                    color = NusantaraColors.PrimaryInk,
                                 )
                             }
                         }
@@ -732,14 +732,14 @@ fun ActiveTripScreen(
                         Icon(
                             imageVector = Icons.Filled.EditNote,
                             contentDescription = null,
-                            tint = NusantaraColors.TertiaryBlue,
+                            tint = NusantaraColors.TertiaryInk,
                             modifier = Modifier.size(18.dp),
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Catatan Penjemputan untuk Mitra",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = NusantaraColors.TertiaryBlue,
+                                color = NusantaraColors.TertiaryInk,
                             )
                             Text(
                                 text = resolvedExtras.pickupNote,
@@ -864,7 +864,7 @@ fun ActiveTripScreen(
                                         .heightIn(min = 44.dp),
                                     shape = RoundedCornerShape(999.dp),
                                 ) {
-                                    Text(text = "Simulasi Deviasi", style = MaterialTheme.typography.labelMedium, color = NusantaraColors.AlertRedFilled)
+                                    Text(text = "Simulasi Deviasi", style = MaterialTheme.typography.labelMedium, color = NusantaraColors.AlertInk)
                                 }
                             }
                             Spacer(modifier = Modifier.height(6.dp))
@@ -907,14 +907,14 @@ fun ActiveTripScreen(
                     Icon(
                         imageVector = Icons.Filled.Cancel,
                         contentDescription = null,
-                        tint = NusantaraColors.AlertRedFilled,
+                        tint = NusantaraColors.AlertInk,
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.padding(horizontal = 4.dp))
                     Text(
                         text = "Batalkan Perjalanan",
                         style = MaterialTheme.typography.labelLarge,
-                        color = NusantaraColors.AlertRedFilled,
+                        color = NusantaraColors.AlertInk,
                     )
                 }
             }
@@ -973,7 +973,7 @@ fun ActiveTripScreen(
                     Text(
                         text = "Selesaikan Trip",
                         style = MaterialTheme.typography.labelLarge,
-                        color = NusantaraColors.PrimaryFilled,
+                        color = NusantaraColors.PrimaryInk,
                     )
                 }
             }
@@ -1202,7 +1202,7 @@ internal fun GoSafePinVerificationCard(
                 Text(
                     text = "PIN $digits cocok dengan aplikasi mitra. Identitas kendaraan terkonfirmasi aman.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = NusantaraColors.PrimaryFilled,
+                    color = NusantaraColors.PrimaryInk,
                 )
             } else {
                 Text(
@@ -1356,7 +1356,7 @@ private fun CancelTripBottomSheet(
                             Icon(
                                 imageVector = Icons.Filled.CheckCircle,
                                 contentDescription = "Alasan terpilih",
-                                tint = NusantaraColors.AlertRedFilled,
+                                tint = NusantaraColors.AlertInk,
                                 modifier = Modifier.size(18.dp),
                             )
                         }

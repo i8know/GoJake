@@ -86,7 +86,7 @@ fun QrisPayScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF6F8F7))
+            .background(NusantaraColors.ScreenBg)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
@@ -122,7 +122,7 @@ fun QrisPayScreen(
                             Icon(
                                 imageVector = Icons.Filled.CheckCircle,
                                 contentDescription = "Pembayaran berhasil",
-                                tint = NusantaraColors.PrimaryFilled,
+                                tint = NusantaraColors.PrimaryInk,
                                 modifier = Modifier.size(38.dp),
                             )
                         }
@@ -130,7 +130,7 @@ fun QrisPayScreen(
                         Text(
                             text = Formatters.rupiah(receipt.second),
                             style = MaterialTheme.typography.headlineLarge,
-                            color = NusantaraColors.PrimaryFilled,
+                            color = NusantaraColors.PrimaryInk,
                         )
                         ReceiptDashedDivider(modifier = Modifier.padding(vertical = 4.dp))
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -146,7 +146,7 @@ fun QrisPayScreen(
                             Text(
                                 text = Formatters.rupiah(wallet.balance),
                                 style = MaterialTheme.typography.labelLarge,
-                                color = NusantaraColors.TertiaryBlue,
+                                color = NusantaraColors.TertiaryInk,
                             )
                         }
                         Spacer(modifier = Modifier.height(6.dp))
@@ -269,7 +269,7 @@ fun QrisPayScreen(
                             Icon(
                                 imageVector = merchantIcon(merchant.category),
                                 contentDescription = null,
-                                tint = NusantaraColors.TertiaryBlue,
+                                tint = NusantaraColors.TertiaryInk,
                                 modifier = Modifier.size(20.dp),
                             )
                         }
@@ -280,7 +280,7 @@ fun QrisPayScreen(
                         Text(
                             text = Formatters.rupiah(merchant.defaultAmount),
                             style = MaterialTheme.typography.labelLarge,
-                            color = NusantaraColors.TertiaryBlue,
+                            color = NusantaraColors.TertiaryInk,
                         )
                     }
                 }
@@ -349,7 +349,7 @@ fun QrisPayScreen(
                     Text(
                         text = "Saldo Kurang • Isi Saldo GoPay Sekarang",
                         style = MaterialTheme.typography.labelLarge,
-                        color = NusantaraColors.TertiaryBlue,
+                        color = NusantaraColors.TertiaryInk,
                     )
                 }
             }

@@ -88,7 +88,7 @@ fun HelpCenterScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFFF6F8F7))
+                .background(NusantaraColors.ScreenBg)
                 .statusBarsPadding()
                 .navigationBarsPadding(),
         ) {
@@ -205,7 +205,7 @@ fun HelpCenterScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Icon(Icons.Filled.SupportAgent, contentDescription = null, tint = NusantaraColors.PrimaryFilled)
+                            Icon(Icons.Filled.SupportAgent, contentDescription = null, tint = NusantaraColors.PrimaryInk)
                             Text(text = "Kirim Laporan Kendala", style = MaterialTheme.typography.titleMedium)
                         }
 
@@ -313,13 +313,13 @@ fun HelpCenterScreen(
                                     Text(
                                         text = "${tkt.ticketId} • ${tkt.category}",
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = NusantaraColors.PrimaryFilled,
+                                        color = NusantaraColors.PrimaryInk,
                                     )
                                     Surface(shape = RoundedCornerShape(6.dp), color = NusantaraColors.InfoTint) {
                                         Text(
                                             text = tkt.status,
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = NusantaraColors.TertiaryBlue,
+                                            color = NusantaraColors.TertiaryInk,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                                         )
                                     }

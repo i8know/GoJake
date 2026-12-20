@@ -64,11 +64,13 @@ import com.nusantara.gojekclone.data.repository.GoJakeRepository
 import com.nusantara.gojekclone.domain.model.GoPayWalletState
 import com.nusantara.gojekclone.domain.model.WalletTransaction
 import com.nusantara.gojekclone.domain.rules.GoPayWalletRules
+import com.nusantara.gojekclone.ui.components.AnimatedRupiahText
 import com.nusantara.gojekclone.ui.components.AppTopBar
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
 import com.nusantara.gojekclone.ui.components.Formatters
 import com.nusantara.gojekclone.ui.components.GoPayPinSheet
 import com.nusantara.gojekclone.ui.components.SegmentedPillBar
+import com.nusantara.gojekclone.ui.components.tactilePressScale
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import kotlinx.coroutines.launch
 
@@ -110,7 +112,7 @@ fun GoPayWalletScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFFF6F8F7))
+                .background(NusantaraColors.ScreenBg)
                 .statusBarsPadding()
                 .navigationBarsPadding(),
         ) {
@@ -185,8 +187,8 @@ fun GoPayWalletScreen(
                             }
                         }
 
-                        Text(
-                            text = Formatters.rupiah(wallet.balance),
+                        AnimatedRupiahText(
+                            amount = wallet.balance,
                             style = MaterialTheme.typography.headlineLarge,
                             color = Color.White,
                         )
@@ -202,7 +204,8 @@ fun GoPayWalletScreen(
                                 },
                                 modifier = Modifier
                                     .weight(1f)
-                                    .heightIn(min = 46.dp),
+                                    .heightIn(min = 46.dp)
+                                    .tactilePressScale(0.96f),
                                 shape = RoundedCornerShape(999.dp),
                                 color = Color.White,
                             ) {
@@ -324,7 +327,7 @@ fun GoPayWalletScreen(
                                 Text(
                                     text = "+${nominal / 1000}rb",
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = NusantaraColors.TertiaryBlue,
+                                    color = NusantaraColors.TertiaryInk,
                                 )
                             }
                         }
@@ -354,7 +357,7 @@ fun GoPayWalletScreen(
                             Icon(
                                 imageVector = Icons.Filled.Lock,
                                 contentDescription = null,
-                                tint = NusantaraColors.TertiaryBlue,
+                                tint = NusantaraColors.TertiaryInk,
                                 modifier = Modifier.size(18.dp),
                             )
                         }
@@ -381,7 +384,7 @@ fun GoPayWalletScreen(
                             Text(
                                 text = "Ubah",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = NusantaraColors.TertiaryBlue,
+                                color = NusantaraColors.TertiaryInk,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                             )
                         }
@@ -409,7 +412,7 @@ fun GoPayWalletScreen(
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         filterTab = idx
                     },
-                    activeColor = NusantaraColors.TertiaryBlue,
+                    activeColor = NusantaraColors.TertiaryInk,
                 )
 
                 if (visibleTx.isEmpty()) {
@@ -676,7 +679,7 @@ private fun TopUpGoPaySheet(
                         Icon(
                             imageVector = Icons.Filled.AccountBalance,
                             contentDescription = null,
-                            tint = NusantaraColors.TertiaryBlue,
+                            tint = NusantaraColors.TertiaryInk,
                             modifier = Modifier.size(18.dp),
                         )
                         Text(
@@ -688,7 +691,7 @@ private fun TopUpGoPaySheet(
                             Icon(
                                 imageVector = Icons.Filled.CheckCircle,
                                 contentDescription = "Metode terpilih",
-                                tint = NusantaraColors.TertiaryBlue,
+                                tint = NusantaraColors.TertiaryInk,
                                 modifier = Modifier.size(18.dp),
                             )
                         }
@@ -752,7 +755,7 @@ private fun TransferGoPaySheet(
                     Text(
                         text = Formatters.rupiah(currentBalance),
                         style = MaterialTheme.typography.labelMedium,
-                        color = NusantaraColors.TertiaryBlue,
+                        color = NusantaraColors.TertiaryInk,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                     )
                 }
@@ -862,7 +865,7 @@ private fun TransferGoPaySheet(
                 Text(
                     text = errorMsg.orEmpty(),
                     style = MaterialTheme.typography.labelMedium,
-                    color = NusantaraColors.AlertRedFilled,
+                    color = NusantaraColors.AlertInk,
                 )
             }
 

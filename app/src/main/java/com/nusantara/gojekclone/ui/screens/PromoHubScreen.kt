@@ -84,7 +84,7 @@ fun PromoHubScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFFF6F8F7))
+                .background(NusantaraColors.ScreenBg)
                 .statusBarsPadding()
                 .navigationBarsPadding(),
         ) {
@@ -225,7 +225,7 @@ fun PromoHubScreen(
                                         Text(
                                             text = item.voucherCode,
                                             style = MaterialTheme.typography.titleMedium,
-                                            color = NusantaraColors.SecondaryTeal,
+                                            color = NusantaraColors.SecondaryInk,
                                         )
                                         Text(
                                             text = item.rewardTitle,
@@ -247,14 +247,14 @@ fun PromoHubScreen(
                                         Icon(
                                             imageVector = Icons.Filled.ContentCopy,
                                             contentDescription = "Salin voucher ${item.voucherCode}",
-                                            tint = NusantaraColors.SecondaryTeal,
+                                            tint = NusantaraColors.SecondaryInk,
                                             modifier = Modifier.size(16.dp),
                                         )
                                         Spacer(modifier = Modifier.padding(horizontal = 3.dp))
                                         Text(
                                             text = "Salin",
                                             style = MaterialTheme.typography.labelMedium,
-                                            color = NusantaraColors.SecondaryTeal,
+                                            color = NusantaraColors.SecondaryInk,
                                         )
                                     }
                                 }

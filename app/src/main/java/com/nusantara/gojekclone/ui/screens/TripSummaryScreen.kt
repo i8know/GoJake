@@ -105,7 +105,7 @@ fun TripSummaryScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF9FAFB))
+            .background(NusantaraColors.ScreenBg)
             .statusBarsPadding()
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
@@ -157,7 +157,7 @@ fun TripSummaryScreen(
                         Text(
                             text = "TIBA DI TUJUAN",
                             style = MaterialTheme.typography.labelSmall,
-                            color = NusantaraColors.PrimaryFilled,
+                            color = NusantaraColors.PrimaryInk,
                         )
                         Text(
                             text = "Perjalanan Selesai!",
@@ -199,7 +199,7 @@ fun TripSummaryScreen(
                         Text(
                             text = trip.paymentMethod.label,
                             style = MaterialTheme.typography.labelSmall,
-                            color = NusantaraColors.TertiaryBlue,
+                            color = NusantaraColors.TertiaryInk,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                         )
                     }
@@ -214,18 +214,18 @@ fun TripSummaryScreen(
                         Text(
                             text = "Promo ${trip.promoCode.orEmpty()}",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = NusantaraColors.PrimaryFilled,
+                            color = NusantaraColors.PrimaryInk,
                         )
                         Text(
                             text = "- ${Formatters.rupiah(trip.promoDiscount)}",
                             style = MaterialTheme.typography.labelLarge,
-                            color = NusantaraColors.PrimaryFilled,
+                            color = NusantaraColors.PrimaryInk,
                         )
                     }
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(text = "Perlindungan GoSafe", style = MaterialTheme.typography.bodyMedium)
-                    Text(text = "Termasuk", style = MaterialTheme.typography.labelMedium, color = NusantaraColors.PrimaryFilled)
+                    Text(text = "Termasuk", style = MaterialTheme.typography.labelMedium, color = NusantaraColors.PrimaryInk)
                 }
                 ReceiptDashedDivider(modifier = Modifier.padding(vertical = 4.dp))
                 Row(
@@ -244,7 +244,7 @@ fun TripSummaryScreen(
                     Text(
                         text = Formatters.rupiah(trip.finalFare),
                         style = MaterialTheme.typography.headlineSmall,
-                        color = NusantaraColors.PrimaryFilled,
+                        color = NusantaraColors.PrimaryInk,
                     )
                 }
                 Spacer(modifier = Modifier.height(4.dp))
@@ -271,14 +271,14 @@ fun TripSummaryScreen(
                     Icon(
                         imageVector = Icons.Filled.Share,
                         contentDescription = null,
-                        tint = NusantaraColors.TertiaryBlue,
+                        tint = NusantaraColors.TertiaryInk,
                         modifier = Modifier.size(17.dp),
                     )
                     Spacer(modifier = Modifier.padding(horizontal = 4.dp))
                     Text(
                         text = "Bagikan Struk Reimburse",
                         style = MaterialTheme.typography.labelLarge,
-                        color = NusantaraColors.TertiaryBlue,
+                        color = NusantaraColors.TertiaryInk,
                     )
                 }
             }
@@ -329,7 +329,7 @@ fun TripSummaryScreen(
                     Text(
                         text = if (rating >= 5) "Sempurna! Perjalanan Sangat Memuaskan" else "Terima kasih atas penilaian Anda ($rating/5)",
                         style = MaterialTheme.typography.labelMedium,
-                        color = NusantaraColors.PrimaryFilled,
+                        color = NusantaraColors.PrimaryInk,
                     )
                 }
 
@@ -414,7 +414,7 @@ fun TripSummaryScreen(
                             Text(
                                 text = "Terima kasih! Apresiasi ${Formatters.rupiah(tipAlreadyPaid)} via GoPay sudah diteruskan 100% ke ${trip.driver.name}.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = NusantaraColors.PrimaryFilled,
+                                color = NusantaraColors.PrimaryInk,
                             )
                         } else {
                             Row(

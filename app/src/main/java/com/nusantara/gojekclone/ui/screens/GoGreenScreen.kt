@@ -109,7 +109,7 @@ fun GoGreenScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF9FAFB))
+            .background(NusantaraColors.ScreenBg)
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -123,7 +123,7 @@ fun GoGreenScreen(
                 Text(
                     text = "DAMPAK LINGKUNGAN",
                     style = MaterialTheme.typography.labelSmall,
-                    color = NusantaraColors.SecondaryTeal,
+                    color = NusantaraColors.SecondaryInk,
                 )
                 Text(text = "GoGreen & Emisi Karbon", style = MaterialTheme.typography.headlineMedium)
             }
@@ -136,13 +136,13 @@ fun GoGreenScreen(
                     Icon(
                         Icons.Filled.Eco,
                         contentDescription = null,
-                        tint = NusantaraColors.SecondaryTeal,
+                        tint = NusantaraColors.SecondaryInk,
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
                         text = rankTitle,
                         style = MaterialTheme.typography.labelMedium,
-                        color = NusantaraColors.SecondaryTeal,
+                        color = NusantaraColors.SecondaryInk,
                     )
                 }
             }
@@ -241,7 +241,7 @@ fun GoGreenScreen(
                         Text(
                             text = "Aktif",
                             style = MaterialTheme.typography.labelSmall,
-                            color = NusantaraColors.SecondaryTeal,
+                            color = NusantaraColors.SecondaryInk,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         )
                     }
@@ -327,7 +327,7 @@ fun GoGreenScreen(
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 selectedTab = idx
             },
-            activeColor = NusantaraColors.SecondaryTeal,
+            activeColor = NusantaraColors.SecondaryInk,
         )
 
         if (errorNotice != null) {
@@ -380,7 +380,7 @@ fun GoGreenScreen(
                                         Icon(
                                             imageVector = if (mission.isClaimed) Icons.Filled.CheckCircle else Icons.Filled.EmojiEvents,
                                             contentDescription = null,
-                                            tint = NusantaraColors.SecondaryTeal,
+                                            tint = NusantaraColors.SecondaryInk,
                                             modifier = Modifier.size(20.dp),
                                         )
                                         Text(text = mission.title, style = MaterialTheme.typography.titleMedium)
@@ -389,7 +389,7 @@ fun GoGreenScreen(
                                         Text(
                                             text = "+${mission.rewardPoints} pt",
                                             style = MaterialTheme.typography.labelMedium,
-                                            color = NusantaraColors.SecondaryTeal,
+                                            color = NusantaraColors.SecondaryInk,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                                         )
                                     }
@@ -416,7 +416,7 @@ fun GoGreenScreen(
                                     Text(
                                         text = mission.progressLabel,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = NusantaraColors.SecondaryTeal,
+                                        color = NusantaraColors.SecondaryInk,
                                     )
                                 }
 
@@ -425,7 +425,7 @@ fun GoGreenScreen(
                                         Text(
                                             text = "Bonus +${mission.rewardPoints} Eco-Points sudah diklaim.",
                                             style = MaterialTheme.typography.labelMedium,
-                                            color = NusantaraColors.SecondaryTeal,
+                                            color = NusantaraColors.SecondaryInk,
                                         )
                                     }
                                     canClaim -> {
@@ -510,7 +510,7 @@ fun GoGreenScreen(
                             Icon(
                                 imageVector = rewardIcon,
                                 contentDescription = null,
-                                tint = NusantaraColors.SecondaryTeal,
+                                tint = NusantaraColors.SecondaryInk,
                                 modifier = Modifier.size(26.dp),
                             )
                         }
@@ -521,7 +521,7 @@ fun GoGreenScreen(
                             Text(
                                 text = "${reward.pointsRequired} Poin • ${reward.partner}",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = NusantaraColors.SecondaryTeal,
+                                color = NusantaraColors.SecondaryInk,
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Button(
@@ -588,14 +588,14 @@ fun GoGreenScreen(
                                 Text(
                                     text = item.voucherCode,
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = NusantaraColors.SecondaryTeal,
+                                    color = NusantaraColors.SecondaryInk,
                                 )
                                 Text(text = item.rewardTitle, style = MaterialTheme.typography.bodySmall, color = NusantaraColors.TextPrimary)
                             }
                             Text(
                                 text = "-${item.pointsSpent} pt",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = NusantaraColors.SecondaryTeal,
+                                color = NusantaraColors.SecondaryInk,
                             )
                         }
                     }
@@ -633,7 +633,7 @@ fun GoGreenScreen(
                             Text(
                                 text = "+${rec.pointsEarned} pt",
                                 style = MaterialTheme.typography.labelLarge,
-                                color = NusantaraColors.SecondaryTeal,
+                                color = NusantaraColors.SecondaryInk,
                             )
                         }
                     }

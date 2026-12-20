@@ -50,12 +50,12 @@ fun RouteDeviationDialog(
                     Icon(
                         imageVector = Icons.Filled.Warning,
                         contentDescription = "Peringatan anomali perjalanan",
-                        tint = NusantaraColors.AlertRedFilled,
+                        tint = NusantaraColors.AlertInk,
                     )
                     Text(
                         text = if (isStopAnomaly) "Berhenti Tanpa Rencana Terdeteksi" else "Deviasi Rute Terdeteksi",
                         style = MaterialTheme.typography.headlineSmall,
-                        color = NusantaraColors.AlertRedFilled,
+                        color = NusantaraColors.AlertInk,
                     )
                 }
 
@@ -114,7 +114,7 @@ fun RouteDeviationDialog(
                     Text(
                         text = "Saya Aman, Lanjutkan Perjalanan",
                         style = MaterialTheme.typography.labelLarge,
-                        color = NusantaraColors.PrimaryFilled,
+                        color = NusantaraColors.PrimaryInk,
                     )
                 }
             }

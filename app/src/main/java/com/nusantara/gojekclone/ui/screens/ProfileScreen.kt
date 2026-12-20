@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.NightsStay
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material3.Button
@@ -71,6 +72,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nusantara.gojekclone.data.repository.GoJakeRepository
+import com.nusantara.gojekclone.domain.model.AppThemeMode
 import com.nusantara.gojekclone.domain.model.AuthSessionState
 import com.nusantara.gojekclone.domain.model.EmergencyContact
 import com.nusantara.gojekclone.domain.model.NetworkQuality
@@ -82,6 +84,7 @@ import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
 import com.nusantara.gojekclone.ui.components.ErrorStateCard
 import com.nusantara.gojekclone.ui.components.PlacePickerSheet
+import com.nusantara.gojekclone.ui.components.SegmentedPillBar
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import kotlinx.coroutines.launch
 
@@ -95,9 +98,11 @@ fun ProfileScreen(
     userProfilePrefs: UserProfilePrefs = UserProfilePrefs(),
     favoriteDriverIds: Set<String> = emptySet(),
     nightSafetyMode: Boolean = false,
+    themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     completedTripsCount: Int,
     supportTicketCount: Int,
     ecoVoucherCount: Int = 0,
+    onSelectThemeMode: (AppThemeMode) -> Unit = {},
     onToggleNightSafetyMode: (Boolean) -> Unit = {},
     onOpenPromoHub: () -> Unit = {},
     onOpenActivity: () -> Unit,
@@ -125,7 +130,7 @@ fun ProfileScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF9FAFB))
+            .background(NusantaraColors.ScreenBg)
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -183,10 +188,62 @@ fun ProfileScreen(
                     Text(
                         text = "Edit",
                         style = MaterialTheme.typography.labelMedium,
-                        color = NusantaraColors.PrimaryFilled,
+                        color = NusantaraColors.PrimaryInk,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                     )
                 }
+            }
+        }
+
+        // App Appearance Theme Selector (Sistem / Terang / Gelap)
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = NusantaraColors.Canvas,
+            border = BorderStroke(1.dp, NusantaraColors.Border),
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .background(NusantaraColors.PrimaryTint, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Palette,
+                            contentDescription = null,
+                            tint = NusantaraColors.PrimaryInk,
+                            modifier = Modifier.size(19.dp),
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = "Tampilan Tema Nusantara", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = "Sesuaikan palet warna terang atau gelap Forest Obsidian",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+                val themeModes = AppThemeMode.entries
+                SegmentedPillBar(
+                    labels = themeModes.map { it.label },
+                    selectedIndex = themeModes.indexOf(themeMode).coerceAtLeast(0),
+                    onSelect = { idx ->
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        val chosen = themeModes[idx]
+                        onSelectThemeMode(chosen)
+                        scope.launch {
+                            snackbarHostState.showSnackbar("Tema tampilan diubah ke ${chosen.label}.")
+                        }
+                    },
+                )
             }
         }
 
@@ -210,7 +267,7 @@ fun ProfileScreen(
                             .background(NusantaraColors.PrimaryTint, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.Filled.Home, contentDescription = null, tint = NusantaraColors.PrimaryFilled, modifier = Modifier.size(19.dp))
+                        Icon(Icons.Filled.Home, contentDescription = null, tint = NusantaraColors.PrimaryInk, modifier = Modifier.size(19.dp))
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(text = "Rumah", style = MaterialTheme.typography.labelLarge)
@@ -232,7 +289,7 @@ fun ProfileScreen(
                         Text(
                             text = "Ubah",
                             style = MaterialTheme.typography.labelMedium,
-                            color = NusantaraColors.PrimaryFilled,
+                            color = NusantaraColors.PrimaryInk,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         )
                     }
@@ -249,7 +306,7 @@ fun ProfileScreen(
                             .background(NusantaraColors.InfoTint, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.Filled.Apartment, contentDescription = null, tint = NusantaraColors.TertiaryBlue, modifier = Modifier.size(19.dp))
+                        Icon(Icons.Filled.Apartment, contentDescription = null, tint = NusantaraColors.TertiaryInk, modifier = Modifier.size(19.dp))
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(text = "Kantor", style = MaterialTheme.typography.labelLarge)
@@ -271,7 +328,7 @@ fun ProfileScreen(
                         Text(
                             text = "Ubah",
                             style = MaterialTheme.typography.labelMedium,
-                            color = NusantaraColors.TertiaryBlue,
+                            color = NusantaraColors.TertiaryInk,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         )
                     }
@@ -296,7 +353,7 @@ fun ProfileScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(text = "Mitra Favorit Saya (${favoriteDrivers.size})", style = MaterialTheme.typography.titleMedium)
-                    Text(text = "Prioritas Pemesanan", style = MaterialTheme.typography.labelSmall, color = NusantaraColors.PrimaryFilled)
+                    Text(text = "Prioritas Pemesanan", style = MaterialTheme.typography.labelSmall, color = NusantaraColors.PrimaryInk)
                 }
                 if (favoriteDrivers.isEmpty()) {
                     Text(
@@ -317,7 +374,7 @@ fun ProfileScreen(
                                     .background(NusantaraColors.PrimaryTint, CircleShape),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text(text = fav.initials, style = MaterialTheme.typography.labelLarge, color = NusantaraColors.PrimaryFilled)
+                                Text(text = fav.initials, style = MaterialTheme.typography.labelLarge, color = NusantaraColors.PrimaryInk)
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(text = fav.name, style = MaterialTheme.typography.labelLarge)
@@ -341,7 +398,7 @@ fun ProfileScreen(
                                 Icon(
                                     imageVector = Icons.Filled.Favorite,
                                     contentDescription = "Hapus ${fav.name} dari favorit",
-                                    tint = NusantaraColors.AlertRedFilled,
+                                    tint = NusantaraColors.AlertInk,
                                     modifier = Modifier.size(20.dp),
                                 )
                             }
@@ -424,7 +481,7 @@ fun ProfileScreen(
                 text = "Kontak Darurat GoSafe (${contacts.size}/${SafetyAndOfflineRules.MAX_EMERGENCY_CONTACTS})",
                 style = MaterialTheme.typography.titleMedium,
             )
-            Text(text = "Prioritas Live Guardian", style = MaterialTheme.typography.labelSmall, color = NusantaraColors.PrimaryFilled)
+            Text(text = "Prioritas Live Guardian", style = MaterialTheme.typography.labelSmall, color = NusantaraColors.PrimaryInk)
         }
 
         if (contacts.isEmpty()) {
@@ -454,7 +511,7 @@ fun ProfileScreen(
                             Text(
                                 text = contact.name.take(1).uppercase(),
                                 style = MaterialTheme.typography.titleMedium,
-                                color = NusantaraColors.PrimaryFilled,
+                                color = NusantaraColors.PrimaryInk,
                             )
                         }
                         Column(modifier = Modifier.weight(1f)) {
@@ -474,7 +531,7 @@ fun ProfileScreen(
                             Icon(
                                 imageVector = Icons.Filled.Delete,
                                 contentDescription = "Hapus kontak ${contact.name}",
-                                tint = NusantaraColors.AlertRedFilled,
+                                tint = NusantaraColors.AlertInk,
                             )
                         }
                     }
@@ -573,7 +630,7 @@ fun ProfileScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Icon(Icons.Filled.LocalOffer, contentDescription = null, tint = NusantaraColors.PrimaryFilled)
+                Icon(Icons.Filled.LocalOffer, contentDescription = null, tint = NusantaraColors.PrimaryInk)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = if (ecoVoucherCount > 0) "Promo & Voucher Saya ($ecoVoucherCount GoGreen)" else "Promo & Voucher Saya",
@@ -605,7 +662,7 @@ fun ProfileScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Icon(Icons.Filled.History, contentDescription = null, tint = NusantaraColors.PrimaryFilled)
+                Icon(Icons.Filled.History, contentDescription = null, tint = NusantaraColors.PrimaryInk)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(text = "Riwayat Perjalanan ($completedTripsCount)", style = MaterialTheme.typography.labelLarge)
                     Text(text = "Lihat struk pembayaran & pesan ulang rute 1-ketuk", style = MaterialTheme.typography.bodySmall)
@@ -634,7 +691,7 @@ fun ProfileScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Icon(Icons.Filled.SignalCellularAlt, contentDescription = null, tint = NusantaraColors.SecondaryTeal)
+                Icon(Icons.Filled.SignalCellularAlt, contentDescription = null, tint = NusantaraColors.SecondaryInk)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(text = "Mode Sinyal Lemah & SMS 3456", style = MaterialTheme.typography.labelLarge)
                     Text(text = "Antrean pesanan hemat data saat koneksi terbatas", style = MaterialTheme.typography.bodySmall)
@@ -663,7 +720,7 @@ fun ProfileScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Icon(Icons.Filled.SupportAgent, contentDescription = null, tint = NusantaraColors.PrimaryFilled)
+                Icon(Icons.Filled.SupportAgent, contentDescription = null, tint = NusantaraColors.PrimaryInk)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = if (supportTicketCount > 0) "Bantuan GoJake ($supportTicketCount tiket)" else "Bantuan GoJake & Laporan Kendala",
@@ -695,7 +752,7 @@ fun ProfileScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Icon(Icons.Filled.Info, contentDescription = null, tint = NusantaraColors.TertiaryBlue)
+                Icon(Icons.Filled.Info, contentDescription = null, tint = NusantaraColors.TertiaryInk)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(text = "Lihat Panduan Fitur GoJake", style = MaterialTheme.typography.labelLarge)
                     Text(text = "Putar ulang pengenalan 3 fitur unggulan (GoSafe, GoBareng, GoGreen)", style = MaterialTheme.typography.bodySmall)
@@ -791,7 +848,7 @@ fun ProfileScreen(
             Text(
                 text = "Keluar dari Akun",
                 style = MaterialTheme.typography.labelLarge,
-                color = NusantaraColors.AlertRedFilled,
+                color = NusantaraColors.AlertInk,
             )
         }
 
@@ -900,7 +957,7 @@ private fun EditProfileBottomSheet(
                 Text(
                     text = errorMsg.orEmpty(),
                     style = MaterialTheme.typography.labelMedium,
-                    color = NusantaraColors.AlertRedFilled,
+                    color = NusantaraColors.AlertInk,
                 )
             }
             Button(

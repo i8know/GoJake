@@ -89,9 +89,11 @@ import com.nusantara.gojekclone.domain.rules.GoSafeReadiness
 import com.nusantara.gojekclone.domain.rules.JakartaPlaces
 import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
 import com.nusantara.gojekclone.domain.rules.SafetyPinAndTipRules
+import com.nusantara.gojekclone.ui.components.AnimatedRupiahText
 import com.nusantara.gojekclone.ui.components.Formatters
 import com.nusantara.gojekclone.ui.components.NetworkBanner
 import com.nusantara.gojekclone.ui.components.PlacePickerSheet
+import com.nusantara.gojekclone.ui.components.tactilePressScale
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import java.time.LocalTime
 
@@ -165,7 +167,7 @@ fun HomeScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF6F8F7))
+            .background(NusantaraColors.ScreenBg)
             .verticalScroll(rememberScrollState()),
     ) {
         if (signalState.recommendLiteMode || !signalState.isConnected) {
@@ -298,7 +300,9 @@ fun HomeScreen(
                         }
                         Surface(
                             onClick = onOpenProfile,
-                            modifier = Modifier.size(44.dp),
+                            modifier = Modifier
+                                .size(44.dp)
+                                .tactilePressScale(0.94f),
                             shape = CircleShape,
                             color = Color.White,
                             border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.7f)),
@@ -338,7 +342,7 @@ fun HomeScreen(
                                 Icon(
                                     imageVector = Icons.Filled.Search,
                                     contentDescription = null,
-                                    tint = NusantaraColors.PrimaryFilled,
+                                    tint = NusantaraColors.PrimaryInk,
                                     modifier = Modifier.size(20.dp),
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
@@ -427,8 +431,8 @@ fun HomeScreen(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Color.White.copy(alpha = 0.85f),
                             )
-                            Text(
-                                text = Formatters.rupiah(goPayBalance),
+                            AnimatedRupiahText(
+                                amount = goPayBalance,
                                 style = MaterialTheme.typography.titleMedium,
                                 color = Color.White,
                             )
@@ -462,6 +466,7 @@ fun HomeScreen(
 
                         Surface(
                             onClick = onOpenGoPay,
+                            modifier = Modifier.tactilePressScale(0.95f),
                             shape = RoundedCornerShape(999.dp),
                             color = Color.White,
                         ) {
@@ -537,13 +542,13 @@ fun HomeScreen(
                                     Icon(
                                         imageVector = Icons.Filled.Schedule,
                                         contentDescription = null,
-                                        tint = NusantaraColors.TertiaryBlue,
+                                        tint = NusantaraColors.TertiaryInk,
                                         modifier = Modifier.size(14.dp),
                                     )
                                     Text(
                                         text = "Terjadwal: $activeTripScheduleLabel",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = NusantaraColors.TertiaryBlue,
+                                        color = NusantaraColors.TertiaryInk,
                                     )
                                 }
                             }
@@ -580,7 +585,7 @@ fun HomeScreen(
                                     Text(
                                         text = "Rute Pool",
                                         style = MaterialTheme.typography.labelLarge,
-                                        color = NusantaraColors.TertiaryBlue,
+                                        color = NusantaraColors.TertiaryInk,
                                     )
                                 }
                             }
@@ -610,13 +615,13 @@ fun HomeScreen(
                             Icon(
                                 imageVector = Icons.Filled.Eco,
                                 contentDescription = null,
-                                tint = NusantaraColors.SecondaryTeal,
+                                tint = NusantaraColors.SecondaryInk,
                                 modifier = Modifier.size(18.dp),
                             )
                             Text(
                                 text = "GOGREEN ECO-POINTS",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = NusantaraColors.SecondaryTeal,
+                                color = NusantaraColors.SecondaryInk,
                             )
                         }
                         Text(
@@ -627,7 +632,7 @@ fun HomeScreen(
                         Text(
                             text = "${String.format("%.2f", ecoWallet.totalCo2Kg)} kg CO2 dihemat",
                             style = MaterialTheme.typography.bodySmall,
-                            color = NusantaraColors.SecondaryTeal,
+                            color = NusantaraColors.SecondaryInk,
                         )
                     }
 
@@ -652,7 +657,7 @@ fun HomeScreen(
                                 Text(
                                     text = "Tukar",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = NusantaraColors.SecondaryTeal,
+                                    color = NusantaraColors.SecondaryInk,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                                 )
                             }
@@ -701,7 +706,7 @@ fun HomeScreen(
                         Icon(
                             imageVector = Icons.Filled.Shield,
                             contentDescription = null,
-                            tint = NusantaraColors.PrimaryFilled,
+                            tint = NusantaraColors.PrimaryInk,
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
@@ -756,7 +761,7 @@ fun HomeScreen(
                     label = "GoRide",
                     icon = Icons.Filled.TwoWheeler,
                     tileTint = NusantaraColors.PrimaryTint,
-                    iconColor = NusantaraColors.PrimaryFilled,
+                    iconColor = NusantaraColors.PrimaryInk,
                     onClick = { onSelectService(ServiceType.GORIDE, null) },
                     modifier = Modifier.weight(1f),
                 )
@@ -764,7 +769,7 @@ fun HomeScreen(
                     label = "GoCar",
                     icon = Icons.Filled.DirectionsCar,
                     tileTint = NusantaraColors.PrimaryTint,
-                    iconColor = NusantaraColors.PrimaryFilled,
+                    iconColor = NusantaraColors.PrimaryInk,
                     onClick = { onSelectService(ServiceType.GOCAR, null) },
                     modifier = Modifier.weight(1f),
                 )
@@ -772,7 +777,7 @@ fun HomeScreen(
                     label = "GoBareng",
                     icon = Icons.Filled.Groups,
                     tileTint = NusantaraColors.InfoTint,
-                    iconColor = NusantaraColors.TertiaryBlue,
+                    iconColor = NusantaraColors.TertiaryInk,
                     badge = "Hemat 40%",
                     badgeColor = NusantaraColors.AlertRedFilled,
                     onClick = onOpenGoBareng,
@@ -782,7 +787,7 @@ fun HomeScreen(
                     label = "GoCommute",
                     icon = Icons.Filled.Commute,
                     tileTint = NusantaraColors.InfoTint,
-                    iconColor = NusantaraColors.TertiaryBlue,
+                    iconColor = NusantaraColors.TertiaryInk,
                     badge = "Anti-Surge",
                     badgeColor = NusantaraColors.PrimaryFilled,
                     onClick = onOpenCommute,
@@ -808,7 +813,7 @@ fun HomeScreen(
                     Text(
                         text = "Lihat Semua",
                         style = MaterialTheme.typography.labelSmall,
-                        color = NusantaraColors.PrimaryFilled,
+                        color = NusantaraColors.PrimaryInk,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                     )
                 }
@@ -828,7 +833,9 @@ fun HomeScreen(
                     }
                     Surface(
                         onClick = { onApplyPromo(voucher) },
-                        modifier = Modifier.width(232.dp),
+                        modifier = Modifier
+                            .width(232.dp)
+                            .tactilePressScale(0.97f),
                         shape = RoundedCornerShape(18.dp),
                         color = cardColor,
                     ) {
@@ -919,7 +926,7 @@ fun HomeScreen(
                             Icon(
                                 imageVector = Icons.Filled.Refresh,
                                 contentDescription = null,
-                                tint = NusantaraColors.PrimaryFilled,
+                                tint = NusantaraColors.PrimaryInk,
                                 modifier = Modifier.size(20.dp),
                             )
                         }
@@ -927,7 +934,7 @@ fun HomeScreen(
                             Text(
                                 text = "ULANGI PERJALANAN TERAKHIR",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = NusantaraColors.PrimaryFilled,
+                                color = NusantaraColors.PrimaryInk,
                             )
                             Text(
                                 text = lastCompletedTrip.destinationLabel,
@@ -973,7 +980,7 @@ fun HomeScreen(
                     Text(
                         text = "Riwayat ($completedTripsCount)",
                         style = MaterialTheme.typography.labelMedium,
-                        color = NusantaraColors.PrimaryFilled,
+                        color = NusantaraColors.PrimaryInk,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     )
                 }
@@ -1107,7 +1114,7 @@ private fun GoSafeCheckupSheet(
                     Text(
                         text = "SKOR KESIAPAN GOSAFE",
                         style = MaterialTheme.typography.labelSmall,
-                        color = NusantaraColors.PrimaryFilled,
+                        color = NusantaraColors.PrimaryInk,
                     )
                     Text(
                         text = "${readiness.scorePct}% • ${readiness.levelLabel}",
@@ -1123,7 +1130,7 @@ private fun GoSafeCheckupSheet(
                     Icon(
                         imageVector = Icons.Filled.Shield,
                         contentDescription = null,
-                        tint = NusantaraColors.PrimaryFilled,
+                        tint = NusantaraColors.PrimaryInk,
                         modifier = Modifier.size(24.dp),
                     )
                 }
@@ -1184,7 +1191,7 @@ private fun GoSafeCheckupSheet(
                             Text(
                                 text = "Aktif",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = NusantaraColors.PrimaryFilled,
+                                color = NusantaraColors.PrimaryInk,
                             )
                         }
                     }
@@ -1230,7 +1237,7 @@ private fun QuickDestinationPill(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = NusantaraColors.PrimaryFilled,
+                tint = NusantaraColors.PrimaryInk,
                 modifier = Modifier.size(16.dp),
             )
             Text(
@@ -1264,11 +1271,13 @@ private fun SuperAppServiceTile(
         ) {
             Surface(
                 onClick = onClick,
-                modifier = Modifier.size(64.dp),
+                modifier = Modifier
+                    .size(64.dp)
+                    .tactilePressScale(0.94f),
                 shape = RoundedCornerShape(20.dp),
                 color = tileTint,
                 shadowElevation = 1.dp,
-                border = BorderStroke(1.dp, iconColor.copy(alpha = 0.14f)),
+                border = BorderStroke(1.dp, iconColor.copy(alpha = 0.16f)),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
@@ -1342,7 +1351,7 @@ private fun QuickCommuteRouteCard(
                     Text(
                         text = priceText,
                         style = MaterialTheme.typography.labelLarge,
-                        color = NusantaraColors.PrimaryFilled,
+                        color = NusantaraColors.PrimaryInk,
                     )
                     if (strikePrice != null) {
                         Text(

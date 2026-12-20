@@ -104,7 +104,7 @@ fun PlacePickerSheet(
                     Icon(
                         imageVector = Icons.Filled.Search,
                         contentDescription = null,
-                        tint = NusantaraColors.PrimaryFilled,
+                        tint = NusantaraColors.PrimaryInk,
                     )
                 },
                 trailingIcon = {
@@ -177,7 +177,7 @@ fun PlacePickerSheet(
                                 Icon(
                                     imageVector = Icons.Filled.History,
                                     contentDescription = null,
-                                    tint = NusantaraColors.PrimaryFilled,
+                                    tint = NusantaraColors.PrimaryInk,
                                     modifier = Modifier.size(16.dp),
                                 )
                                 Text(
@@ -206,7 +206,7 @@ fun PlacePickerSheet(
                                         Text(
                                             text = recentLabel,
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = NusantaraColors.PrimaryFilled,
+                                            color = NusantaraColors.PrimaryInk,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
@@ -242,12 +242,12 @@ fun PlacePickerSheet(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                Icon(Icons.Filled.LocationOn, contentDescription = null, tint = NusantaraColors.PrimaryFilled)
+                                Icon(Icons.Filled.LocationOn, contentDescription = null, tint = NusantaraColors.PrimaryInk)
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = "Gunakan \"$trimmed\"",
                                         style = MaterialTheme.typography.labelLarge,
-                                        color = NusantaraColors.PrimaryFilled,
+                                        color = NusantaraColors.PrimaryInk,
                                     )
                                     Text(
                                         text = "Gunakan teks alamat khusus ini",
@@ -288,7 +288,7 @@ fun PlacePickerSheet(
                                 Icon(
                                     imageVector = categoryIcon(place.category),
                                     contentDescription = null,
-                                    tint = NusantaraColors.PrimaryFilled,
+                                    tint = NusantaraColors.PrimaryInk,
                                     modifier = Modifier.size(19.dp),
                                 )
                             }

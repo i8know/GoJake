@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -70,6 +71,7 @@ import com.nusantara.gojekclone.ui.components.EmptyStateCard
 import com.nusantara.gojekclone.ui.components.Formatters
 import com.nusantara.gojekclone.ui.components.GoPayPinSheet
 import com.nusantara.gojekclone.ui.components.SegmentedPillBar
+import com.nusantara.gojekclone.ui.components.rememberResponsiveSpec
 import com.nusantara.gojekclone.ui.components.tactilePressScale
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import kotlinx.coroutines.launch
@@ -94,6 +96,7 @@ fun GoPayWalletScreen(
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val spec = rememberResponsiveSpec()
     var filterTab by remember { mutableIntStateOf(0) } // 0 = Semua, 1 = Masuk, 2 = Keluar
     var showTopUpSheet by remember { mutableStateOf(false) }
     var showTransferSheet by remember { mutableStateOf(false) }
@@ -118,12 +121,19 @@ fun GoPayWalletScreen(
         ) {
             AppTopBar(title = "Dompet GoPay", onBack = onBack)
 
-            Column(
+            Box(
                 modifier = Modifier
                     .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = spec.maxContentWidthDp.dp)
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                    .padding(horizontal = spec.horizontalPaddingDp.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(spec.sectionGapDp.dp),
             ) {
                 // GoPay Deep Blue/Teal Hero Card
                 Box(
@@ -226,6 +236,8 @@ fun GoPayWalletScreen(
                                         style = MaterialTheme.typography.labelMedium,
                                         color = NusantaraColors.TertiaryBlue,
                                         maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
@@ -259,6 +271,8 @@ fun GoPayWalletScreen(
                                         style = MaterialTheme.typography.labelMedium,
                                         color = Color.White,
                                         maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
@@ -427,6 +441,7 @@ fun GoPayWalletScreen(
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
+            }
             }
         }
 

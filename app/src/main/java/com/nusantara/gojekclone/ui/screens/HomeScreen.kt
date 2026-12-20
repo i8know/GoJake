@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -93,6 +94,7 @@ import com.nusantara.gojekclone.ui.components.AnimatedRupiahText
 import com.nusantara.gojekclone.ui.components.Formatters
 import com.nusantara.gojekclone.ui.components.NetworkBanner
 import com.nusantara.gojekclone.ui.components.PlacePickerSheet
+import com.nusantara.gojekclone.ui.components.rememberResponsiveSpec
 import com.nusantara.gojekclone.ui.components.tactilePressScale
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import java.time.LocalTime
@@ -133,6 +135,9 @@ fun HomeScreen(
     onOpenOfflineMode: () -> Unit,
 ) {
     val context = LocalContext.current
+    val spec = rememberResponsiveSpec()
+    val hPad = spec.horizontalPaddingDp.dp
+    val gap = spec.sectionGapDp.dp
     val firstName = (authState.fullName ?: "Penumpang").substringBefore(" ")
     val userInitials = firstName.take(2).uppercase()
     val ecoProgress = (ecoWallet.pointBalance % 500) / 500f
@@ -183,7 +188,7 @@ fun HomeScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(174.dp)
+                    .height(if (spec.isShortHeight) 156.dp else 174.dp)
                     .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
                     .background(
                         Brush.verticalGradient(
@@ -205,11 +210,13 @@ fun HomeScreen(
                 }
             }
 
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                    .widthIn(max = spec.maxContentWidthDp.dp)
+                    .padding(horizontal = hPad, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(gap),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -387,11 +394,16 @@ fun HomeScreen(
                     }
                 }
             }
+            }
         }
 
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Column(
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = spec.maxContentWidthDp.dp)
+                .padding(start = hPad, end = hPad, top = 2.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(gap),
         ) {
             // GoPay Quick Balance & Top-Up Card (signature super-app strip)
             Surface(
@@ -594,7 +606,7 @@ fun HomeScreen(
                 }
             }
 
-            // Eco-Points Progress Card (SCR-01 clean summary)
+            // Eco-Points Progress Card (reflows vertically on narrow <360dp phones)
             Surface(
                 onClick = onOpenGoGreen,
                 modifier = Modifier.fillMaxWidth(),
@@ -602,6 +614,60 @@ fun HomeScreen(
                 color = NusantaraColors.Canvas,
                 border = BorderStroke(1.dp, NusantaraColors.Border),
             ) {
+                if (spec.stackDenseRow) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Eco,
+                                        contentDescription = null,
+                                        tint = NusantaraColors.SecondaryInk,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                    Text(
+                                        text = "GOGREEN ECO-POINTS",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = NusantaraColors.SecondaryInk,
+                                    )
+                                }
+                                Text(
+                                    text = "${ecoWallet.pointBalance} Poin • ${String.format("%.2f", ecoWallet.totalCo2Kg)} kg CO2",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = NusantaraColors.TextPrimary,
+                                )
+                            }
+                            Surface(shape = RoundedCornerShape(6.dp), color = NusantaraColors.EcoTint) {
+                                Text(
+                                    text = "Tukar",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = NusantaraColors.SecondaryInk,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                )
+                            }
+                        }
+                        LinearProgressIndicator(
+                            progress = { ecoProgress.coerceIn(0.12f, 1f) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(8.dp)
+                                .clip(RoundedCornerShape(999.dp)),
+                            color = NusantaraColors.SecondaryTeal,
+                            trackColor = NusantaraColors.EcoTint,
+                            strokeCap = StrokeCap.Round,
+                        )
+                    }
+                } else {
                 Row(
                     modifier = Modifier.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -679,6 +745,7 @@ fun HomeScreen(
                         )
                     }
                 }
+                }
             }
 
             // GoSafe Active Shield Strip + Readiness Score (SCR-01)
@@ -755,13 +822,15 @@ fun HomeScreen(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (spec.stackDenseRow) 6.dp else 10.dp),
             ) {
+                val tileBoxSize = if (spec.stackDenseRow) 56.dp else 64.dp
                 SuperAppServiceTile(
                     label = "GoRide",
                     icon = Icons.Filled.TwoWheeler,
                     tileTint = NusantaraColors.PrimaryTint,
                     iconColor = NusantaraColors.PrimaryInk,
+                    boxSize = tileBoxSize,
                     onClick = { onSelectService(ServiceType.GORIDE, null) },
                     modifier = Modifier.weight(1f),
                 )
@@ -770,6 +839,7 @@ fun HomeScreen(
                     icon = Icons.Filled.DirectionsCar,
                     tileTint = NusantaraColors.PrimaryTint,
                     iconColor = NusantaraColors.PrimaryInk,
+                    boxSize = tileBoxSize,
                     onClick = { onSelectService(ServiceType.GOCAR, null) },
                     modifier = Modifier.weight(1f),
                 )
@@ -778,6 +848,7 @@ fun HomeScreen(
                     icon = Icons.Filled.Groups,
                     tileTint = NusantaraColors.InfoTint,
                     iconColor = NusantaraColors.TertiaryInk,
+                    boxSize = tileBoxSize,
                     badge = "Hemat 40%",
                     badgeColor = NusantaraColors.AlertRedFilled,
                     onClick = onOpenGoBareng,
@@ -788,6 +859,7 @@ fun HomeScreen(
                     icon = Icons.Filled.Commute,
                     tileTint = NusantaraColors.InfoTint,
                     iconColor = NusantaraColors.TertiaryInk,
+                    boxSize = tileBoxSize,
                     badge = "Anti-Surge",
                     badgeColor = NusantaraColors.PrimaryFilled,
                     onClick = onOpenCommute,
@@ -834,7 +906,7 @@ fun HomeScreen(
                     Surface(
                         onClick = { onApplyPromo(voucher) },
                         modifier = Modifier
-                            .width(232.dp)
+                            .width(spec.promoCardWidthDp.dp)
                             .tactilePressScale(0.97f),
                         shape = RoundedCornerShape(18.dp),
                         color = cardColor,
@@ -986,27 +1058,59 @@ fun HomeScreen(
                 }
             }
 
-            QuickCommuteRouteCard(
-                title = "Kantor: SCBD Tower 2",
-                meta = "Est. 18 mnt • GoBareng",
-                priceText = "Rp 27.000",
-                strikePrice = "Rp 42.000",
-                badgeText = "Hemat 35%",
-                badgeBg = NusantaraColors.InfoTint,
-                badgeFg = NusantaraColors.TertiaryBlue,
-                onClick = onOpenGoBareng,
-            )
+            if (spec.useTwoColumnCards) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        QuickCommuteRouteCard(
+                            title = "Kantor: SCBD Tower 2",
+                            meta = "Est. 18 mnt • GoBareng",
+                            priceText = "Rp 27.000",
+                            strikePrice = "Rp 42.000",
+                            badgeText = "Hemat 35%",
+                            badgeBg = NusantaraColors.InfoTint,
+                            badgeFg = NusantaraColors.TertiaryInk,
+                            onClick = onOpenGoBareng,
+                        )
+                    }
+                    Box(modifier = Modifier.weight(1f)) {
+                        QuickCommuteRouteCard(
+                            title = "Stasiun MRT Fatmawati",
+                            meta = "Est. 11 mnt • GoGreen EV",
+                            priceText = "Rp 24.000",
+                            strikePrice = null,
+                            badgeText = "+50 Eco-Pts",
+                            badgeBg = NusantaraColors.EcoTint,
+                            badgeFg = NusantaraColors.SecondaryInk,
+                            onClick = { onSelectService(ServiceType.GOGREEN_EV, "Stasiun MRT Fatmawati") },
+                        )
+                    }
+                }
+            } else {
+                QuickCommuteRouteCard(
+                    title = "Kantor: SCBD Tower 2",
+                    meta = "Est. 18 mnt • GoBareng",
+                    priceText = "Rp 27.000",
+                    strikePrice = "Rp 42.000",
+                    badgeText = "Hemat 35%",
+                    badgeBg = NusantaraColors.InfoTint,
+                    badgeFg = NusantaraColors.TertiaryInk,
+                    onClick = onOpenGoBareng,
+                )
 
-            QuickCommuteRouteCard(
-                title = "Stasiun MRT Fatmawati",
-                meta = "Est. 11 mnt • GoGreen EV",
-                priceText = "Rp 24.000",
-                strikePrice = null,
-                badgeText = "+50 Eco-Pts",
-                badgeBg = NusantaraColors.EcoTint,
-                badgeFg = NusantaraColors.SecondaryTeal,
-                onClick = { onSelectService(ServiceType.GOGREEN_EV, "Stasiun MRT Fatmawati") },
-            )
+                QuickCommuteRouteCard(
+                    title = "Stasiun MRT Fatmawati",
+                    meta = "Est. 11 mnt • GoGreen EV",
+                    priceText = "Rp 24.000",
+                    strikePrice = null,
+                    badgeText = "+50 Eco-Pts",
+                    badgeBg = NusantaraColors.EcoTint,
+                    badgeFg = NusantaraColors.SecondaryInk,
+                    onClick = { onSelectService(ServiceType.GOGREEN_EV, "Stasiun MRT Fatmawati") },
+                )
+            }
 
             // Low-Signal Mode Quick Banner
             Surface(
@@ -1046,6 +1150,7 @@ fun HomeScreen(
                     }
                 }
             }
+        }
         }
     }
 
@@ -1257,6 +1362,7 @@ private fun SuperAppServiceTile(
     iconColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    boxSize: androidx.compose.ui.unit.Dp = 64.dp,
     badge: String? = null,
     badgeColor: Color = NusantaraColors.PrimaryFilled,
 ) {
@@ -1266,13 +1372,13 @@ private fun SuperAppServiceTile(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Box(
-            modifier = Modifier.height(74.dp),
+            modifier = Modifier.height(boxSize + 10.dp),
             contentAlignment = Alignment.BottomCenter,
         ) {
             Surface(
                 onClick = onClick,
                 modifier = Modifier
-                    .size(64.dp)
+                    .size(boxSize)
                     .tactilePressScale(0.94f),
                 shape = RoundedCornerShape(20.dp),
                 color = tileTint,
@@ -1284,7 +1390,7 @@ private fun SuperAppServiceTile(
                         imageVector = icon,
                         contentDescription = "Layanan $label",
                         tint = iconColor,
-                        modifier = Modifier.size(28.dp),
+                        modifier = Modifier.size(if (boxSize < 60.dp) 24.dp else 28.dp),
                     )
                 }
             }

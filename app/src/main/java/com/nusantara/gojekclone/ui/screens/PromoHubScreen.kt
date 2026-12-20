@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -53,6 +54,7 @@ import com.nusantara.gojekclone.domain.rules.SafetyAndOfflineRules
 import com.nusantara.gojekclone.ui.components.AppTopBar
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
 import com.nusantara.gojekclone.ui.components.SegmentedPillBar
+import com.nusantara.gojekclone.ui.components.rememberResponsiveSpec
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import kotlinx.coroutines.launch
 
@@ -67,6 +69,7 @@ fun PromoHubScreen(
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val spec = rememberResponsiveSpec()
     var selectedTab by remember { mutableIntStateOf(0) }
 
     val allPromos = remember { SafetyAndOfflineRules.PROMO_CATALOG + SafetyAndOfflineRules.BONUS_PROMOS }
@@ -90,11 +93,18 @@ fun PromoHubScreen(
         ) {
             AppTopBar(title = "Promo & Voucher Saya", onBack = onBack)
 
-            Column(
+            Box(
                 modifier = Modifier
                     .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = spec.maxContentWidthDp.dp)
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
+                    .padding(horizontal = spec.horizontalPaddingDp.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 SegmentedPillBar(
@@ -264,6 +274,7 @@ fun PromoHubScreen(
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
+            }
             }
         }
 

@@ -61,6 +61,7 @@ import com.nusantara.gojekclone.ui.components.DriverProfileCard
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
 import com.nusantara.gojekclone.ui.components.Formatters
 import com.nusantara.gojekclone.ui.components.RouteVectorCanvas
+import com.nusantara.gojekclone.ui.components.rememberResponsiveSpec
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import kotlinx.coroutines.launch
 
@@ -81,6 +82,7 @@ fun GoBarengTrackingScreen(
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     val signalState by repository.signalState.collectAsState()
+    val spec = rememberResponsiveSpec()
     var showDriverDetail by remember { mutableStateOf(false) }
 
     if (booking == null) {
@@ -120,7 +122,7 @@ fun GoBarengTrackingScreen(
                 currentPosition = activeTrip?.currentLocation ?: carpoolCorridor[1],
                 deviationKm = activeTrip?.deviationKm ?: 0.0,
                 isSosActive = false,
-                height = 250.dp,
+                height = spec.carpoolMapHeightDp.dp,
                 vehiclePlate = booking.driver.vehiclePlate,
                 topLeftPillText = "+${booking.estimatedDetourMin} mnt",
                 showCornerRadius = false,

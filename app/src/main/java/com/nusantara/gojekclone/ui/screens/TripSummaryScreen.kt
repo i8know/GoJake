@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -73,6 +74,7 @@ import com.nusantara.gojekclone.ui.components.DriverProfileCard
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
 import com.nusantara.gojekclone.ui.components.Formatters
 import com.nusantara.gojekclone.ui.components.ReceiptDashedDivider
+import com.nusantara.gojekclone.ui.components.rememberResponsiveSpec
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import kotlinx.coroutines.launch
 
@@ -91,6 +93,7 @@ fun TripSummaryScreen(
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val spec = rememberResponsiveSpec()
 
     var rating by remember { mutableIntStateOf(5) }
     var selectedTipAmount by remember(summary?.trip?.tripId) { mutableIntStateOf(0) }
@@ -101,16 +104,21 @@ fun TripSummaryScreen(
         )
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(NusantaraColors.ScreenBg)
+            .background(NusantaraColors.ScreenBg),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .widthIn(max = spec.maxContentWidthDp.dp)
             .statusBarsPadding()
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(horizontal = spec.horizontalPaddingDp.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(spec.sectionGapDp.dp),
     ) {
         if (summary == null) {
             EmptyStateCard(

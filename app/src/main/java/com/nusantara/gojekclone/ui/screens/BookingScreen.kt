@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -53,6 +54,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -94,6 +96,7 @@ import com.nusantara.gojekclone.ui.components.RouteVectorCanvas
 import com.nusantara.gojekclone.ui.components.SearchingDriverOverlay
 import com.nusantara.gojekclone.ui.components.SheetDragHandle
 import com.nusantara.gojekclone.ui.components.paymentMethodIcon
+import com.nusantara.gojekclone.ui.components.rememberResponsiveSpec
 import com.nusantara.gojekclone.ui.components.tactilePressScale
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import kotlinx.coroutines.delay
@@ -118,6 +121,10 @@ fun BookingScreen(
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val spec = rememberResponsiveSpec()
+    val hPad = spec.horizontalPaddingDp.dp
+    val mapHeroHeight = spec.bookingMapHeightDp.dp
+    val sheetOverlapTop = (spec.bookingMapHeightDp - 34).coerceAtLeast(136).dp
     val prefilledPromo = remember(initialPromoCode) {
         SafetyAndOfflineRules.findPromoByCode(initialPromoCode.orEmpty())
     }
@@ -216,28 +223,17 @@ fun BookingScreen(
         onTripStarted()
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(NusantaraColors.Canvas)
-            .navigationBarsPadding(),
-    ) {
-        // Layered Map Hero + Overlapping Rounded Bottom Sheet (SCR-02)
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-        ) {
+    val mapHeroBlock: @Composable (Boolean) -> Unit = { fillHeight ->
+        Box(modifier = if (fillHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth()) {
             RouteVectorCanvas(
                 plannedCorridor = dynamicCorridor,
                 currentPosition = originPlace.coords,
                 deviationKm = 0.0,
                 isSosActive = false,
-                height = 264.dp,
+                height = if (fillHeight) null else mapHeroHeight,
                 topLeftPillText = "${String.format("%.1f", distanceKm)} km",
                 showCornerRadius = false,
-                bottomOverlayPadding = 42.dp,
+                bottomOverlayPadding = if (fillHeight) 14.dp else 42.dp,
                 useLiteCanvas = signalState.recommendLiteMode || !signalState.isConnected,
                 hasFloatingBackButton = true,
                 stopoverPoint = stopoverPlace?.coords,
@@ -278,23 +274,22 @@ fun BookingScreen(
                     )
                 }
             }
+        }
+    }
 
-            Surface(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = 228.dp),
-                shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
-                color = NusantaraColors.Canvas,
-                shadowElevation = 10.dp,
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    SheetDragHandle()
+    val bookingFormColumn: @Composable () -> Unit = {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = hPad, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (!spec.useSplitMapLayout) {
+                SheetDragHandle()
+            } else {
+                Spacer(modifier = Modifier.height(6.dp))
+            }
 
                     if (signalState.recommendLiteMode || !signalState.isConnected) {
                         NetworkBanner(
@@ -700,18 +695,17 @@ fun BookingScreen(
                 }
 
                 Spacer(modifier = Modifier.height(6.dp))
-                }
-            }
         }
+    }
 
-        // Sticky Bottom Checkout Bar: Payment + Promo Selector + CTA
+    val stickyCheckoutBar: @Composable () -> Unit = {
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = NusantaraColors.Canvas,
             shadowElevation = 10.dp,
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                modifier = Modifier.padding(horizontal = hPad, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 HorizontalDivider(thickness = 1.dp, color = NusantaraColors.Border)
@@ -941,6 +935,62 @@ fun BookingScreen(
             }
         }
     }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (spec.useSplitMapLayout) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(NusantaraColors.Canvas)
+                    .navigationBarsPadding(),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1.05f)
+                        .fillMaxHeight(),
+                ) {
+                    mapHeroBlock(true)
+                }
+                VerticalDivider(thickness = 1.dp, color = NusantaraColors.Border)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .statusBarsPadding(),
+                ) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        bookingFormColumn()
+                    }
+                    stickyCheckoutBar()
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(NusantaraColors.Canvas)
+                    .navigationBarsPadding(),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                ) {
+                    mapHeroBlock(false)
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(top = sheetOverlapTop),
+                        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+                        color = NusantaraColors.Canvas,
+                        shadowElevation = 10.dp,
+                    ) {
+                        bookingFormColumn()
+                    }
+                }
+                stickyCheckoutBar()
+            }
+        }
 
     if (searchingDriver) {
         SearchingDriverOverlay(

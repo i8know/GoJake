@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -85,6 +86,7 @@ import com.nusantara.gojekclone.ui.components.EmptyStateCard
 import com.nusantara.gojekclone.ui.components.ErrorStateCard
 import com.nusantara.gojekclone.ui.components.PlacePickerSheet
 import com.nusantara.gojekclone.ui.components.SegmentedPillBar
+import com.nusantara.gojekclone.ui.components.rememberResponsiveSpec
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import kotlinx.coroutines.launch
 
@@ -115,6 +117,7 @@ fun ProfileScreen(
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val spec = rememberResponsiveSpec()
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var relation by remember { mutableStateOf("Keluarga") }
@@ -126,14 +129,19 @@ fun ProfileScreen(
     val displayName = userProfilePrefs.displayName.ifBlank { authState.fullName ?: "Pengguna GoJake" }
     val initials = displayName.split(" ").take(2).mapNotNull { it.firstOrNull() }.joinToString("").uppercase().ifEmpty { "GJ" }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(NusantaraColors.ScreenBg)
+            .background(NusantaraColors.ScreenBg),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .widthIn(max = spec.maxContentWidthDp.dp)
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(horizontal = spec.horizontalPaddingDp.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(spec.sectionGapDp.dp),
     ) {
         Text(text = "Profil & Keamanan", style = MaterialTheme.typography.headlineMedium)
 

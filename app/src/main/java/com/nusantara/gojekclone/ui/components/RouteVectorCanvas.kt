@@ -65,7 +65,7 @@ fun RouteVectorCanvas(
     deviationKm: Double,
     isSosActive: Boolean,
     modifier: Modifier = Modifier,
-    height: Dp = 240.dp,
+    height: Dp? = 240.dp,
     vehiclePlate: String? = null,
     topLeftPillText: String? = null,
     showCornerRadius: Boolean = true,
@@ -104,7 +104,7 @@ fun RouteVectorCanvas(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(height)
+            .then(if (height != null) Modifier.height(height) else Modifier.fillMaxSize())
             .semantics {
                 contentDescription = "Peta koridor rute Jakarta, status $statusBadgeText"
             },

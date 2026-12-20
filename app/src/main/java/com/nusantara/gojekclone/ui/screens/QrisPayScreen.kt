@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -62,6 +63,7 @@ import com.nusantara.gojekclone.ui.components.ErrorStateCard
 import com.nusantara.gojekclone.ui.components.Formatters
 import com.nusantara.gojekclone.ui.components.GoPayPinSheet
 import com.nusantara.gojekclone.ui.components.ReceiptDashedDivider
+import com.nusantara.gojekclone.ui.components.rememberResponsiveSpec
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 
 @Composable
@@ -74,6 +76,7 @@ fun QrisPayScreen(
     onOpenGoPayTopUp: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
+    val spec = rememberResponsiveSpec()
     var selectedMerchant by remember { mutableStateOf(HelpAndQrisRules.QRIS_MERCHANTS.first()) }
     var amountText by remember { mutableStateOf(selectedMerchant.defaultAmount.toString()) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -92,12 +95,19 @@ fun QrisPayScreen(
     ) {
         AppTopBar(title = "Bayar QRIS", onBack = onBack)
 
-        Column(
+        Box(
             modifier = Modifier
                 .weight(1f)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = spec.maxContentWidthDp.dp)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .padding(horizontal = spec.horizontalPaddingDp.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(spec.sectionGapDp.dp),
         ) {
             val receipt = paidReceipt
             if (receipt != null) {
@@ -390,6 +400,7 @@ fun QrisPayScreen(
             }
 
             Spacer(modifier = Modifier.height(8.dp))
+        }
         }
     }
 

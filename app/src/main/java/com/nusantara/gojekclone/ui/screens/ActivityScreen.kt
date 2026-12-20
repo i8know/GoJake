@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -72,6 +73,7 @@ import com.nusantara.gojekclone.ui.components.Formatters
 import com.nusantara.gojekclone.ui.components.ReceiptDashedDivider
 import com.nusantara.gojekclone.ui.components.RouteTimelineCard
 import com.nusantara.gojekclone.ui.components.paymentMethodIcon
+import com.nusantara.gojekclone.ui.components.rememberResponsiveSpec
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 
 @Composable
@@ -84,6 +86,7 @@ fun ActivityScreen(
 ) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
+    val spec = rememberResponsiveSpec()
     var selectedFilter by remember { mutableStateOf<ServiceType?>(null) }
     var selectedPaymentFilter by remember { mutableStateOf<PaymentMethod?>(null) }
     var searchQuery by remember { mutableStateOf("") }
@@ -120,11 +123,18 @@ fun ActivityScreen(
     ) {
         AppTopBar(title = "Riwayat Perjalanan", onBack = onBack)
 
-        Column(
+        Box(
             modifier = Modifier
                 .weight(1f)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = spec.maxContentWidthDp.dp)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(horizontal = spec.horizontalPaddingDp.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // Expense & Mobility Summary Card
@@ -348,6 +358,7 @@ fun ActivityScreen(
             }
 
             Spacer(modifier = Modifier.height(8.dp))
+        }
         }
     }
 

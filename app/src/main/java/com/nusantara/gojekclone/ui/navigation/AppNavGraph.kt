@@ -14,6 +14,9 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -33,8 +36,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -59,6 +66,7 @@ import com.nusantara.gojekclone.domain.model.SyncState
 import com.nusantara.gojekclone.domain.rules.GoPayWalletRules
 import com.nusantara.gojekclone.domain.rules.JakartaPlaces
 import com.nusantara.gojekclone.domain.rules.NotificationRules
+import com.nusantara.gojekclone.ui.components.rememberResponsiveSpec
 import com.nusantara.gojekclone.ui.screens.ActiveTripScreen
 import com.nusantara.gojekclone.ui.screens.ActivityScreen
 import com.nusantara.gojekclone.ui.screens.BookingScreen
@@ -187,7 +195,10 @@ fun AppNavGraph(
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val showBottomBar = currentRoute in setOf(Routes.HOME, Routes.COMMUTE, Routes.GOGREEN, Routes.PROFILE)
+    val showMainNav = currentRoute in setOf(Routes.HOME, Routes.COMMUTE, Routes.GOGREEN, Routes.PROFILE)
+    val responsive = rememberResponsiveSpec()
+    val showBottomBar = showMainNav && !responsive.useNavigationRail
+    val showNavRail = showMainNav && responsive.useNavigationRail
 
     LaunchedEffect(incomingGuardianToken) {
         val token = incomingGuardianToken?.trim().orEmpty()
@@ -269,12 +280,72 @@ fun AppNavGraph(
         },
     ) { innerPadding ->
         val mainTabRoutes = setOf(Routes.HOME, Routes.COMMUTE, Routes.GOGREEN, Routes.PROFILE)
-        Box(
+        Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .then(if (showBottomBar) Modifier.statusBarsPadding() else Modifier),
+                .padding(innerPadding),
         ) {
+            if (showNavRail) {
+                NavigationRail(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .statusBarsPadding()
+                        .navigationBarsPadding(),
+                    containerColor = NusantaraColors.Canvas,
+                ) {
+                    Spacer(modifier = Modifier.weight(0.4f))
+                    MAIN_TABS.forEach { tab ->
+                        val selected = currentRoute == tab.route
+                        val iconScale by animateFloatAsState(
+                            targetValue = if (selected) 1.12f else 1f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessMedium,
+                            ),
+                            label = "railIconScale_${tab.route}",
+                        )
+                        NavigationRailItem(
+                            selected = selected,
+                            onClick = {
+                                if (!selected) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    navController.navigate(tab.route) {
+                                        popUpTo(Routes.HOME) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                }
+                            },
+                            icon = {
+                                Icon(
+                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                    contentDescription = tab.label,
+                                    modifier = Modifier.scale(iconScale),
+                                )
+                            },
+                            label = {
+                                Text(text = tab.label, style = MaterialTheme.typography.labelSmall)
+                            },
+                            colors = NavigationRailItemDefaults.colors(
+                                selectedIconColor = NusantaraColors.PrimaryInk,
+                                selectedTextColor = NusantaraColors.PrimaryInk,
+                                unselectedIconColor = NusantaraColors.TextSecondary,
+                                unselectedTextColor = NusantaraColors.TextSecondary,
+                                indicatorColor = NusantaraColors.PrimaryTint,
+                            ),
+                        )
+                    }
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+                VerticalDivider(thickness = 1.dp, color = NusantaraColors.Border)
+            }
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .then(if (showMainNav) Modifier.statusBarsPadding() else Modifier),
+            ) {
             NavHost(
                 navController = navController,
                 startDestination = startDestination,
@@ -681,6 +752,7 @@ fun AppNavGraph(
                         },
                     )
                 }
+            }
             }
         }
     }

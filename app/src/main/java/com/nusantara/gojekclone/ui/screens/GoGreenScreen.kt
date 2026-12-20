@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -70,6 +71,7 @@ import com.nusantara.gojekclone.domain.rules.TripControlAndMissionRules
 import com.nusantara.gojekclone.ui.components.EmptyStateCard
 import com.nusantara.gojekclone.ui.components.ErrorStateCard
 import com.nusantara.gojekclone.ui.components.SegmentedPillBar
+import com.nusantara.gojekclone.ui.components.rememberResponsiveSpec
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import java.util.UUID
 import kotlinx.coroutines.launch
@@ -85,6 +87,7 @@ fun GoGreenScreen(
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val spec = rememberResponsiveSpec()
     var selectedTab by remember { mutableIntStateOf(0) } // 0 = Misi, 1 = Tukar Poin, 2 = Riwayat
     var errorNotice by remember { mutableStateOf<String?>(null) }
     var busyRewardId by remember { mutableStateOf<String?>(null) }
@@ -105,14 +108,19 @@ fun GoGreenScreen(
         listOf(0.8f, 1.1f, 1.3f, wallet.totalCo2Kg.toFloat().coerceIn(0.6f, 3.0f))
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(NusantaraColors.ScreenBg)
+            .background(NusantaraColors.ScreenBg),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .widthIn(max = spec.maxContentWidthDp.dp)
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(horizontal = spec.horizontalPaddingDp.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(spec.sectionGapDp.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),

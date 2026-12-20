@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -62,6 +63,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -106,6 +108,7 @@ import com.nusantara.gojekclone.ui.components.RouteDeviationDialog
 import com.nusantara.gojekclone.ui.components.RouteTimelineCard
 import com.nusantara.gojekclone.ui.components.RouteVectorCanvas
 import com.nusantara.gojekclone.ui.components.SheetDragHandle
+import com.nusantara.gojekclone.ui.components.rememberResponsiveSpec
 import com.nusantara.gojekclone.ui.theme.NusantaraColors
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.delay
@@ -131,6 +134,10 @@ fun ActiveTripScreen(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val signalState by repository.signalState.collectAsState()
+    val spec = rememberResponsiveSpec()
+    val hPad = spec.horizontalPaddingDp.dp
+    val mapHeroHeight = spec.activeTripMapHeightDp.dp
+    val sheetOverlapTop = (spec.activeTripMapHeightDp - 30).coerceAtLeast(144).dp
 
     var locationGranted by remember {
         mutableStateOf(
@@ -324,107 +331,92 @@ fun ActiveTripScreen(
         progress = simProgress,
     )
 
-    Box(modifier = Modifier.fillMaxSize()) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(NusantaraColors.Canvas)
-            .navigationBarsPadding(),
-    ) {
-        // Layered Map Hero + Overlapping Live Ride Sheet (SCR-03)
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-        ) {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                RouteVectorCanvas(
-                    plannedCorridor = activeCorridor,
-                    currentPosition = activeTrip.currentLocation,
-                    deviationKm = activeTrip.deviationKm,
-                    isSosActive = sosOpen,
-                    height = 288.dp,
-                    vehiclePlate = activeTrip.driver.vehiclePlate,
-                    topLeftPillText = "${activeTrip.speedKmh} km/j • ${String.format("%.1f", activeTrip.remainingKm)} km",
-                    showCornerRadius = false,
-                    bottomOverlayPadding = 38.dp,
-                    useLiteCanvas = signalState.recommendLiteMode || !signalState.isConnected,
-                    hasFloatingBackButton = true,
-                    stopoverPoint = activeStopoverCoords,
-                )
+    val tripMapBlock: @Composable (Boolean) -> Unit = { fillHeight ->
+        Box(modifier = if (fillHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth()) {
+            RouteVectorCanvas(
+                plannedCorridor = activeCorridor,
+                currentPosition = activeTrip.currentLocation,
+                deviationKm = activeTrip.deviationKm,
+                isSosActive = sosOpen,
+                height = if (fillHeight) null else mapHeroHeight,
+                vehiclePlate = activeTrip.driver.vehiclePlate,
+                topLeftPillText = "${activeTrip.speedKmh} km/j • ${String.format("%.1f", activeTrip.remainingKm)} km",
+                showCornerRadius = false,
+                bottomOverlayPadding = if (fillHeight) 14.dp else 38.dp,
+                useLiteCanvas = signalState.recommendLiteMode || !signalState.isConnected,
+                hasFloatingBackButton = true,
+                stopoverPoint = activeStopoverCoords,
+            )
 
-                Surface(
-                    modifier = Modifier
-                        .statusBarsPadding()
-                        .padding(12.dp)
-                        .size(44.dp),
-                    shape = CircleShape,
-                    color = NusantaraColors.Canvas,
-                    shadowElevation = 4.dp,
-                ) {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Kembali ke Beranda",
-                            tint = NusantaraColors.TextPrimary,
-                        )
-                    }
-                }
-
-                // Floating Live Guardian quick pill positioned clear of sheet overlap
-                Surface(
-                    onClick = {
-                        NativeIntents.shareLiveGuardianLink(
-                            context = context,
-                            shareToken = activeTrip.shareToken,
-                            driverName = activeTrip.driver.name,
-                            vehiclePlate = activeTrip.driver.vehiclePlate,
-                        )
-                    },
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 12.dp, bottom = 36.dp),
-                    shape = RoundedCornerShape(999.dp),
-                    color = NusantaraColors.Canvas,
-                    shadowElevation = 4.dp,
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Share,
-                            contentDescription = null,
-                            tint = NusantaraColors.PrimaryInk,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Text(
-                            text = "Bagikan Guardian ($emergencyContactCount)",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = NusantaraColors.TextPrimary,
-                        )
-                    }
+            Surface(
+                modifier = Modifier
+                    .statusBarsPadding()
+                    .padding(12.dp)
+                    .size(44.dp),
+                shape = CircleShape,
+                color = NusantaraColors.Canvas,
+                shadowElevation = 4.dp,
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Kembali ke Beranda",
+                        tint = NusantaraColors.TextPrimary,
+                    )
                 }
             }
 
-            // Overlapping Rounded Ride Sheet
+            // Floating Live Guardian quick pill positioned clear of sheet overlap
             Surface(
+                onClick = {
+                    NativeIntents.shareLiveGuardianLink(
+                        context = context,
+                        shareToken = activeTrip.shareToken,
+                        driverName = activeTrip.driver.name,
+                        vehiclePlate = activeTrip.driver.vehiclePlate,
+                    )
+                },
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = 258.dp),
-                shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 12.dp, bottom = if (fillHeight) 14.dp else 36.dp),
+                shape = RoundedCornerShape(999.dp),
                 color = NusantaraColors.Canvas,
-                shadowElevation = 10.dp,
+                shadowElevation = 4.dp,
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    SheetDragHandle()
+                    Icon(
+                        imageVector = Icons.Filled.Share,
+                        contentDescription = null,
+                        tint = NusantaraColors.PrimaryInk,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = "Bagikan Guardian ($emergencyContactCount)",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = NusantaraColors.TextPrimary,
+                    )
+                }
+            }
+        }
+    }
+
+    val tripControlsColumn: @Composable () -> Unit = {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = hPad),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (!spec.useSplitMapLayout) {
+                SheetDragHandle()
+            } else {
+                Spacer(modifier = Modifier.height(10.dp))
+            }
 
                     // Green ETA Banner with Live Trip Progress (SCR-03)
                     Surface(
@@ -548,58 +540,120 @@ fun ActiveTripScreen(
                 },
             )
 
-            // 4 Tactile Quick Action Tiles: Chat, Hotline, Bagikan, Guardian (SCR-03)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                TripQuickActionTile(
-                    title = "Chat",
-                    subtitle = if (unreadChatCount > 0) "$unreadChatCount baru" else "Mitra",
-                    icon = Icons.Filled.ChatBubble,
-                    tint = NusantaraColors.PrimaryInk,
-                    bg = NusantaraColors.PrimaryTint,
-                    badgeCount = unreadChatCount,
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onOpenDriverChat()
-                    },
-                    modifier = Modifier.weight(1f),
-                )
-                TripQuickActionTile(
-                    title = "Hotline",
-                    subtitle = "1193",
-                    icon = Icons.Filled.Call,
-                    tint = NusantaraColors.AlertInk,
-                    bg = NusantaraColors.AlertRedContainer,
-                    onClick = { NativeIntents.dialSatgasEmergency(context) },
-                    modifier = Modifier.weight(1f),
-                )
-                TripQuickActionTile(
-                    title = "Bagikan",
-                    subtitle = "Keluarga",
-                    icon = Icons.Filled.Share,
-                    tint = NusantaraColors.SecondaryInk,
-                    bg = NusantaraColors.EcoTint,
-                    onClick = {
-                        NativeIntents.shareLiveGuardianLink(
-                            context = context,
-                            shareToken = activeTrip.shareToken,
-                            driverName = activeTrip.driver.name,
-                            vehiclePlate = activeTrip.driver.vehiclePlate,
+            // 4 Tactile Quick Action Tiles (reflows to 2x2 grid on narrow <360dp phones)
+            if (spec.stackDenseRow) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        TripQuickActionTile(
+                            title = "Chat",
+                            subtitle = if (unreadChatCount > 0) "$unreadChatCount baru" else "Mitra",
+                            icon = Icons.Filled.ChatBubble,
+                            tint = NusantaraColors.PrimaryInk,
+                            bg = NusantaraColors.PrimaryTint,
+                            badgeCount = unreadChatCount,
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onOpenDriverChat()
+                            },
+                            modifier = Modifier.weight(1f),
                         )
-                    },
-                    modifier = Modifier.weight(1f),
-                )
-                TripQuickActionTile(
-                    title = "Guardian",
-                    subtitle = "Live",
-                    icon = Icons.Filled.Visibility,
-                    tint = NusantaraColors.TertiaryInk,
-                    bg = NusantaraColors.InfoTint,
-                    onClick = { onOpenGuardianPreview(activeTrip.shareToken) },
-                    modifier = Modifier.weight(1f),
-                )
+                        TripQuickActionTile(
+                            title = "Hotline",
+                            subtitle = "1193",
+                            icon = Icons.Filled.Call,
+                            tint = NusantaraColors.AlertInk,
+                            bg = NusantaraColors.AlertRedContainer,
+                            onClick = { NativeIntents.dialSatgasEmergency(context) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        TripQuickActionTile(
+                            title = "Bagikan",
+                            subtitle = "Keluarga",
+                            icon = Icons.Filled.Share,
+                            tint = NusantaraColors.SecondaryInk,
+                            bg = NusantaraColors.EcoTint,
+                            onClick = {
+                                NativeIntents.shareLiveGuardianLink(
+                                    context = context,
+                                    shareToken = activeTrip.shareToken,
+                                    driverName = activeTrip.driver.name,
+                                    vehiclePlate = activeTrip.driver.vehiclePlate,
+                                )
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                        TripQuickActionTile(
+                            title = "Guardian",
+                            subtitle = "Live",
+                            icon = Icons.Filled.Visibility,
+                            tint = NusantaraColors.TertiaryInk,
+                            bg = NusantaraColors.InfoTint,
+                            onClick = { onOpenGuardianPreview(activeTrip.shareToken) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    TripQuickActionTile(
+                        title = "Chat",
+                        subtitle = if (unreadChatCount > 0) "$unreadChatCount baru" else "Mitra",
+                        icon = Icons.Filled.ChatBubble,
+                        tint = NusantaraColors.PrimaryInk,
+                        bg = NusantaraColors.PrimaryTint,
+                        badgeCount = unreadChatCount,
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onOpenDriverChat()
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    TripQuickActionTile(
+                        title = "Hotline",
+                        subtitle = "1193",
+                        icon = Icons.Filled.Call,
+                        tint = NusantaraColors.AlertInk,
+                        bg = NusantaraColors.AlertRedContainer,
+                        onClick = { NativeIntents.dialSatgasEmergency(context) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    TripQuickActionTile(
+                        title = "Bagikan",
+                        subtitle = "Keluarga",
+                        icon = Icons.Filled.Share,
+                        tint = NusantaraColors.SecondaryInk,
+                        bg = NusantaraColors.EcoTint,
+                        onClick = {
+                            NativeIntents.shareLiveGuardianLink(
+                                context = context,
+                                shareToken = activeTrip.shareToken,
+                                driverName = activeTrip.driver.name,
+                                vehiclePlate = activeTrip.driver.vehiclePlate,
+                            )
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    TripQuickActionTile(
+                        title = "Guardian",
+                        subtitle = "Live",
+                        icon = Icons.Filled.Visibility,
+                        tint = NusantaraColors.TertiaryInk,
+                        bg = NusantaraColors.InfoTint,
+                        onClick = { onOpenGuardianPreview(activeTrip.shareToken) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
 
             if (sosInProgress) {
@@ -920,11 +974,10 @@ fun ActiveTripScreen(
             }
 
             Spacer(modifier = Modifier.height(8.dp))
-                }
-            }
         }
+    }
 
-        // Sticky Bottom Action Bar: SOS 1-Ketuk & Complete Trip
+    val stickyTripActions: @Composable () -> Unit = {
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = NusantaraColors.Canvas,
@@ -933,7 +986,7 @@ fun ActiveTripScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = hPad, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Button(
@@ -979,6 +1032,62 @@ fun ActiveTripScreen(
             }
         }
     }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (spec.useSplitMapLayout) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(NusantaraColors.Canvas)
+                    .navigationBarsPadding(),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1.05f)
+                        .fillMaxHeight(),
+                ) {
+                    tripMapBlock(true)
+                }
+                VerticalDivider(thickness = 1.dp, color = NusantaraColors.Border)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .statusBarsPadding(),
+                ) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        tripControlsColumn()
+                    }
+                    stickyTripActions()
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(NusantaraColors.Canvas)
+                    .navigationBarsPadding(),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                ) {
+                    tripMapBlock(false)
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(top = sheetOverlapTop),
+                        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+                        color = NusantaraColors.Canvas,
+                        shadowElevation = 10.dp,
+                    ) {
+                        tripControlsColumn()
+                    }
+                }
+                stickyTripActions()
+            }
+        }
 
     SnackbarHost(
         hostState = snackbarHostState,

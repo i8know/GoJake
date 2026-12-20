@@ -14,8 +14,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.Lock
@@ -51,6 +54,8 @@ fun GoPayPinSheet(
     onDismiss: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
+    val spec = rememberResponsiveSpec()
+    val keyHeight = spec.pinKeyHeightDp.dp
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var entered by remember { mutableStateOf("") }
     var errorMsg by remember { mutableStateOf<String?>(null) }
@@ -77,13 +82,16 @@ fun GoPayPinSheet(
         containerColor = NusantaraColors.Canvas,
         shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
     ) {
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .widthIn(max = 460.dp)
+                .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .padding(start = 20.dp, end = 20.dp, bottom = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(if (spec.isShortHeight || spec.isLandscape) 8.dp else 12.dp),
         ) {
             Box(
                 modifier = Modifier
@@ -186,7 +194,7 @@ fun GoPayPinSheet(
                                         },
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(54.dp),
+                                            .height(keyHeight),
                                         shape = RoundedCornerShape(14.dp),
                                         color = NusantaraColors.SurfaceCard,
                                     ) {
@@ -209,7 +217,7 @@ fun GoPayPinSheet(
                                         },
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(54.dp),
+                                            .height(keyHeight),
                                         shape = RoundedCornerShape(14.dp),
                                         color = NusantaraColors.SurfaceCard,
                                     ) {
@@ -228,7 +236,7 @@ fun GoPayPinSheet(
                                         onClick = { pushDigit(key) },
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(54.dp),
+                                            .height(keyHeight),
                                         shape = RoundedCornerShape(14.dp),
                                         color = NusantaraColors.Canvas,
                                         border = BorderStroke(1.dp, NusantaraColors.Border),
@@ -247,6 +255,7 @@ fun GoPayPinSheet(
                     }
                 }
             }
+        }
         }
     }
 }

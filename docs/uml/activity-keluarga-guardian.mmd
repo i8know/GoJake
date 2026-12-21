@@ -1,0 +1,46 @@
+---
+title: Peta Aktivitas Keluarga / Guardian (Pemantauan Langsung)
+config:
+  theme: base
+  themeVariables:
+    background: "#ffffff"
+    lineColor: "#111827"
+    textColor: "#111827"
+    primaryColor: "#ffffff"
+    primaryBorderColor: "#111827"
+    primaryTextColor: "#111827"
+    secondaryColor: "#ffffff"
+    tertiaryColor: "#ffffff"
+    clusterBkg: "#ffffff"
+    clusterBorder: "#111827"
+---
+swimlane TB
+  subgraph guardian [Keluarga / Guardian]
+    S@{ shape: sm-circ, label: "" }
+    G1("Buka tautan Live Guardian\ndari penumpang")
+    G2("Pantau lokasi langsung\n& status perjalanan")
+  end
+
+  subgraph sistem [Sistem GoJake]
+    P1("Kirim token pelacakan\ntanpa login")
+    D1{" "}
+    P2("Tampilkan pesan tautan\ntidak valid / kedaluwarsa")
+    E1@{ shape: framed-circle, label: "" }
+    P3("Tampilkan peta, data mitra\n& tiket Satgas 1193")
+    D2{" "}
+    P4("Tampilkan status\nperjalanan aman")
+    E2@{ shape: framed-circle, label: "" }
+  end
+
+  subgraph cloud [Supabase Cloud]
+    C1("Verifikasi token &\nmasa retensi 30 hari")
+    C2("Kirim data perjalanan\n& lokasi real-time")
+  end
+
+  S --> G1 --> P1 --> C1 --> D1
+  D1 -->|Tidak valid| P2 --> E1
+  D1 -->|Valid| C2 --> P3 --> G2 --> D2
+  D2 -->|Masih berlangsung| C2
+  D2 -->|Status selesai / aman| P4 --> E2
+
+  style S fill:#111827,stroke:#111827

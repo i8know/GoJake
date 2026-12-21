@@ -1,0 +1,55 @@
+---
+title: Peta Aktivitas Penumpang (Pemesanan, GoSafe & GoGreen)
+config:
+  theme: base
+  themeVariables:
+    background: "#ffffff"
+    lineColor: "#111827"
+    textColor: "#111827"
+    primaryColor: "#ffffff"
+    primaryBorderColor: "#111827"
+    primaryTextColor: "#111827"
+    secondaryColor: "#ffffff"
+    tertiaryColor: "#ffffff"
+    clusterBkg: "#ffffff"
+    clusterBorder: "#111827"
+---
+swimlane TB
+  subgraph penumpang [Penumpang]
+    S@{ shape: sm-circ, label: "" }
+    U1("Pilih layanan, tujuan,\npromo & metode bayar")
+    D2{" "}
+    E1@{ shape: framed-circle, label: "" }
+    U2("Aktifkan darurat\nGoSafe SOS")
+  end
+
+  subgraph sistem [Sistem GoJake]
+    P1("Validasi tarif, promo\n& saldo GoPay")
+    D1{" "}
+    P2("Tampilkan pesan validasi\natau arahkan isi saldo")
+    P3("Buat perjalanan aktif &\npantau posisi GPS")
+    D3{" "}
+    P5("Rekam & enkripsi audio\nkabin AES-256")
+    M1{" "}
+    P6("Selesaikan perjalanan &\nhitung hemat CO2 / poin")
+    P7("Tampilkan ringkasan\nperjalanan & Eco-Points")
+    E2@{ shape: framed-circle, label: "" }
+  end
+
+  subgraph eksternal [Supabase & Satgas 1193]
+    X1("Simpan alert, kirim tautan\nGuardian & panggil 1193")
+    X2("Simpan riwayat perjalanan\n& dompet Eco-Points")
+  end
+
+  S --> U1 --> P1 --> D1
+  D1 -->|Tidak| P2 --> U1
+  D1 -->|Ya| P3 --> D2
+
+  D2 -->|Batal| E1
+  D2 -->|Lanjut| D3
+
+  D3 -->|Normal| M1
+  D3 -->|SOS / Deviasi| U2 --> P5 --> X1 --> M1
+  M1 --> P6 --> X2 --> P7 --> E2
+
+  style S fill:#111827,stroke:#111827

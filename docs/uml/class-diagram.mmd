@@ -1,0 +1,82 @@
+---
+config:
+  theme: neutral
+---
+classDiagram
+    direction TB
+
+    class GoJakeRepository {
+        +StateFlow~AuthSessionState~ authState
+        +StateFlow~TripRecord~ activeTrip
+        +StateFlow~SignalSnapshot~ signalState
+        +createTrip(origin, dest, serviceType) TripRecord
+        +triggerGoSafeSos(triggerType, captureAudio) SafetyAlertRecord
+        +enqueueOfflineOrder(origin, dest, token) OfflineEnqueueResult
+        +completeActiveTrip() CompletedTripSummary
+        +redeemEcoReward(reward, key) EcoRedeemOutcome
+    }
+
+    class SupabaseGateway {
+        +Boolean isConfigured
+        +signInWithPassword(email, password) RemoteActionResult
+        +uploadEncryptedAudio(userId, alertId, bytes) String
+        +persistSafetyAlert(userId, alert) Boolean
+        +syncOfflineOrder(userId, item) Boolean
+        +fetchPublicGuardianSnapshot(token) GuardianSnapshot
+        +redeemEcoPointsAtomic(rewardId, points, version) RemoteRedeemResult
+    }
+
+    class GoJakeDatabase {
+        <<abstract>>
+        +localTripDao() LocalTripDao
+        +safetyAlertDao() SafetyAlertDao
+        +offlineOrderDao() OfflineOrderDao
+        +ecoDao() EcoDao
+    }
+
+    class AudioEncryptor {
+        -SecretKeyProvider keyProvider
+        +encrypt(plainBytes) EncryptedAudioResult
+        +decrypt(encryptedBytes) ByteArray
+    }
+
+    class TripRecord {
+        +String tripId
+        +DriverInfo driver
+        +ServiceType serviceType
+        +VehiclePower vehiclePower
+        +Int finalFare
+        +String status
+        +String shareToken
+    }
+
+    class SafetyAlertRecord {
+        +String alertId
+        +String tripId
+        +SafetyTriggerType triggerType
+        +SafetyAlertStatus status
+        +String encryptedAudioHash
+        +String satgasTicketId
+    }
+
+    class OfflineOrderItem {
+        +String queueId
+        +String idempotencyToken
+        +Int payloadBytes
+        +FallbackChannel fallbackChannel
+        +SyncState syncState
+    }
+
+    class EcoPointWallet {
+        +Int pointBalance
+        +Double totalCo2Kg
+        +Int version
+    }
+
+    GoJakeRepository "1" --> "1" SupabaseGateway : sinkronisasi cloud
+    GoJakeRepository "1" --> "1" GoJakeDatabase : simpan lokal Room
+    GoJakeRepository "1" --> "1" AudioEncryptor : enkripsi AES-256
+    GoJakeRepository "1" --> "0..*" TripRecord : mengelola
+    GoJakeRepository "1" --> "0..*" OfflineOrderItem : mengantrekan
+    GoJakeRepository "1" --> "1" EcoPointWallet : memperbarui poin
+    TripRecord "1" --> "0..*" SafetyAlertRecord : dipantau GoSafe

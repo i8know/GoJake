@@ -1,0 +1,42 @@
+---
+config:
+  theme: neutral
+---
+flowchart LR
+    subgraph DEV_USER["<<device>> Perangkat Android Penumpang (Android 8.0+ / API 26-35)"]
+        APK["<<artifact>> Aplikasi GoJake\n(com.nusantara.gojekclone.apk\nKotlin + Jetpack Compose)"]
+        ROOM[("<<database>> Room SQLite\ngojake_native.db")]
+        KS["<<security>> Android KeyStore\n(Kunci AES-256-GCM)"]
+        SENS["Layanan OS Android\n(GPS, Jaringan, Audio, Intent)"]
+
+        APK --> ROOM
+        APK --> KS
+        APK --> SENS
+    end
+
+    subgraph DEV_FAM["<<device>> Perangkat Android Keluarga"]
+        GUARD["<<artifact>> LiveGuardianScreen\n(Deep Link gojekclone://guardian)"]
+    end
+
+    subgraph CLOUD["<<cloud>> Supabase Cloud Platform"]
+        AUTH["Supabase Auth\n(Email / OTP 6-Digit)"]
+        PG[("<<database>> PostgreSQL 17 + PostGIS\n(PostgREST, RLS & RPC)")]
+        RT["Supabase Realtime\n(Broadcast guardian:token)"]
+        STG[("Supabase Storage\n(Bucket Privat gosafe-audio)")]
+    end
+
+    subgraph EXT["Layanan Eksternal"]
+        OSM["OpenStreetMap\n(Server Peta OSMDroid)"]
+        TELCO["Jaringan Seluler\n(SMS 3456 & Satgas 1193)"]
+    end
+
+    APK -->|"HTTPS (Auth)"| AUTH
+    APK -->|"HTTPS (REST / RPC)"| PG
+    APK -->|"WSS (Broadcast)"| RT
+    APK -->|"HTTPS (Upload .enc)"| STG
+    APK -->|"HTTPS (Map Tiles)"| OSM
+    SENS -->|"SMS / Panggilan"| TELCO
+    APK -. "Share Deep Link" .-> GUARD
+
+    GUARD -->|"HTTPS (RPC Anon)"| PG
+    GUARD -->|"WSS (Subscribe)"| RT

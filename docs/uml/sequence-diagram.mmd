@@ -1,0 +1,39 @@
+---
+config:
+  theme: neutral
+---
+sequenceDiagram
+    autonumber
+    actor User as Penumpang
+    participant UI as Aplikasi GoJake
+    participant Repo as GoJakeRepository
+    participant Room as GoJakeDatabase
+    participant SB as SupabaseGateway
+    actor Family as Keluarga / Guardian
+
+    User->>UI: Kirim pesanan perjalanan
+    alt Sinyal 4G Stabil
+        UI->>Repo: createTrip(origin, dest, serviceType)
+        Repo->>Room: Simpan perjalanan aktif (ON_TRIP)
+        Repo-->>UI: Kembalikan TripRecord & mitra pengemudi
+    else Sinyal Lemah 2G / Offline
+        UI->>Repo: enqueueOfflineOrder(payload < 50 KB, token)
+        Repo->>Room: Simpan antrean offline (PEND)
+        Repo-->>UI: Kembalikan ringkasan SMS Fallback (3456)
+    end
+
+    opt Darurat SOS atau Deviasi Rute > 1 km
+        User->>UI: Aktifkan GoSafe SOS
+        UI->>Repo: triggerGoSafeSos(triggerType, captureAudio)
+        Note over Repo: Enkripsi audio kabin AES-256-GCM + SHA-256
+        Repo->>Room: Simpan alert darurat (OPEN)
+        Repo->>SB: Upload audio, simpan alert & siarkan Realtime
+        Repo-->>UI: Kembalikan tiket Satgas 1193 & tautan Guardian
+        Family->>SB: Buka tautan -> fetchPublicGuardianSnapshot(token)
+        SB-->>Family: Tampilkan posisi live & status perjalanan
+    end
+
+    User->>UI: Selesaikan perjalanan
+    UI->>Repo: completeActiveTrip()
+    Repo->>Room: Ubah status COMPLETED & kredit CO2 / Eco-Points
+    Repo-->>UI: Tampilkan TripSummaryScreen & saldo poin

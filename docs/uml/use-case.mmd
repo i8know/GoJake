@@ -1,0 +1,74 @@
+---
+config:
+  theme: neutral
+  themeVariables:
+    lineColor: "#111827"
+    textColor: "#111827"
+    usecaseActorBkg: "#ffffff"
+    usecaseActorBorder: "#111827"
+    usecaseBkg: "#ffffff"
+    usecaseBorder: "#111827"
+    usecaseBoundaryBkg: "#ffffff"
+    usecaseBoundaryBorder: "#374151"
+    usecaseIncludeLine: "#111827"
+    usecaseExtendLine: "#111827"
+  usecase:
+    actorFontSize: 15
+    usecaseFontSize: 14
+    nodeSpacing: 42
+    rankSpacing: 70
+---
+usecase
+direction LR
+
+actor Tamu("Pengguna Tamu")
+actor Penumpang("Penumpang")
+
+systemBoundary GoJake["Sistem Aplikasi Android GoJake"]
+  UC_Auth("`Autentikasi &
+Mode Sandbox`")
+  UC_Wallet("`Dompet GoPay, QRIS
+& Eco-Points GoGreen`")
+  UC_Bareng("`GoBareng Carpool
+Berbagi Rute & Tarif`")
+  UC_Commute("`GoCommute Langganan
+& Multi-Stop`")
+  UC_Offline("`Pesan Mode Offline
+& SMS Fallback`")
+  UC_Book("`Pesan Perjalanan
+GoRide, GoCar & EV`")
+  UC_SOS("`GoSafe SOS &
+Kontak Darurat`")
+  UC_Guardian("`Pantau Live Guardian
+Read-Only`")
+end
+
+actor Supabase("Supabase Backend")
+actor Darurat("`Satgas 1193 &
+SMS Gateway 3456`")
+actor Guardian("`Keluarga /
+Guardian`")
+
+Penumpang --|> Tamu
+
+Tamu --> UC_Auth
+Tamu --> UC_Offline
+
+Penumpang --> UC_Wallet
+Penumpang --> UC_Bareng
+Penumpang --> UC_Commute
+Penumpang --> UC_Book
+Penumpang --> UC_SOS
+
+UC_Offline ..> : extend UC_Book
+UC_SOS ..> : extend UC_Book
+UC_SOS ..> : include UC_Guardian
+
+UC_Auth --> Supabase
+UC_Wallet --> Supabase
+UC_Offline --> Supabase
+UC_SOS --> Supabase
+UC_Guardian --> Supabase
+UC_Offline --> Darurat
+UC_SOS --> Darurat
+UC_Guardian <-- Guardian
